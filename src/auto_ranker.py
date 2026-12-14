@@ -1,75 +1,38 @@
-"""Automatic folder-title extraction, filename cleaning, and 5->1 ranking."""
+"""Automatic folder-title extraction, unique 1-2 word bank matching, and 5->1 ranking."""
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from video_engine import ClipSpec, probe_video
 
-TOPIC_RULES: list[tuple[tuple[str, ...], tuple[str, str, str]]] = [
+WORD_BANK_PATH = Path(__file__).resolve().parent.parent / "assets" / "word_bank.json"
+
+TOPIC_RULES: list[tuple[tuple[str, ...], tuple[str, str, str, str]]] = [
     (
-        ("construction", "demolition", "building", "concrete", "excavator", "crane"),
-        ("RANKING", "CONSTRUCTION", "CRAZY MOMENTS"),
+        ("demolition", "teardown", "explode", "blast"),
+        ("demolition", "RANKING", "DEMOLITION", "CRAZY MOMENTS"),
+    ),
+    (
+        ("construction", "building", "concrete", "excavator", "crane"),
+        ("construction", "RANKING", "CONSTRUCTION", "CRAZY MOMENTS"),
     ),
     (
         ("dog", "cat", "pet", "puppy", "kitten", "medicine", "animal"),
-        ("RANKING", "PETS", "FUNNIEST MOMENTS"),
+        ("pets", "RANKING", "PETS", "FUNNIEST MOMENTS"),
     ),
     (
         ("car", "bike", "drift", "crash", "traffic", "road", "truck"),
-        ("RANKING", "DRIVING", "CRAZY MOMENTS"),
+        ("driving", "RANKING", "DRIVING", "CRAZY MOMENTS"),
     ),
     (
         ("fail", "gone_wrong", "prank", "funny", "meme", "haha"),
-        ("RANKING", "VIRAL", "FUNNIEST FAILS"),
-    ),
-    (
-        ("satisfying", "oddlysatisfying", "teardown", "satisfying"),
-        ("RANKING", "SATISFYING", "TOP MOMENTS"),
+        ("fails", "RANKING", "VIRAL", "FUNNIEST FAILS"),
     ),
 ]
-
-SPAM_TAGS = {
-    "funny",
-    "funnyvideo",
-    "funnyvideos",
-    "funnytikto",
-    "funnytiktok",
-    "fyp",
-    "foryou",
-    "foryoupage",
-    "viral",
-    "viralvideo",
-    "viralvideos",
-    "tiktok",
-    "tikto",
-    "ti",
-    "usa",
-    "haha",
-    "fail",
-    "fails",
-    "teardown",
-    "satisfying",
-    "oddlysatisfying",
-    "oddlysa",
-    "shorts",
-    "reels",
-    "trending",
-    "explore",
-    "comedy",
-    "meme",
-    "memes",
-}
-
-RANK_EMOJIS = {
-    5: "😱",
-    4: "😬",
-    3: "💥",
-    2: "🔥",
-    1: "👑",
-}
 
 
 @dataclass(frozen=True)
@@ -80,13 +43,22 @@ class AutoPlan:
     clips: list[ClipSpec]
 
 
+def _load_word_bank() -> dict:
+    return json.loads(WORD_BANK_PATH.read_text(encoding="utf-8"))
+
+
+def _base_word(tag: str) -> str:
+    """Normalize a tag's alphabetic words for uniqueness checking (ignoring emoji/punctuation)."""
+    alpha = re.sub(r"[^a-zA-Z0-9\s]", "", tag).strip().lower()
+    return re.sub(r"\s+", " ", alpha)
+
+
 def split_folder_title(folder_title: str) -> tuple[str, str, str]:
     """Split a Google Drive folder name into (Line1 White, Line1 Red, Line2 Cyan)."""
     cleaned = re.sub(r"\s+", " ", folder_title.strip())
     if not cleaned:
         return ("RANKING", "VIRAL", "CRAZY MOMENTS")
 
-    # Explicit delimiter support: "RANKING PETS | TAKING MEDICINE"
     if "|" in cleaned or "/" in cleaned:
         parts = re.split(r"\s*[|/]\s*", cleaned, maxsplit=1)
         l1_words = parts[0].split()
@@ -105,19 +77,20 @@ def split_folder_title(folder_title: str) -> tuple[str, str, str]:
     if len(upper_words) == 3:
         return (upper_words[0], upper_words[1], upper_words[2])
 
-    # 4+ words: put first word white, middle-first red, remaining words on cyan line 2
     if upper_words[0] in {"RANKING", "TOP", "BEST"}:
-        split_idx = max(2, len(upper_words) // 2 + 1)
-        # Keep line 2 balanced (2-3 words)
-        if len(upper_words) >= 5:
-            split_idx = 3
-        line1_white = upper_words[0]
-        line1_red = " ".join(upper_words[1:split_idx])
-        line2_cyan = " ".join(upper_words[split_idx:])
-        return (line1_white, line1_red, line2_cyan)
+        split_idx = 3 if len(upper_words) >= 5 else max(2, len(upper_words) // 2 + 1)
+        return (
+            upper_words[0],
+            " ".join(upper_words[1:split_idx]),
+            " ".join(upper_words[split_idx:]),
+        )
 
     mid = len(upper_words) // 2
-    return (upper_words[0], " ".join(upper_words[1:mid]) or upper_words[0], " ".join(upper_words[mid:]))
+    return (
+        upper_words[0],
+        " ".join(upper_words[1:mid]) or upper_words[0],
+        " ".join(upper_words[mid:]),
+    )
 
 
 def _extract_explicit_rank(name: str) -> int | None:
@@ -128,70 +101,51 @@ def _extract_explicit_rank(name: str) -> int | None:
     return None
 
 
-def _pick_emoji(name: str, rank: int) -> str:
-    lower = name.lower()
-    if any(k in lower for k in ("demolition", "explode", "blast")):
-        return "💥" if rank != 1 else "🤯"
-    if any(k in lower for k in ("wrong", "fail", "oops")):
-        return "😱" if rank >= 4 else "💀"
-    if any(k in lower for k in ("love", "best", "top")):
-        return "🔥" if rank != 1 else "👑"
-    return RANK_EMOJIS[rank]
+def _detect_topic_key(text: str) -> str:
+    lower = text.lower()
+    for keywords, (topic_key, _, _, _) in TOPIC_RULES:
+        if any(kw in lower for kw in keywords):
+            return topic_key
+    return "generic"
 
 
-def _clean_clip_title(filename: str, rank: int, used_titles: set[str]) -> str:
-    """Extract a clean human title from a video filename (stripping hashtag spam)."""
-    stem = Path(filename).stem
-    # Remove trailing ellipsis / dots from truncated Drive names
-    stem = re.sub(r"\.{2,}$", "", stem).strip()
-    # If there's a sentence dot followed by tag words, take text before first dot
-    if "." in stem:
-        before_dot = stem.split(".", 1)[0].strip()
-        if len(before_dot) >= 5:
-            stem = before_dot
+def _pick_unique_word(
+    filename: str,
+    topic_key: str,
+    rank: int,
+    used_words: set[str],
+    word_bank: dict,
+) -> str:
+    """Pick a unique 1-2 word tag matching clip title & topic from word_bank.json."""
+    lower_name = filename.lower()
+    candidates: list[str] = []
 
-    raw_tokens = re.split(r"[_\s-]+", stem)
-    kept: list[str] = []
-    for tok in raw_tokens:
-        clean_tok = re.sub(r"[^a-zA-Z0-9']", "", tok)
-        if not clean_tok:
-            continue
-        if clean_tok.lower() in SPAM_TAGS:
-            # Stop at hashtag spam block once we already have a meaningful phrase
-            if len(kept) >= 2:
-                break
-            continue
-        kept.append(clean_tok)
+    # 1. Clip-specific keyword matches from filename title
+    clip_kw_map: dict[str, list[str]] = word_bank.get("clip_keywords", {})
+    for kw, words in clip_kw_map.items():
+        if kw in lower_name:
+            candidates.extend(words)
 
-    if not kept:
-        base = f"Rank {rank} Clip"
-    else:
-        # Capitalize cleanly and cap to fit nicely in the pill without mid-word slicing
-        words = [
-            w.capitalize() if w.lower() not in {"of", "the", "a", "in", "on"} or i == 0 else w.lower()
-            for i, w in enumerate(kept)
-        ]
-        if len(" ".join(words)) > 24:
-            words = [w for i, w in enumerate(words) if i == 0 or w.lower() not in {"of", "the", "a"}]
-        while len(" ".join(words)) > 26 and len(words) > 2:
-            words.pop()
-        base = " ".join(words)
-        if len(base) > 26:
-            base = base[:26].rstrip()
+    # 2. Topic + rank specific pool
+    topics_map: dict[str, dict[str, list[str]]] = word_bank.get("topics", {})
+    topic_pool = topics_map.get(topic_key, {})
+    candidates.extend(topic_pool.get(str(rank), []))
 
-    # Ensure distinct pills cleanly on word boundary if two files share the same prefix
-    candidate = base
-    if candidate.lower() in used_titles:
-        alt_suffix = {5: "Pt 1", 4: "Pt 2", 3: "Drop", 2: "Chaos", 1: "Final"}[rank]
-        trimmed_words = base.split()
-        while len(" ".join(trimmed_words) + f" ({alt_suffix})") > 26 and len(trimmed_words) > 1:
-            trimmed_words.pop()
-        while len(trimmed_words) > 1 and trimmed_words[-1].lower() in {"of", "the", "a", "in", "on"}:
-            trimmed_words.pop()
-        candidate = f"{' '.join(trimmed_words)} ({alt_suffix})"
-    used_titles.add(candidate.lower())
+    # 3. Generic backup store for this rank, then all ranks (never runs out)
+    generic_pool = topics_map.get("generic", {})
+    candidates.extend(generic_pool.get(str(rank), []))
+    for r in [5, 4, 3, 2, 1]:
+        candidates.extend(generic_pool.get(str(r), []))
 
-    return f"{candidate} {_pick_emoji(filename, rank)}"
+    for cand in candidates:
+        base = _base_word(cand)
+        if base and base not in used_words:
+            used_words.add(base)
+            return cand
+
+    fallback = f"Top#{rank} 🔥"
+    used_words.add(_base_word(fallback))
+    return fallback
 
 
 def build_auto_plan(
@@ -203,14 +157,15 @@ def build_auto_plan(
     title_cyan: str = "",
     custom_labels: dict[int, dict] | None = None,
 ) -> AutoPlan:
-    """Extract top title from Drive folder name, clean clip titles, and rank 5->1."""
+    """Extract top title from Drive folder name, pick unique 1-2 word rank tags, and rank 5->1."""
     if len(video_paths) < 5:
         raise ValueError(f"Need at least 5 videos, found {len(video_paths)}")
 
     selected = list(video_paths[:5])
-    combined_names = " ".join(p.stem.lower() for p in selected)
+    combined_text = f"{folder_title} " + " ".join(p.stem for p in selected)
+    topic_key = _detect_topic_key(combined_text)
 
-    # 1. Determine Top Banner Title: custom override > Drive folder title > filename keywords
+    # 1. Determine Top Banner Title: custom override > Drive folder title > topic rule
     if title_white.strip() or title_accent.strip() or title_cyan.strip():
         final_white = title_white.strip() or "RANKING"
         final_accent = title_accent.strip()
@@ -218,12 +173,11 @@ def build_auto_plan(
     elif folder_title.strip():
         final_white, final_accent, final_cyan = split_folder_title(folder_title)
     else:
-        inferred_white, inferred_accent, inferred_cyan = ("RANKING", "VIRAL", "CRAZY MOMENTS")
-        for keywords, triple in TOPIC_RULES:
-            if any(kw in combined_names for kw in keywords):
-                inferred_white, inferred_accent, inferred_cyan = triple
+        final_white, final_accent, final_cyan = ("RANKING", "VIRAL", "CRAZY MOMENTS")
+        for keywords, (_, w, a, c) in TOPIC_RULES:
+            if any(kw in combined_text.lower() for kw in keywords):
+                final_white, final_accent, final_cyan = (w, a, c)
                 break
-        final_white, final_accent, final_cyan = inferred_white, inferred_accent, inferred_cyan
 
     # 2. Order the 5 videos into ranks 5..1
     explicit_map: dict[int, Path] = {}
@@ -249,18 +203,21 @@ def build_auto_plan(
             for rank, item in zip([5, 4, 3, 2, 1], probed)
         }
 
-    # 3. Build ClipSpec list (5 -> 1) using cleaned video filenames as labels
+    # 3. Assign unique 1-2 word tags from the reusable word_bank.json store
+    word_bank = _load_word_bank()
+    used_words: set[str] = set()
     clips: list[ClipSpec] = []
-    used_titles: set[str] = set()
+
     for rank in [5, 4, 3, 2, 1]:
         p = rank_to_path[rank]
         custom = (custom_labels or {}).get(rank)
         if custom and str(custom.get("label", "")).strip():
             label = str(custom["label"]).strip()
+            used_words.add(_base_word(label))
             start_sec = float(custom.get("start", 0.0))
             dur_sec = float(custom.get("duration", hook_duration))
         else:
-            label = _clean_clip_title(p.name, rank, used_titles)
+            label = _pick_unique_word(p.name, topic_key, rank, used_words, word_bank)
             start_sec = float(custom.get("start", 0.0)) if custom else 0.0
             dur_sec = float(custom.get("duration", hook_duration)) if custom else hook_duration
         clips.append(

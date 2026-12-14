@@ -1,0 +1,61 @@
+{
+  "clip_keywords": {
+    "gone_wrong": ["Oops! 😱", "Yikes! 😬", "Busted! 💀", "Regret! 🤦", "Uh-oh! 😅"],
+    "fail": ["Fail! 💀", "Oops! 😅", "Clumsy! 🤦", "Blunder 😬", "Ouch! 😵"],
+    "demolition": ["Timber! 💥", "Collapse! 🏚️", "Boom! 💣", "Crumble! 🧱", "Smash! 💥"],
+    "teardown": ["Wrecked! 🚜", "Crushed! 💥", "Flat! 💨", "Torn! 🔨", "Cleared! 🧹"],
+    "old": ["Classic 🏚️", "Ancient 🧱", "Vintage ⏳", "Rusty! ⚙️", "Throwback 🕰️"],
+    "love": ["Smooth! 😎", "Nailed It! 🎯", "Pro Move 🔥", "Clean! ✨", "Master! 👑"],
+    "construction": ["Builder! 👷", "Heavy! 🏗️", "Sketchy! ⚠️", "Wild! 🤯", "Risky! 🚨"],
+    "pet": ["Good Boy 🐶", "Zoomies! 🐾", "Cutie! 🥺", "Goofy! 😂", "Drama 👑"],
+    "dog": ["Good Boy 🐶", "Bark! 🐕", "Tricked! 😈", "Dramatic 👑", "Sniff! 🐾"],
+    "cat": ["Meow! 🐱", "Chaos! 😼", "Ninja! 🥷", "Sass! 💅", "Boss! 👑"],
+    "car": ["Drift! 🏎️", "Speed! 💨", "Close! 😬", "Spinout! 🌀", "Turbo! 🔥"],
+    "crash": ["Impact! 💥", "Brutal! 😱", "Totaled! 🚨", "Whoa! 🤯", "Smash! 💢"],
+    "prank": ["Gotcha! 😂", "Tricked! 😈", "Pranked! 🤡", "Surprise 😱", "Bamboozled 🎭"]
+  },
+  "topics": {
+    "demolition": {
+      "5": ["Drop! 👀", "Crack! 🧱", "Tilt! ⚠️", "Watch! 😮", "Shaky! 😬"],
+      "4": ["Timber! 💥", "Crumble 🏚️", "Snap! 😳", "Dust! 💨", "Sway! ⚠️"],
+      "3": ["Collapse 😱", "Boom! 💣", "Blast! 🔥", "Wrecked! 🚜", "Smash! 💥"],
+      "2": ["Chaos! 🔥", "Massive 💥", "Unreal! ⚡", "Shock! 🤯", "Mayhem! 🚨"],
+      "1": ["Insane! 👑", "Epic! 🤯", "Legend! 🏆", "Ultimate 👑", "Busted! 💀"]
+    },
+    "construction": {
+      "5": ["Sketchy ⚠️", "Oops! 😅", "Watch! 👀", "Risky! 😬", "Wobble! 🪜"],
+      "4": ["Heavy! 🏗️", "Slip! 😳", "Close! 😬", "Shake! 🧱", "Uh-oh! 😨"],
+      "3": ["Crash! 💥", "Wild! 😱", "Chaos! 🔥", "Danger! 🚨", "Broken! 🔨"],
+      "2": ["Regret! 💀", "Madness! 🤯", "Panic! 😱", "Extreme! ⚡", "Disaster 💥"],
+      "1": ["Unreal! 👑", "Fired! 💀", "Insane! 🤯", "Top Fail 🏆", "Legend! 👑"]
+    },
+    "pets": {
+      "5": ["Spit Out 🤢", "Silly! 🐾", "Wait! 👀", "Shy! 🥺", "Nope! 🙅"],
+      "4": ["Good Boy 🐶", "Goofy! 😂", "Sneaky! 🦊", "Cute! 🥰", "Curious 🧐"],
+      "3": ["Tricked! 😈", "Zoomies! 💨", "Sassy! 💅", "Shocked! 😲", "Wild! 🐾"],
+      "2": ["Dramatic 😂", "Unhinged 🔥", "Genius! 🧠", "Hilarious 🤣", "Chaos! ⚡"],
+      "1": ["Queen! 👑", "King! 👑", "Legend! 🏆", "Iconic! ✨", "Pure Gold 🌟"]
+    },
+    "driving": {
+      "5": ["Tight! 😬", "Slow! 🐢", "Watch! 👀", "Beep! 🚗", "Smooth! 😎"],
+      "4": ["Drift! 🏎️", "Close! 😅", "Swerve! 🌀", "Speed! 💨", "Lucky! 🍀"],
+      "3": ["Whoa! 😱", "Wild! 🔥", "Spin! 🌪️", "Stunt! 🚀", "Crazy! 🤯"],
+      "2": ["Crash! 💥", "Turbo! ⚡", "Insane! 🚨", "Fearless 🔥", "Chaos! 💢"],
+      "1": ["Legend! 👑", "Unreal! 🏆", "Godlike! 🤯", "Miracle! ✨", "Top Tier 👑"]
+    },
+    "fails": {
+      "5": ["Oops! 😅", "Clumsy! 🤦", "Awkward 😬", "Whoops! 🙃", "Almost! 🤏"],
+      "4": ["Ouch! 😵", "Slip! 🍌", "Shock! 😳", "Yikes! 😬", "Panic! 😨"],
+      "3": ["Busted! 💀", "Chaos! 🔥", "Wild! 😱", "Brutal! 💥", "Tragic! 😭"],
+      "2": ["Regret! 🤦", "Disaster 🚨", "Madness! 🤯", "Cursed! 👻", "Epic! 💥"],
+      "1": ["Legend! 👑", "Peak! 🏆", "Iconic! 💀", "Ultimate 👑", "Unbelievable 🤯"]
+    },
+    "generic": {
+      "5": ["Wait! 👀", "Start! ✨", "Whoa! 😮", "Watch! 🎬", "Calm! 😌", "Mild! 🙂", "First! ☝️"],
+      "4": ["Close! 😬", "Nice! 👍", "Twist! 🔄", "Rising! 📈", "Sharp! ⚡", "Smooth! 😎", "Alert! ⚠️"],
+      "3": ["Wild! 😱", "Boom! 💥", "Shock! 😳", "Crazy! 🤪", "Spicy! 🌶️", "Bold! 🔥", "Snap! 🎯"],
+      "2": ["Chaos! 🔥", "Unreal! 🤯", "Intense! ⚡", "Extreme! 🚀", "Fire! 🔥", "Savage! 😈", "Massive 💥"],
+      "1": ["Insane! 👑", "Legend! 🏆", "Peak! 👑", "Winner! 🥇", "Iconic! 🌟", "Supreme 👑", "Goat! 🐐"]
+    }
+  }
+}

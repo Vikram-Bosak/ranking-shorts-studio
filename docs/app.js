@@ -76,9 +76,11 @@ function loadSettings() {
   const savedRepo = localStorage.getItem("rss_repo") || guessRepoFromPagesUrl();
   const savedBranch = localStorage.getItem("rss_branch") || "main";
   const savedToken = localStorage.getItem("rss_token") || "";
+  const savedOutDrive = localStorage.getItem("rss_output_drive_url") || "";
   els.ghRepo.value = savedRepo;
   els.ghBranch.value = savedBranch;
   els.ghToken.value = savedToken;
+  if (savedOutDrive) els.outputDriveUrl.value = savedOutDrive;
   if (savedRepo && savedToken) {
     els.setupPanel.classList.add("hidden");
   }
@@ -88,6 +90,7 @@ function saveSettings() {
   localStorage.setItem("rss_repo", els.ghRepo.value.trim());
   localStorage.setItem("rss_branch", els.ghBranch.value.trim() || "main");
   localStorage.setItem("rss_token", els.ghToken.value.trim());
+  localStorage.setItem("rss_output_drive_url", els.outputDriveUrl.value.trim());
 }
 
 function getGhHeaders() {
@@ -382,7 +385,7 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
       ${clipsUsed ? `<div class="gh-steps">${clipsUsed}</div>` : ""}
       <div class="output-links">
         ${driveLink ? `<a class="link-drive" href="${driveLink}" target="_blank" rel="noopener">📁 Open in Google Drive</a>` : ""}
-        ${mp4Url ? `<a class="link-mp4" href="${mp4Url}" target="_blank" rel="noopener">⬇️ Download MP4</a>` : ""}
+        ${mp4Url ? `<a class="link-mp4" href="${mp4Url}" download="${relInfo?.resultJson?.output_filename || "ranking_short.mp4"}" target="_blank" rel="noopener">⬇️ Download MP4</a>` : ""}
         <a class="link-gh" href="${target.html_url}" target="_blank" rel="noopener">GitHub Run ↗</a>
       </div>
     `;
@@ -475,6 +478,10 @@ els.inputDriveUrl.addEventListener("input", () => {
     els.inputDriveFeedback.className = "field-hint";
     els.inputDriveFeedback.textContent = 'Public ("Anyone with link") या connected Drive folder दें';
   }
+});
+
+els.outputDriveUrl.addEventListener("input", () => {
+  localStorage.setItem("rss_output_drive_url", els.outputDriveUrl.value.trim());
 });
 
 els.hookDuration.addEventListener("input", () => {
