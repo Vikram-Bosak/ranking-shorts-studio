@@ -41,6 +41,8 @@ on:
 permissions:
   contents: write
   actions: read
+  pages: write
+  id-token: write
 
 jobs:
   build-short:
@@ -111,7 +113,7 @@ jobs:
             output/result.json
           retention-days: 30
 
-      - name: Publish run output release for Web UI lookup
+      - name: Publish run output release and preview branch for browser playback
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -139,3 +141,20 @@ jobs:
               --title "Ranking Short #${{ github.run_number }}" \
               --notes-file release_notes.md
           fi
+
+          # Push single-commit orphan branch `preview-media` so GitHub Pages serves video/mp4 directly
+          mkdir -p /tmp/preview_repo
+          cp output/*.mp4 /tmp/preview_repo/
+          cp output/*.mp4 /tmp/preview_repo/latest.mp4
+          cd /tmp/preview_repo
+          git init -b preview-media
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Preview MP4 for run ${{ github.run_id }}"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" preview-media:preview-media
+
+      - name: Refresh GitHub Pages with playable MP4 preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-pages.yml --repo "${{ github.repository }}" || true

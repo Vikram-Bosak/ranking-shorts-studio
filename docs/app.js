@@ -249,15 +249,66 @@ function setRightPanelMode(mode) {
   els.previewTabs.classList.toggle("hidden", isPlayer);
 }
 
-function loadVideoIntoPlayer(mp4Url, outName, titleText) {
-  if (!mp4Url) return;
-  setRightPanelMode("player");
-  if (els.outputVideoPlayer.src !== mp4Url) {
-    els.outputVideoPlayer.src = mp4Url;
-    els.outputVideoPlayer.load();
+let previewPollTimer = null;
+
+async function resolvePlayablePreviewUrl(outName) {
+  const candidates = [
+    `previews/${encodeURIComponent(outName)}`,
+    "previews/latest.mp4",
+  ];
+  for (const relPath of candidates) {
+    try {
+      const res = await fetch(`${relPath}?_=${Date.now()}`, { method: "HEAD", cache: "no-store" });
+      if (res.ok) return `${relPath}?v=${Date.now()}`;
+    } catch {}
   }
-  els.playerMeta.textContent = `${titleText ? titleText + " · " : ""}${outName}`;
+  return null;
+}
+
+async function loadVideoIntoPlayer(mp4Url, outName, titleText, waitForPages = false) {
+  if (!mp4Url) return;
+  if (previewPollTimer) {
+    clearInterval(previewPollTimer);
+    previewPollTimer = null;
+  }
+  setRightPanelMode("player");
   els.playerActions.innerHTML = `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>`;
+
+  const setPlayerSrc = (srcUrl, labelPrefix = "") => {
+    if (els.outputVideoPlayer.src !== srcUrl) {
+      els.outputVideoPlayer.src = srcUrl;
+      els.outputVideoPlayer.load();
+    }
+    els.playerMeta.textContent = `${labelPrefix}${titleText ? titleText + " · " : ""}${outName}`;
+  };
+
+  const playable = await resolvePlayablePreviewUrl(outName);
+  if (playable) {
+    setPlayerSrc(playable);
+    return;
+  }
+
+  if (!waitForPages) {
+    setPlayerSrc(mp4Url);
+    return;
+  }
+
+  // Wait up to 30s for deploy-pages.yml to publish same-origin video/mp4
+  els.playerMeta.textContent = `⏳ ब्राउज़र प्लेयर के लिए वीडियो पब्लिश हो रहा है (10–20s)... डाउनलोड बटन अभी चालू है।`;
+  let attempts = 0;
+  previewPollTimer = setInterval(async () => {
+    attempts += 1;
+    const readyUrl = await resolvePlayablePreviewUrl(outName);
+    if (readyUrl) {
+      clearInterval(previewPollTimer);
+      previewPollTimer = null;
+      setPlayerSrc(readyUrl, "✅ Ready: ");
+    } else if (attempts >= 12) {
+      clearInterval(previewPollTimer);
+      previewPollTimer = null;
+      setPlayerSrc(mp4Url);
+    }
+  }, 3000);
 }
 
 async function fetchReleaseForRun(repo, runId) {
@@ -482,9 +533,9 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
     `;
     renderLogTerminal(liveLogs || "✅ Video ready!");
     if (mp4Url) {
-      loadVideoIntoPlayer(mp4Url, outName, titleText);
+      loadVideoIntoPlayer(mp4Url, outName, titleText, true);
       document.getElementById("btnPlayLatest")?.addEventListener("click", () => {
-        loadVideoIntoPlayer(mp4Url, outName, titleText);
+        loadVideoIntoPlayer(mp4Url, outName, titleText, true);
         els.outputVideoPlayer.play().catch(() => {});
       });
     }

@@ -178,8 +178,8 @@ def render_static_hud(cfg: OverlayConfig, out_path: Path) -> Path:
 
     wm = cfg.watermark.strip()
     if wm:
-        wm_font = _load_font("Poppins-SemiBold.ttf", 40)
-        bbox = draw.textbbox((0, 0), wm, font=wm_font, stroke_width=2)
+        wm_font = _load_font("Poppins-SemiBold.ttf", 42)
+        bbox = draw.textbbox((0, 0), wm, font=wm_font, stroke_width=3)
         wm_w = bbox[2] - bbox[0]
         wm_x = (WIDTH - wm_w) // 2
         wm_y = 1340
@@ -187,9 +187,9 @@ def render_static_hud(cfg: OverlayConfig, out_path: Path) -> Path:
             (wm_x, wm_y),
             wm,
             font=wm_font,
-            fill=(255, 255, 255, 78),
-            stroke_width=2,
-            stroke_fill=(0, 0, 0, 65),
+            fill=(255, 255, 255, 175),
+            stroke_width=3,
+            stroke_fill=(0, 0, 0, 150),
         )
 
     img.save(out_path, "PNG")

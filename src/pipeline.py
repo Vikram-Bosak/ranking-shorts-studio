@@ -140,6 +140,7 @@ def main() -> int:
             "folder_title": folder_title,
             "output_filename": out_mp4.name,
             "output_path": str(out_mp4),
+            "preview_path": f"previews/{out_mp4.name}",
             "hook_duration": hook_dur,
             "title": f"{plan.title_white} {plan.title_accent} / {plan.title_cyan}".strip(),
             "clips_used": [
