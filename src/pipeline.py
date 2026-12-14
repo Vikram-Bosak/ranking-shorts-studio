@@ -10,7 +10,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from auto_ranker import build_auto_plan
-from drive_io import download_folder_videos, extract_folder_id, upload_video_to_drive
+from drive_io import (
+    download_folder_videos,
+    extract_folder_id,
+    get_drive_folder_title,
+    upload_video_to_drive,
+)
 from overlays import OverlayConfig
 from video_engine import ClipSpec, render_ranking_short
 
@@ -60,6 +65,7 @@ def main() -> int:
 
     hook_dur = min(max(args.hook_duration, 3.0), 8.0)
 
+    folder_title = ""
     if args.local_dir:
         local_path = Path(args.local_dir)
         videos = sorted(
@@ -69,6 +75,8 @@ def main() -> int:
         if len(videos) < 5:
             raise RuntimeError(f"Expected 5 videos in {local_path}, found {len(videos)}")
     elif args.drive_folder:
+        folder_title = get_drive_folder_title(args.drive_folder) or ""
+        print(f"[pipeline] Drive folder title: {folder_title or '(auto-from-clips)'}")
         print(f"[pipeline] Downloading 5 videos from Drive folder: {args.drive_folder}")
         videos = download_folder_videos(args.drive_folder, input_dir)
     else:
@@ -78,6 +86,7 @@ def main() -> int:
     plan = build_auto_plan(
         video_paths=videos,
         hook_duration=hook_dur,
+        folder_title=folder_title,
         title_white=args.title_white,
         title_accent=args.title_accent,
         title_cyan=args.title_cyan,

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import html
 import io
 import json
 import os
 import re
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -113,6 +115,38 @@ def _download_via_drive_api(service, folder_id: str, dest_dir: Path) -> list[Pat
                 _, done = downloader.next_chunk()
         downloaded.append(out_file)
     return downloaded
+
+
+def get_drive_folder_title(folder_url_or_id: str) -> str | None:
+    """Fetch the Google Drive folder name via Drive API or public folder HTML."""
+    folder_id = extract_folder_id(folder_url_or_id)
+    service = get_drive_service()
+    if service is not None:
+        try:
+            meta = (
+                service.files()
+                .get(fileId=folder_id, fields="name", supportsAllDrives=True)
+                .execute()
+            )
+            name = str(meta.get("name", "")).strip()
+            if name:
+                return name
+        except Exception as exc:
+            print(f"[drive_io] Drive API folder title lookup fallback: {exc}")
+
+    try:
+        url = f"https://drive.google.com/drive/folders/{folder_id}"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        body = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
+        match = re.search(r"<title>(.*?)</title>", body, re.S | re.I)
+        if match:
+            raw = html.unescape(match.group(1)).strip()
+            raw = re.sub(r"\s*-\s*Google Drive\s*$", "", raw, flags=re.I).strip()
+            if raw and raw.lower() != "google drive":
+                return raw
+    except Exception as exc:
+        print(f"[drive_io] Public folder title lookup failed: {exc}")
+    return None
 
 
 def download_folder_videos(folder_url_or_id: str, dest_dir: Path) -> list[Path]:

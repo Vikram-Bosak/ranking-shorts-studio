@@ -89,22 +89,22 @@
 
         <div class="card">
           <div class="card-header">
-            <h2>3. Overlay Style (Title, Rank 5→1 &amp; Watermark)</h2>
-            <span class="hint">लाइव प्रीव्यू दाईं तरफ़ दिखेगा</span>
+            <h2>3. Auto Title &amp; Overlay (खाली छोड़ने पर Drive से ऑटो-निकलेगा)</h2>
+            <span class="hint">Google Drive फ़ोल्डर के नाम से टॉप टाइटल और फ़ाइल नाम से रैंक लेबल बनेगा</span>
           </div>
 
           <div class="grid-3">
             <label class="field">
-              <span>Header White Word</span>
-              <input id="titleWhite" type="text" value="RANKING" />
+              <span>Header White Word (Optional)</span>
+              <input id="titleWhite" type="text" placeholder="Auto (e.g. RANKING)" />
             </label>
             <label class="field">
-              <span>Header Red Accent</span>
-              <input id="titleAccent" type="text" value="CONSTRUCTION" />
+              <span>Header Red Accent (Optional)</span>
+              <input id="titleAccent" type="text" placeholder="Auto from Drive Folder" />
             </label>
             <label class="field">
-              <span>Header Cyan Line 2</span>
-              <input id="titleCyan" type="text" value="CRAZY MOMENTS" />
+              <span>Header Cyan Line 2 (Optional)</span>
+              <input id="titleCyan" type="text" placeholder="Auto from Drive Folder" />
             </label>
           </div>
 
@@ -116,16 +116,16 @@
           <div class="ranks-editor">
             <div class="ranks-head">
               <span>Rank Order (नीचे 5 से ऊपर 1 तक चलेगा)</span>
-              <span class="hint">छोटा लेबल (2–3 शब्द + 1 इमोजी) सबसे साफ़ दिखता है</span>
+              <span class="hint">खाली छोड़ने पर हर वीडियो के फ़ाइलनाम से ऑटो-टाइटल निकलेगा</span>
             </div>
             <div id="rankRows" class="rank-rows"></div>
           </div>
 
           <div class="submit-bar">
             <button id="btnGenerate" class="btn btn-accent btn-lg" type="button">
-              🚀 Generate Ranking Video on GitHub
+              🚀 Start Cloud Machine &amp; Auto-Edit Video
             </button>
-            <p class="submit-note">GitHub Actions में 5 वीडियो डाउनलोड → 5–6s हुक कट → 1080×1920 60fps रेंडर → Google Drive अपलोड</p>
+            <p class="submit-note">क्लिक करते ही GitHub क्लाउड मशीन ऑन होगी → Drive फ़ोल्डर से टाइटल व 5 क्लिप निकालेगी → 5→1 रैंकिंग व 5–6s हुक एडिट करेगी</p>
           </div>
         </div>
 

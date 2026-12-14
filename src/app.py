@@ -20,6 +20,7 @@ from auto_ranker import build_auto_plan
 from drive_io import (
     download_folder_videos,
     extract_folder_id,
+    get_drive_folder_title,
     get_drive_service,
     upload_video_to_drive,
 )
@@ -103,13 +104,14 @@ def _process_job(job_id: str) -> None:
         job = _read_job(job_id)
         req = job["request"]
 
-        _set_step(job_id, "download", "running", "Drive फ़ोल्डर पढ़ा जा रहा है...")
+        _set_step(job_id, "download", "running", "Drive फ़ोल्डर का नाम व 5 वीडियो पढ़े जा रहे हैं...")
+        folder_title = get_drive_folder_title(req["drive_folder_url"]) or ""
         _update_job(
             job_id,
             status="downloading",
             progress=10,
-            message="Google Drive से 5 वीडियो डाउनलोड हो रहे हैं...",
-            log=f"Downloading 5 clips from Drive folder {job['folder_id']}...",
+            message="Google Drive से टाइटल और 5 वीडियो डाउनलोड हो रहे हैं...",
+            log=f"Drive folder title: {folder_title or '(not found, will infer)'} | Downloading 5 clips...",
         )
         videos = download_folder_videos(req["drive_folder_url"], input_dir)
         _set_step(job_id, "download", "done", f"{len(videos)} वीडियो डाउनलोड हुए")
@@ -119,13 +121,13 @@ def _process_job(job_id: str) -> None:
             log="Downloaded: " + ", ".join(v.name for v in videos),
         )
 
-        _set_step(job_id, "rank", "running", "टॉपिक व 5→1 रैंकिंग बन रही है...")
+        _set_step(job_id, "rank", "running", "टाइटल व 5→1 रैंकिंग बन रही है...")
         _update_job(
             job_id,
             status="ranking",
             progress=38,
-            message="5 वीडियो ऑटो-रैंक किए जा रहे हैं (5 → 1)...",
-            log="Running auto-ranker on downloaded clips...",
+            message="फ़ोल्डर व फ़ाइल नाम से टाइटल निकालकर 5→1 रैंकिंग हो रही है...",
+            log="Extracting top title from Drive folder name and ranking 5 clips...",
         )
 
         custom_labels: dict[int, dict] = {}
@@ -139,6 +141,7 @@ def _process_job(job_id: str) -> None:
         plan = build_auto_plan(
             video_paths=videos,
             hook_duration=float(req.get("hook_duration", 6.0)),
+            folder_title=folder_title,
             title_white=req.get("title_white", ""),
             title_accent=req.get("title_accent", ""),
             title_cyan=req.get("title_cyan", ""),

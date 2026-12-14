@@ -1,11 +1,11 @@
 const WORKFLOW_FILE = "generate-ranking-short.yml";
 
 const DEFAULT_RANKS = [
-  { rank: 5, label: "Whoa! 😱", start: 0 },
-  { rank: 4, label: "Close Call 😬", start: 0 },
-  { rank: 3, label: "No Way! 💥", start: 0 },
-  { rank: 2, label: "Pure Chaos 🔥", start: 0 },
-  { rank: 1, label: "Top Moment 👑", start: 0 },
+  { rank: 5, label: "", placeholder: "Auto from Video #5 filename", start: 0 },
+  { rank: 4, label: "", placeholder: "Auto from Video #4 filename", start: 0 },
+  { rank: 3, label: "", placeholder: "Auto from Video #3 filename", start: 0 },
+  { rank: 2, label: "", placeholder: "Auto from Video #2 filename", start: 0 },
+  { rank: 1, label: "", placeholder: "Auto from Video #1 filename", start: 0 },
 ];
 
 const els = {
@@ -104,7 +104,7 @@ function renderRankInputs() {
     row.className = "rank-row";
     row.innerHTML = `
       <div class="rank-num">${item.rank}.</div>
-      <input type="text" class="rank-label-in" data-rank="${item.rank}" value="${item.label}" placeholder="Rank #${item.rank} label + emoji" />
+      <input type="text" class="rank-label-in" data-rank="${item.rank}" value="${item.label}" placeholder="${item.placeholder || `Rank #${item.rank}`}" />
       <label class="rank-start-wrap" title="Hook start offset in seconds">
         <span>Start</span>
         <input type="number" class="rank-start-in" data-rank="${item.rank}" value="${item.start}" min="0" step="0.5" />
@@ -133,9 +133,17 @@ function getRankConfig() {
 }
 
 function updatePreview() {
-  els.pvWhite.textContent = (els.titleWhite.value || "").toUpperCase();
-  els.pvRed.textContent = (els.titleAccent.value || "").toUpperCase();
-  els.pvCyan.textContent = (els.titleCyan.value || "").toUpperCase();
+  const hasCustomTitle =
+    els.titleWhite.value.trim() || els.titleAccent.value.trim() || els.titleCyan.value.trim();
+  els.pvWhite.textContent = hasCustomTitle
+    ? (els.titleWhite.value || "").toUpperCase()
+    : "AUTO FROM";
+  els.pvRed.textContent = hasCustomTitle
+    ? (els.titleAccent.value || "").toUpperCase()
+    : "DRIVE FOLDER";
+  els.pvCyan.textContent = hasCustomTitle
+    ? (els.titleCyan.value || "").toUpperCase()
+    : "FOLDER TITLE HERE";
   els.pvWatermark.textContent = els.watermark.value.trim();
 
   // Top banner visible only on Rank #5
@@ -151,10 +159,10 @@ function updatePreview() {
     num.textContent = `${r}.`;
     row.appendChild(num);
 
-    if (r === activePreviewRank && cfg[r]?.label) {
+    if (r === activePreviewRank) {
       const pill = document.createElement("span");
       pill.className = "pv-pill";
-      pill.textContent = cfg[r].label;
+      pill.textContent = cfg[r]?.label || `Auto from Video #${r}`;
       row.appendChild(pill);
     }
     els.pvLadder.appendChild(row);
