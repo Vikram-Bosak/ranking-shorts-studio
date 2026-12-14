@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranking Shorts Studio — Python Auto-Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #131823;
+      --border: #242d3e;
+      --text: #f3f6fc;
+      --muted: #93a1b8;
+      --accent: #ff9f0a;
+      --primary: #3b82f6;
+      --green: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Poppins", system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #172035 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 20px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .badge {
+      background: linear-gradient(135deg, #ff9f0a, #ff5e00);
+      color: #111; font-weight: 800; padding: 9px 12px; border-radius: 11px;
+    }
+    h1 { margin: 0; font-size: 21px; }
+    .sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+    .health-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 11.5px; font-weight: 600; padding: 5px 11px;
+      border-radius: 999px; border: 1px solid var(--border); background: #141a26;
+    }
+    .pill.ok { color: #4ade80; border-color: rgba(34,197,94,0.4); background: rgba(34,197,94,0.12); }
+    .pill.warn { color: #fbbf24; border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.1); }
+
+    .grid { display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 18px; align-items: start; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 16px; }
+    label.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    label.field span { font-size: 12.5px; color: #cbd5e1; font-weight: 500; }
+    input[type="text"], input[type="url"], input[type="number"] {
+      width: 100%; background: #0d1119; border: 1px solid #2b3549;
+      color: var(--text); border-radius: 10px; padding: 11px 12px;
+      font-family: inherit; font-size: 13.5px; outline: none;
+    }
+    input:focus { border-color: var(--primary); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+
+    details.opts {
+      background: #0e131d; border: 1px solid #222b3d;
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 14px;
+    }
+    details.opts summary {
+      cursor: pointer; font-size: 13px; font-weight: 600; color: #cbd5e1;
+    }
+    .opts-body { margin-top: 12px; }
+
+    .rank-edit-row {
+      display: grid; grid-template-columns: 36px 1fr 76px; gap: 8px;
+      align-items: center; margin-bottom: 8px;
+    }
+    .rank-edit-row strong { color: var(--accent); text-align: center; }
+
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 15px; font-family: inherit;
+      font-weight: 600; font-size: 13.5px; cursor: pointer;
+    }
+    .btn-accent {
+      width: 100%; padding: 13px; font-size: 15px; font-weight: 700;
+      background: linear-gradient(135deg, #ff9f0a, #ff5e00); color: #111;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-ghost { background: #20283a; color: var(--text); border: 1px solid #303c55; }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .progress-wrap {
+      background: #0b0f17; border: 1px solid #273247; border-radius: 10px;
+      height: 12px; overflow: hidden; margin: 10px 0;
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #ff9f0a, #22c55e);
+      transition: width 0.35s ease;
+    }
+    .clips-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .clip-chip {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #0d1119; border: 1px solid #232c3f; border-radius: 9px;
+      padding: 7px 10px; font-size: 12px;
+    }
+    .clip-chip span.fname {
+      color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px;
+    }
+
+    .stepper {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0;
+    }
+    @media (max-width: 640px) { .stepper { grid-template-columns: 1fr 1fr; } }
+    .step-box {
+      background: #0d1119; border: 1px solid #242d3e; border-radius: 9px;
+      padding: 7px 8px; font-size: 11px;
+    }
+    .step-box.running { border-color: var(--accent); background: rgba(255,159,10,0.08); }
+    .step-box.done { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.08); }
+    .step-box.skipped { opacity: 0.65; }
+    .step-title { font-weight: 600; color: #e2e8f0; }
+    .step-detail { color: var(--muted); font-size: 10.5px; margin-top: 2px; word-break: break-word; }
+
+    .log-box {
+      margin-top: 10px; background: #070a0f; border: 1px solid #1f2736;
+      border-radius: 10px; padding: 10px; font-family: ui-monospace, monospace;
+      font-size: 11.5px; color: #a7f3d0; max-height: 185px; overflow-y: auto;
+      white-space: pre-wrap; line-height: 1.45;
+    }
+
+    .player-card { position: sticky; top: 16px; }
+    video.preview-video {
+      width: 100%; max-width: 310px; aspect-ratio: 9/16;
+      display: block; margin: 0 auto; border-radius: 18px;
+      background: #05070b; border: 2px solid #293449;
+    }
+    .actions-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px;
+    }
+    .actions-bar a {
+      text-decoration: none; padding: 9px 14px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 600;
+    }
+    .a-drive { background: #1a73e8; color: #fff; }
+    .a-dl { background: #22c55e; color: #07140b; }
+
+    .history-list { display: flex; flex-direction: column; gap: 8px; }
+    .hist-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #0d1119; border: 1px solid #222b3d; border-radius: 10px;
+      padding: 10px 12px; font-size: 12.5px;
+    }
+    .hist-actions { display: flex; gap: 6px; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="badge">PYTHON</div>
+        <div>
+          <h1>Ranking Shorts Studio</h1>
+          <p class="sub">सिर्फ़ Google Drive फ़ोल्डर डालें → 5 वीडियो ऑटो-सेलेक्ट, रैंक (5→1) व 5–6s हुक एडिट → Output Drive में अपलोड</p>
+        </div>
+      </div>
+      <div class="health-pills">
+        <span id="pillFfmpeg" class="pill">FFmpeg: Checking...</span>
+        <span id="pillDrive" class="pill">Drive Output: Checking...</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section>
+        <div class="card">
+          <h2>1. Google Drive फ़ोल्डर डालें (Auto-Mode)</h2>
+          <form id="jobForm">
+            <label class="field">
+              <span>Google Drive Input Folder Link (5 Videos) *</span>
+              <input id="driveUrl" type="url" required placeholder="https://drive.google.com/drive/folders/..." />
+            </label>
+
+            <div class="row-2">
+              <label class="field">
+                <span>Hook Duration (हर वीडियो की शुरुआत): <strong id="durLabel">6.0s</strong></span>
+                <input id="hookDur" type="range" min="5.0" max="6.0" step="0.2" value="6.0" />
+              </label>
+              <label class="field">
+                <span>Output Google Drive Folder (Optional)</span>
+                <input id="outFolder" type="text" placeholder="Blank = Server Default Output Folder" />
+              </label>
+            </div>
+
+            <details class="opts">
+              <summary>⚙️ Optional: Title, Rank Labels &amp; Watermark कस्टमाइज़ करें (खाली छोड़ने पर ऑटो-जनरेट होगा)</summary>
+              <div class="opts-body">
+                <div class="row-3">
+                  <label class="field">
+                    <span>Line 1 (White)</span>
+                    <input id="tWhite" type="text" placeholder="Auto (e.g. RANKING)" />
+                  </label>
+                  <label class="field">
+                    <span>Line 1 (Red)</span>
+                    <input id="tAccent" type="text" placeholder="Auto (e.g. CONSTRUCTION)" />
+                  </label>
+                  <label class="field">
+                    <span>Line 2 (Cyan)</span>
+                    <input id="tCyan" type="text" placeholder="Auto (e.g. CRAZY MOMENTS)" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Watermark Handle</span>
+                  <input id="watermark" type="text" value="@RankStudio" />
+                </label>
+                <div id="customRankRows"></div>
+              </div>
+            </details>
+
+            <button id="btnSubmit" class="btn btn-accent" type="submit">
+              ⚡ Auto-Select 5 Videos &amp; Render Ranking Short
+            </button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>2. लाइव प्रोसेसिंग स्टेटस</h2>
+          <div id="activeStatus">
+            <p class="sub">कोई भी Google Drive फ़ोल्डर लिंक सबमिट करें। Python बैकएंड अपने-आप 5 वीडियो डाउनलोड, रैंक और एडिट करेगा।</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 style="margin:0;">3. जॉब मैनेजर / हिस्ट्री</h2>
+            <button id="btnReloadJobs" class="btn btn-ghost btn-sm" type="button">↻ Refresh</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <aside class="card player-card">
+        <h2>फ़ाइनल आउटपुट प्रीव्यू (9:16)</h2>
+        <video id="videoPlayer" class="preview-video" controls playsinline></video>
+        <div id="videoActions" class="actions-bar"></div>
+        <p class="sub" style="text-align:center;margin-top:10px;">
+          वीडियो रेंडर होने के बाद आप यहीं प्ले करके देख सकते हैं, डाउनलोड कर सकते हैं या सीधे Google Drive में खोल सकते हैं।
+        </p>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const els = {
+      pillFfmpeg: document.getElementById("pillFfmpeg"),
+      pillDrive: document.getElementById("pillDrive"),
+      jobForm: document.getElementById("jobForm"),
+      driveUrl: document.getElementById("driveUrl"),
+      hookDur: document.getElementById("hookDur"),
+      durLabel: document.getElementById("durLabel"),
+      outFolder: document.getElementById("outFolder"),
+      tWhite: document.getElementById("tWhite"),
+      tAccent: document.getElementById("tAccent"),
+      tCyan: document.getElementById("tCyan"),
+      watermark: document.getElementById("watermark"),
+      customRankRows: document.getElementById("customRankRows"),
+      btnSubmit: document.getElementById("btnSubmit"),
+      activeStatus: document.getElementById("activeStatus"),
+      historyList: document.getElementById("historyList"),
+      btnReloadJobs: document.getElementById("btnReloadJobs"),
+      videoPlayer: document.getElementById("videoPlayer"),
+      videoActions: document.getElementById("videoActions"),
+    };
+
+    let activeJobId = null;
+    let pollTimer = null;
+
+    function buildCustomRankInputs() {
+      els.customRankRows.innerHTML = "";
+      for (const r of [5, 4, 3, 2, 1]) {
+        const div = document.createElement("div");
+        div.className = "rank-edit-row";
+        div.innerHTML = `
+          <strong>${r}.</strong>
+          <input type="text" class="c-label" data-rank="${r}" placeholder="Auto label for Rank #${r}" />
+          <input type="number" class="c-start" data-rank="${r}" value="0" min="0" step="0.5" title="Start sec" />
+        `;
+        els.customRankRows.appendChild(div);
+      }
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const d = await res.json();
+        els.pillFfmpeg.textContent = d.ffmpeg_available ? "FFmpeg: Ready" : "FFmpeg: Missing";
+        els.pillFfmpeg.className = `pill ${d.ffmpeg_available ? "ok" : "warn"}`;
+        els.pillDrive.textContent = d.drive_upload_configured ? "Drive Output: Connected" : "Drive Output: Local Only";
+        els.pillDrive.className = `pill ${d.drive_upload_configured ? "ok" : "warn"}`;
+      } catch {}
+    }
+
+    function showJobVideo(job) {
+      if (job.status !== "completed") return;
+      els.videoPlayer.src = `/api/jobs/${job.job_id}/video?t=${Date.now()}`;
+      let html = `<a class="a-dl" href="/api/jobs/${job.job_id}/download">⬇️ Download MP4</a>`;
+      if (job.drive_upload?.web_view_link) {
+        html = `<a class="a-drive" href="${job.drive_upload.web_view_link}" target="_blank" rel="noopener">📁 Open in Google Drive</a>` + html;
+      }
+      els.videoActions.innerHTML = html;
+    }
+
+    function renderActiveJob(job) {
+      const stepsHtml = (job.steps || []).map(st => {
+        const icon = st.state === "done" ? "✅" : st.state === "running" ? "⏳" : st.state === "skipped" ? "⏭️" : "•";
+        return `
+          <div class="step-box ${st.state}">
+            <div class="step-title">${icon} ${st.title}</div>
+            <div class="step-detail">${st.detail || st.state}</div>
+          </div>
+        `;
+      }).join("");
+
+      const clipsHtml = (job.clips || []).map(c => `
+        <div class="clip-chip">
+          <span><strong>#${c.rank}</strong> ${c.label} (${c.duration_sec}s)</span>
+          <span class="fname" title="${c.filename}">${c.filename}</span>
+        </div>
+      `).join("");
+
+      const logsText = (job.logs || []).join("\n");
+
+      els.activeStatus.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Job ${job.job_id} · ${job.status.toUpperCase()}</strong>
+          <span>${job.progress || 0}%</span>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" style="width:${job.progress || 0}%"></div></div>
+        <div class="sub">${job.message || ""}</div>
+        ${stepsHtml ? `<div class="stepper">${stepsHtml}</div>` : ""}
+        ${job.error ? `<div style="color:#f87171;font-size:12px;margin-top:6px;">${job.error}</div>` : ""}
+        ${clipsHtml ? `<div class="clips-list">${clipsHtml}</div>` : ""}
+        ${logsText ? `<div id="liveLogBox" class="log-box"></div>` : ""}
+      `;
+
+      const logBox = document.getElementById("liveLogBox");
+      if (logBox) {
+        logBox.textContent = logsText;
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      if (job.status === "completed") {
+        showJobVideo(job);
+      }
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/jobs");
+      const jobs = await res.json();
+      els.historyList.innerHTML = "";
+      if (!jobs.length) {
+        els.historyList.innerHTML = `<div class="sub">अभी कोई पिछला जॉब नहीं है।</div>`;
+        return;
+      }
+      for (const j of jobs) {
+        const item = document.createElement("div");
+        item.className = "hist-item";
+        item.innerHTML = `
+          <div>
+            <strong>${j.job_id}</strong> · <span>${j.status}</span>
+            <div class="sub">${j.title || j.folder_id}</div>
+          </div>
+          <div class="hist-actions">
+            ${j.status === "completed" ? `<button class="btn btn-ghost btn-sm" data-play="${j.job_id}">▶ Play</button>` : ""}
+            ${j.drive_upload?.web_view_link ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="${j.drive_upload.web_view_link}" target="_blank">Drive ↗</a>` : ""}
+            <button class="btn btn-danger btn-sm" data-del="${j.job_id}">✕</button>
+          </div>
+        `;
+        item.querySelector("[data-play]")?.addEventListener("click", () => {
+          renderActiveJob(j);
+          showJobVideo(j);
+        });
+        item.querySelector("[data-del]")?.addEventListener("click", async () => {
+          await fetch(`/api/jobs/${j.job_id}`, { method: "DELETE" });
+          loadHistory();
+        });
+        els.historyList.appendChild(item);
+      }
+    }
+
+    async function pollActiveJob() {
+      if (!activeJobId) return;
+      try {
+        const res = await fetch(`/api/jobs/${activeJobId}`);
+        const job = await res.json();
+        renderActiveJob(job);
+        if (job.status === "completed" || job.status === "failed") {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          els.btnSubmit.disabled = false;
+          loadHistory();
+        }
+      } catch {}
+    }
+
+    els.hookDur.addEventListener("input", () => {
+      els.durLabel.textContent = `${parseFloat(els.hookDur.value).toFixed(1)}s`;
+    });
+
+    els.jobForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const labels = {};
+      let hasCustom = false;
+      document.querySelectorAll(".c-label").forEach((inp) => {
+        const r = inp.dataset.rank;
+        const val = inp.value.trim();
+        const start = parseFloat(document.querySelector(`.c-start[data-rank="${r}"]`)?.value || "0") || 0;
+        if (val || start > 0) {
+          hasCustom = true;
+          labels[r] = { label: val, start, duration: parseFloat(els.hookDur.value) };
+        }
+      });
+
+      const body = {
+        drive_folder_url: els.driveUrl.value.trim(),
+        output_folder_id: els.outFolder.value.trim(),
+        hook_duration: parseFloat(els.hookDur.value),
+        title_white: els.tWhite.value.trim(),
+        title_accent: els.tAccent.value.trim(),
+        title_cyan: els.tCyan.value.trim(),
+        watermark: els.watermark.value.trim(),
+        labels: hasCustom ? labels : null,
+      };
+
+      els.btnSubmit.disabled = true;
+      try {
+        const res = await fetch("/api/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const job = await res.json();
+        if (!res.ok) throw new Error(job.detail || "Failed to queue job");
+        activeJobId = job.job_id;
+        renderActiveJob(job);
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(pollActiveJob, 2500);
+        loadHistory();
+      } catch (err) {
+        els.btnSubmit.disabled = false;
+        els.activeStatus.innerHTML = `<div style="color:#f87171;">❌ ${err.message}</div>`;
+      }
+    });
+
+    els.btnReloadJobs.addEventListener("click", loadHistory);
+
+    buildCustomRankInputs();
+    loadHealth();
+    loadHistory();
+  </script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+name: Generate Ranking Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_folder_url:
+        description: "Input Google Drive Folder URL or ID (5 videos)"
+        required: true
+        type: string
+      output_folder_id:
+        description: "Output Google Drive Folder URL or ID (optional, uses GDRIVE_OUTPUT_FOLDER_ID secret if blank)"
+        required: false
+        default: ""
+        type: string
+      hook_duration:
+        description: "Hook clip duration in seconds (5.0 - 6.0)"
+        required: false
+        default: "6.0"
+        type: string
+      title_white:
+        description: "Top Header Line 1 White word (blank = auto-detect)"
+        required: false
+        default: ""
+        type: string
+      title_accent:
+        description: "Top Header Line 1 Red accent word (blank = auto-detect)"
+        required: false
+        default: ""
+        type: string
+      title_cyan:
+        description: "Top Header Line 2 Cyan text (blank = auto-detect)"
+        required: false
+        default: ""
+        type: string
+      watermark:
+        description: "Center watermark handle (optional)"
+        required: false
+        default: "@RankStudio"
+        type: string
+      labels_json:
+        description: "JSON map of rank 5..1 labels (blank or {} = auto-generate)"
+        required: false
+        default: "{}"
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download 5 clips, render Ranking Short, and upload to Drive
+        env:
+          PYTHONPATH: ${{ github.workspace }}/src
+          GDRIVE_OUTPUT_FOLDER_ID: ${{ secrets.GDRIVE_OUTPUT_FOLDER_ID }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 src/pipeline.py \
+            --drive-folder "${{ inputs.drive_folder_url }}" \
+            --output-folder "${{ inputs.output_folder_id }}" \
+            --hook-duration "${{ inputs.hook_duration }}" \
+            --title-white "${{ inputs.title_white }}" \
+            --title-accent "${{ inputs.title_accent }}" \
+            --title-cyan "${{ inputs.title_cyan }}" \
+            --watermark "${{ inputs.watermark }}" \
+            --labels-json '${{ inputs.labels_json }}' \
+            --output-dir output
+
+      - name: Write Job Summary
+        if: always() && hashFiles('output/result.json') != ''
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("output/result.json").read_text())
+          lines = [
+              "## Ranking Short Generated",
+              f"- **Status:** `{data.get('status')}`",
+              f"- **File:** `{data.get('output_filename')}`",
+              f"- **Hook Duration:** `{data.get('hook_duration')}s` per clip",
+          ]
+          drive = data.get("drive_upload")
+          if drive:
+              lines.append(f"- **Google Drive View Link:** {drive.get('web_view_link')}")
+              lines.append(f"- **Google Drive Download Link:** {drive.get('web_content_link')}")
+          with open(Path.cwd() / "summary.md", "w") as f:
+              f.write("\n".join(lines) + "\n")
+          EOF
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ranking-short-${{ github.run_id }}
+          path: |
+            output/*.mp4
+            output/result.json
+          retention-days: 30
+
+      - name: Publish run output release for Web UI lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          result_text = Path("output/result.json").read_text(encoding="utf-8")
+          notes = (
+              "Automated output for workflow run ${{ github.run_id }}\n\n"
+              "<!-- RESULT_JSON_START -->\n"
+              f"{result_text}\n"
+              "<!-- RESULT_JSON_END -->\n"
+          )
+          Path("release_notes.md").write_text(notes, encoding="utf-8")
+          EOF
+          gh release create "run-${{ github.run_id }}" \
+            output/*.mp4 output/result.json \
+            --title "Ranking Short #${{ github.run_number }}" \
+            --notes-file release_notes.md

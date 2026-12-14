@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+output/
+work/
+jobs_data/
+.venv/
+.DS_Store
+client_secret*.json

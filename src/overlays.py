@@ -1,0 +1,292 @@
+"""Generate 1080x1920 RGBA overlay PNGs matching the reference ranking Short style."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from pilmoji import Pilmoji
+
+WIDTH = 1080
+HEIGHT = 1920
+
+# Vertical Y centers for ranks 1..5 on the left ladder (matching reference layout)
+RANK_X = 54
+RANK_Y_POSITIONS = {
+    1: 430,
+    2: 695,
+    3: 960,
+    4: 1225,
+    5: 1490,
+}
+
+ASSETS_FONTS_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+
+
+@dataclass(frozen=True)
+class OverlayConfig:
+    title_line1_white: str = "RANKING"
+    title_line1_accent: str = "CONSTRUCTION"
+    title_line2_cyan: str = "CRAZY MOMENTS"
+    watermark: str = ""
+    # Mapping rank number (1..5) -> label text (with optional emoji)
+    rank_labels: dict[int, str] | None = None
+
+
+def _load_font(filename: str, size: int) -> ImageFont.FreeTypeFont:
+    font_path = ASSETS_FONTS_DIR / filename
+    if font_path.exists():
+        return ImageFont.truetype(str(font_path), size)
+    fallback = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
+    if Path(fallback).exists():
+        return ImageFont.truetype(fallback, size)
+    return ImageFont.load_default()
+
+
+def _fit_condensed_font(
+    text: str, filename: str, start_size: int, max_width: int, min_size: int = 44
+) -> ImageFont.FreeTypeFont:
+    size = start_size
+    dummy = Image.new("RGBA", (10, 10))
+    draw = ImageDraw.Draw(dummy)
+    while size >= min_size:
+        font = _load_font(filename, size)
+        bbox = draw.textbbox((0, 0), text, font=font, stroke_width=5)
+        if (bbox[2] - bbox[0]) <= max_width:
+            return font
+        size -= 4
+    return _load_font(filename, min_size)
+
+
+def render_top_banner(cfg: OverlayConfig, out_path: Path) -> Path:
+    """Render top header box shown only during Rank #5 (first 5-6 seconds)."""
+    img = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+
+    # Semi-transparent dark banner box near top (x: 28..1052, y: 42..368)
+    box_layer = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    box_draw = ImageDraw.Draw(box_layer)
+    box_draw.rounded_rectangle(
+        [(28, 42), (WIDTH - 28, 368)],
+        radius=20,
+        fill=(0, 0, 0, 165),
+    )
+    box_layer = box_layer.filter(ImageFilter.GaussianBlur(radius=1.5))
+    img = Image.alpha_composite(img, box_layer)
+
+    draw = ImageDraw.Draw(img)
+
+    w_word = cfg.title_line1_white.strip().upper()
+    a_word = cfg.title_line1_accent.strip().upper()
+    line1_full = f"{w_word} {a_word}".strip()
+    font1 = _fit_condensed_font(line1_full, "Anton-Regular.ttf", 84, WIDTH - 110)
+
+    # Measure widths to center the two-color line
+    if w_word and a_word:
+        space_w = draw.textbbox((0, 0), " ", font=font1)[2]
+        w_box = draw.textbbox((0, 0), w_word, font=font1, stroke_width=5)
+        a_box = draw.textbbox((0, 0), a_word, font=font1, stroke_width=5)
+        w_w = w_box[2] - w_box[0]
+        a_w = a_box[2] - a_box[0]
+        total_w = w_w + space_w + a_w
+        start_x = (WIDTH - total_w) // 2
+        y1 = 76
+        draw.text(
+            (start_x, y1),
+            w_word,
+            font=font1,
+            fill=(255, 255, 255, 255),
+            stroke_width=5,
+            stroke_fill=(0, 0, 0, 255),
+        )
+        draw.text(
+            (start_x + w_w + space_w, y1),
+            a_word,
+            font=font1,
+            fill=(255, 42, 42, 255),
+            stroke_width=5,
+            stroke_fill=(0, 0, 0, 255),
+        )
+    elif line1_full:
+        bbox = draw.textbbox((0, 0), line1_full, font=font1, stroke_width=5)
+        x1 = (WIDTH - (bbox[2] - bbox[0])) // 2
+        draw.text(
+            (x1, 76),
+            line1_full,
+            font=font1,
+            fill=(255, 255, 255, 255),
+            stroke_width=5,
+            stroke_fill=(0, 0, 0, 255),
+        )
+
+    line2 = cfg.title_line2_cyan.strip().upper()
+    if line2:
+        font2 = _fit_condensed_font(line2, "Anton-Regular.ttf", 84, WIDTH - 110)
+        bbox2 = draw.textbbox((0, 0), line2, font=font2, stroke_width=5)
+        x2 = (WIDTH - (bbox2[2] - bbox2[0])) // 2
+        draw.text(
+            (x2, 206),
+            line2,
+            font=font2,
+            fill=(38, 224, 255, 255),
+            stroke_width=5,
+            stroke_fill=(0, 0, 0, 255),
+        )
+
+    img.save(out_path, "PNG")
+    return out_path
+
+
+def render_static_hud(cfg: OverlayConfig, out_path: Path) -> Path:
+    """Render permanent left-side numbers (1. through 5.) and optional watermark."""
+    img = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    shadow_layer = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    shadow_draw = ImageDraw.Draw(shadow_layer)
+
+    num_font = _load_font("Poppins-Bold.ttf", 88)
+
+    # Draw shadow first
+    for rank in range(1, 6):
+        y = RANK_Y_POSITIONS[rank]
+        text = f"{rank}."
+        shadow_draw.text(
+            (RANK_X + 4, y + 6),
+            text,
+            font=num_font,
+            fill=(0, 0, 0, 190),
+            stroke_width=5,
+            stroke_fill=(0, 0, 0, 190),
+        )
+
+    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=4))
+    img = Image.alpha_composite(img, shadow_layer)
+
+    draw = ImageDraw.Draw(img)
+    for rank in range(1, 6):
+        y = RANK_Y_POSITIONS[rank]
+        text = f"{rank}."
+        # Outer white border + orange/gold fill matching reference
+        draw.text(
+            (RANK_X, y),
+            text,
+            font=num_font,
+            fill=(255, 165, 10, 255),
+            stroke_width=4,
+            stroke_fill=(255, 255, 255, 255),
+        )
+
+    wm = cfg.watermark.strip()
+    if wm:
+        wm_font = _load_font("Poppins-SemiBold.ttf", 40)
+        bbox = draw.textbbox((0, 0), wm, font=wm_font, stroke_width=2)
+        wm_w = bbox[2] - bbox[0]
+        wm_x = (WIDTH - wm_w) // 2
+        wm_y = 1340
+        draw.text(
+            (wm_x, wm_y),
+            wm,
+            font=wm_font,
+            fill=(255, 255, 255, 78),
+            stroke_width=2,
+            stroke_fill=(0, 0, 0, 65),
+        )
+
+    img.save(out_path, "PNG")
+    return out_path
+
+
+def render_rank_pill(rank: int, label: str, out_path: Path) -> Path:
+    """Render the active dark translucent pill next to the active rank number."""
+    img = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    clean_label = label.strip()
+    if not clean_label:
+        img.save(out_path, "PNG")
+        return out_path
+
+    pill_x = 175
+    num_y = RANK_Y_POSITIONS[rank]
+    # Vertically align pill with the rank number center
+    pill_center_y = num_y + 52
+
+    font_size = 44
+    max_text_w = WIDTH - pill_x - 80
+    font = _load_font("Poppins-SemiBold.ttf", font_size)
+
+    # Measure text size with Pilmoji
+    probe = Image.new("RGBA", (WIDTH, 160), (0, 0, 0, 0))
+    with Pilmoji(probe) as p:
+        text_w, text_h = p.getsize(clean_label, font=font)
+        while text_w > max_text_w and font_size > 26:
+            font_size -= 3
+            font = _load_font("Poppins-SemiBold.ttf", font_size)
+            text_w, text_h = p.getsize(clean_label, font=font)
+
+    pad_x = 30
+    pad_y = 18
+    pill_w = text_w + pad_x * 2 + 6
+    pill_h = max(text_h + pad_y * 2 + 6, 82)
+    pill_top = int(pill_center_y - pill_h / 2)
+    pill_bottom = pill_top + pill_h
+    pill_right = pill_x + pill_w
+
+    pill_layer = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    pill_draw = ImageDraw.Draw(pill_layer)
+    pill_draw.rounded_rectangle(
+        [(pill_x, pill_top), (pill_right, pill_bottom)],
+        radius=18,
+        fill=(18, 18, 18, 150),
+        outline=(255, 255, 255, 40),
+        width=2,
+    )
+    img = Image.alpha_composite(img, pill_layer)
+
+    text_x = pill_x + pad_x
+    text_y = pill_top + (pill_h - text_h) // 2 - 6
+    with Pilmoji(img) as pilmoji:
+        pilmoji.text(
+            (text_x, text_y),
+            clean_label,
+            fill=(255, 255, 255, 255),
+            font=font,
+            emoji_scale_factor=1.0,
+        )
+
+    img.save(out_path, "PNG")
+    return out_path
+
+
+def generate_all_overlays(cfg: OverlayConfig, work_dir: Path) -> dict[str, Path]:
+    """Generate pre-composited per-rank overlay PNGs (seg_5..seg_1) for fast single-pass FFmpeg."""
+    work_dir.mkdir(parents=True, exist_ok=True)
+    paths: dict[str, Path] = {}
+    banner_path = render_top_banner(cfg, work_dir / "banner.png")
+    hud_path = render_static_hud(cfg, work_dir / "static_hud.png")
+    paths["banner"] = banner_path
+    paths["hud"] = hud_path
+
+    banner_img = Image.open(banner_path).convert("RGBA")
+    hud_img = Image.open(hud_path).convert("RGBA")
+
+    labels = cfg.rank_labels or {}
+    default_labels = {
+        5: "Whoa! 😱",
+        4: "Close Call 😬",
+        3: "No Way! 💥",
+        2: "Pure Chaos 🔥",
+        1: "Top Moment 👑",
+    }
+    for rank in range(1, 6):
+        lbl = labels.get(rank, default_labels[rank])
+        pill_path = render_rank_pill(rank, lbl, work_dir / f"pill_{rank}.png")
+        paths[f"pill_{rank}"] = pill_path
+
+        pill_img = Image.open(pill_path).convert("RGBA")
+        composed = Image.alpha_composite(hud_img, pill_img)
+        if rank == 5:
+            # Top banner shown only during Rank #5 (first 5-6s)
+            composed = Image.alpha_composite(composed, banner_img)
+        seg_path = work_dir / f"seg_{rank}.png"
+        composed.save(seg_path, "PNG")
+        paths[f"seg_{rank}"] = seg_path
+    return paths
