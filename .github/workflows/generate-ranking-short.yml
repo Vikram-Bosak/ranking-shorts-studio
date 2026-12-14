@@ -5,7 +5,18 @@ on:
     inputs:
       drive_folder_url:
         description: "Input Google Drive Folder URL or ID (5 videos)"
-        required: true
+        required: false
+        default: ""
+        type: string
+      clip_urls_json:
+        description: "Optional JSON list of 5 clip URLs from Short Finder"
+        required: false
+        default: ""
+        type: string
+      topic_title:
+        description: "Optional topic title when using Short Finder clips"
+        required: false
+        default: ""
         type: string
       hook_duration:
         description: "Hook clip duration in seconds (5.0 - 6.0)"
@@ -74,9 +85,11 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          CLIP_URLS_JSON: ${{ inputs.clip_urls_json }}
         run: |
           python3 src/pipeline.py \
             --drive-folder "${{ inputs.drive_folder_url }}" \
+            --topic-title "${{ inputs.topic_title }}" \
             --hook-duration "${{ inputs.hook_duration }}" \
             --title-white "${{ inputs.title_white }}" \
             --title-accent "${{ inputs.title_accent }}" \

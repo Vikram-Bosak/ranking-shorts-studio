@@ -1,0 +1,62 @@
+name: Search Short Videos (Multi-Source)
+
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: "Search keyword (e.g. demolition fail, funny dogs)"
+        required: true
+        type: string
+      max_duration:
+        description: "Max clip duration in seconds"
+        required: false
+        default: "70"
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install yt-dlp
+        run: pip install yt-dlp
+
+      - name: Search YouTube Shorts, Dailymotion, and Internet Archive
+        run: |
+          python3 src/short_finder.py \
+            --query "${{ inputs.query }}" \
+            --max-duration "${{ inputs.max_duration }}" \
+            --output search_results.json
+
+      - name: Publish search results release for Web Finder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          raw = Path("search_results.json").read_text(encoding="utf-8")
+          notes = (
+              "Search results for workflow run ${{ github.run_id }}\n\n"
+              "<!-- SEARCH_JSON_START -->\n"
+              f"{raw}\n"
+              "<!-- SEARCH_JSON_END -->\n"
+          )
+          Path("search_notes.md").write_text(notes, encoding="utf-8")
+          EOF
+          gh release create "search-${{ github.run_id }}" \
+            search_results.json \
+            --title "Search #${{ github.run_number }}: ${{ inputs.query }}" \
+            --notes-file search_notes.md

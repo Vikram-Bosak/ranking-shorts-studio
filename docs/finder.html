@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Short Video Finder — Ranking Shorts Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .search-bar {
+      display: grid;
+      grid-template-columns: 1fr 165px 190px;
+      gap: 10px;
+      align-items: center;
+    }
+    @media (max-width: 720px) { .search-bar { grid-template-columns: 1fr; } }
+    .search-bar input, .search-bar select {
+      background: #0d1119;
+      border: 1px solid #2b3549;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .filter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 12px 0 4px;
+    }
+    .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-tab {
+      background: #1b2232;
+      color: var(--muted);
+      border: 1px solid #2b3549;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 14px;
+      margin-bottom: 130px;
+    }
+    .clip-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .clip-card.picked {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(255, 159, 10, 0.5);
+    }
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #080b10;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .badge-src {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(10, 14, 22, 0.85);
+      color: #e2e8f0;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .badge-dur {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.82);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .clip-body {
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .clip-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .clip-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .clip-actions .btn { flex: 1; text-align: center; padding: 7px 8px; font-size: 12px; }
+    .btn-picked { background: var(--accent); color: #111; }
+
+    /* Sticky Bottom Tray */
+    .tray {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(13, 17, 25, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid #2b3549;
+      padding: 12px 20px;
+      z-index: 50;
+    }
+    .tray-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .tray-slots {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      flex: 1;
+    }
+    .slot-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1a2232;
+      border: 1px solid #32405c;
+      border-radius: 9px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      max-width: 190px;
+    }
+    .slot-chip span.slot-txt {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .slot-chip button {
+      background: none;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+    .tray-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .tray-controls input {
+      background: #0a0d14;
+      border: 1px solid #2d384f;
+      color: var(--text);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-family: inherit;
+      font-size: 12.5px;
+      width: 220px;
+    }
+
+    /* Player Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      max-width: 760px;
+      width: 100%;
+      padding: 16px;
+    }
+    .modal-iframe {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: none;
+      border-radius: 12px;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">FINDER</span>
+        <div>
+          <h1>Multi-Source Short Video Finder</h1>
+          <p class="subtitle">1 कीवर्ड डालें → YouTube Shorts, Dailymotion व Web क्लिप्स प्ले करके देखें → 5 पर टिक करें और सीधे Rank Studio में भेजें</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-secondary" style="text-decoration:none;" href="index.html">← Rank Studio</a>
+        <span id="connBadge" class="pill-status offline">Checking GitHub...</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <form id="searchForm" class="search-bar">
+        <input id="searchQuery" type="text" required placeholder="कीवर्ड लिखें (जैसे: demolition fail, funny dogs, supercar drift)" />
+        <select id="maxDuration">
+          <option value="70" selected>Shorts (≤ 70s)</option>
+          <option value="120">Medium (≤ 120s)</option>
+          <option value="300">All (≤ 5 min)</option>
+        </select>
+        <button id="btnSearch" class="btn btn-accent" type="submit">🔍 Search Short Videos</button>
+      </form>
+
+      <div class="filter-row">
+        <div class="filter-tabs" id="sourceTabs">
+          <button type="button" class="filter-tab active" data-src="all">All (0)</button>
+          <button type="button" class="filter-tab" data-src="youtube">YouTube Shorts (0)</button>
+          <button type="button" class="filter-tab" data-src="dailymotion">Dailymotion (0)</button>
+          <button type="button" class="filter-tab" data-src="archive">Internet Archive (0)</button>
+        </div>
+        <span id="searchStatus" class="hint">कोई भी कीवर्ड डालकर सर्च करें (100% Free, Zero API Key)</span>
+      </div>
+    </section>
+
+    <section id="renderStatusCard" class="card hidden">
+      <div class="card-header">
+        <h2>🚀 Sent to Rank Studio — Live Progress</h2>
+        <a class="btn btn-secondary btn-sm" style="text-decoration:none;" href="index.html">Open Rank Studio ↗</a>
+      </div>
+      <div id="renderStatusBody"></div>
+    </section>
+
+    <section id="resultsGrid" class="results-grid"></section>
+  </div>
+
+  <!-- Sticky 5-Clip Selection Tray -->
+  <div class="tray">
+    <div class="tray-inner">
+      <div class="tray-slots" id="traySlots">
+        <strong>Picked (0/5):</strong>
+        <span class="hint">वीडियो कार्ड पर "+ Pick" दबाकर 5 क्लिप चुनें</span>
+      </div>
+      <div class="tray-controls">
+        <input id="topicTitle" type="text" placeholder="Video Title (e.g. Ranking Demolition Moments)" />
+        <button id="btnSendToStudio" class="btn btn-accent" type="button" disabled>
+          🚀 Send 5 Clips &amp; Edit Video
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Preview Modal -->
+  <div id="playerModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="modalTitle">Preview</h2>
+        <button id="btnCloseModal" class="btn btn-secondary btn-sm" type="button">✕ Close</button>
+      </div>
+      <iframe id="modalFrame" class="modal-iframe" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+      <div class="row-actions" style="margin-top:12px;justify-content:space-between;">
+        <a id="modalSourceLink" class="btn btn-secondary" style="text-decoration:none;" target="_blank" rel="noopener">🔗 Open Original Page</a>
+        <button id="btnModalPick" class="btn btn-accent" type="button">☑ Pick for Ranking</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="finder.js"></script>
+</body>
+</html>
