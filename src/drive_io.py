@@ -136,7 +136,7 @@ def download_folder_videos(folder_url_or_id: str, dest_dir: Path) -> list[Path]:
         output=str(dest_dir),
         quiet=False,
         use_cookies=False,
-        remaining_ok=True,
+        resume=True,
     )
 
     videos = [
