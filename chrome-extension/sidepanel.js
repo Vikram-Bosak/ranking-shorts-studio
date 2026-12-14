@@ -1,0 +1,390 @@
+const RENDER_WORKFLOW = "generate-ranking-short.yml";
+
+const els = {
+  btnToggleSettings: document.getElementById("btnToggleSettings"),
+  settingsPanel: document.getElementById("settingsPanel"),
+  ghRepo: document.getElementById("ghRepo"),
+  ghBranch: document.getElementById("ghBranch"),
+  ghToken: document.getElementById("ghToken"),
+  btnSaveSettings: document.getElementById("btnSaveSettings"),
+  settingsMsg: document.getElementById("settingsMsg"),
+
+  searchForm: document.getElementById("searchForm"),
+  searchQuery: document.getElementById("searchQuery"),
+  btnSearch: document.getElementById("btnSearch"),
+  btnScanTabs: document.getElementById("btnScanTabs"),
+  statusText: document.getElementById("statusText"),
+  filterTabs: document.getElementById("filterTabs"),
+
+  previewBox: document.getElementById("previewBox"),
+  previewTitle: document.getElementById("previewTitle"),
+  previewMediaWrap: document.getElementById("previewMediaWrap"),
+  btnClosePreview: document.getElementById("btnClosePreview"),
+
+  renderCard: document.getElementById("renderCard"),
+  renderBody: document.getElementById("renderBody"),
+
+  resultsGrid: document.getElementById("resultsGrid"),
+  traySlots: document.getElementById("traySlots"),
+  topicTitle: document.getElementById("topicTitle"),
+  btnSendStudio: document.getElementById("btnSendStudio"),
+};
+
+let allVideos = [];
+let pickedClips = [];
+let activeSource = "all";
+let pollTimer = null;
+
+function esc(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function loadSettings() {
+  chrome.storage.local.get(["rss_repo", "rss_branch", "rss_token", "rss_ext_picked"], (res) => {
+    els.ghRepo.value = res.rss_repo || "Vikram-Bosak/ranking-shorts-studio";
+    els.ghBranch.value = res.rss_branch || "main";
+    els.ghToken.value = res.rss_token || "";
+    if (Array.isArray(res.rss_ext_picked)) {
+      pickedClips = res.rss_ext_picked.slice(0, 5);
+    }
+    renderTray();
+    renderGrid();
+  });
+}
+
+function saveSettings() {
+  const repo = els.ghRepo.value.trim() || "Vikram-Bosak/ranking-shorts-studio";
+  const branch = els.ghBranch.value.trim() || "main";
+  const token = els.ghToken.value.trim();
+  chrome.storage.local.set({ rss_repo: repo, rss_branch: branch, rss_token: token }, () => {
+    els.settingsMsg.textContent = "✓ Saved!";
+    setTimeout(() => {
+      els.settingsPanel.classList.add("hidden");
+    }, 600);
+  });
+}
+
+function savePicked() {
+  chrome.storage.local.set({ rss_ext_picked: pickedClips });
+}
+
+function mergeVideos(items) {
+  const byId = new Map(allVideos.map((v) => [v.id, v]));
+  for (const item of items) {
+    if (item && item.id) byId.set(item.id, item);
+  }
+  const order = { tiktok: 0, youtube: 1, instagram: 2, facebook: 3, dailymotion: 4 };
+  allVideos = [...byId.values()].sort((a, b) => (order[a.source] ?? 9) - (order[b.source] ?? 9));
+  updateCounts();
+  renderGrid();
+}
+
+function updateCounts() {
+  const map = {
+    all: allVideos.length,
+    youtube: allVideos.filter((v) => v.source === "youtube").length,
+    tiktok: allVideos.filter((v) => v.source === "tiktok").length,
+    instagram: allVideos.filter((v) => v.source === "instagram").length,
+    facebook: allVideos.filter((v) => v.source === "facebook").length,
+    dailymotion: allVideos.filter((v) => v.source === "dailymotion").length,
+  };
+  const labels = { all: "All", youtube: "YT", tiktok: "TikTok", instagram: "IG", facebook: "FB", dailymotion: "DM" };
+  els.filterTabs.querySelectorAll(".ftab").forEach((btn) => {
+    const s = btn.dataset.src;
+    btn.textContent = `${labels[s]} (${map[s] || 0})`;
+  });
+}
+
+function togglePick(clip) {
+  const idx = pickedClips.findIndex((c) => c.id === clip.id);
+  if (idx >= 0) {
+    pickedClips.splice(idx, 1);
+  } else {
+    if (pickedClips.length >= 5) {
+      els.statusText.textContent = "5 क्लिप पहले ही चुने जा चुके हैं! नया जोड़ने के लिए एक हटाएँ।";
+      return;
+    }
+    pickedClips.push(clip);
+  }
+  savePicked();
+  renderTray();
+  renderGrid();
+}
+
+function openPreview(clip) {
+  els.previewTitle.textContent = `${clip.source_label}: ${clip.title}`;
+  els.previewMediaWrap.innerHTML = "";
+
+  if (clip.direct_mp4) {
+    const v = document.createElement("video");
+    v.src = clip.direct_mp4;
+    v.controls = true;
+    v.autoplay = true;
+    v.playsInline = true;
+    els.previewMediaWrap.appendChild(v);
+  } else if (clip.embed_url) {
+    const f = document.createElement("iframe");
+    f.src = clip.embed_url;
+    f.allow = "autoplay; fullscreen";
+    els.previewMediaWrap.appendChild(f);
+  } else {
+    chrome.tabs.create({ url: clip.url, active: true });
+    return;
+  }
+  els.previewBox.classList.remove("hidden");
+}
+
+function renderTray() {
+  const pills = pickedClips
+    .map((c, idx) => {
+      const rank = 5 - idx;
+      return `
+        <div class="slot-pill" title="${esc(c.title)}">
+          <strong style="color:var(--accent);">#${rank}</strong>
+          <span>${esc(c.title)}</span>
+          <button type="button" data-rm="${esc(c.id)}">✕</button>
+        </div>
+      `;
+    })
+    .join("");
+
+  els.traySlots.innerHTML = `<strong style="font-size:11px;">Picked (${pickedClips.length}/5):</strong> ${
+    pills || '<span class="hint">नीचे से 5 वीडियो चुनें</span>'
+  }`;
+  els.traySlots.querySelectorAll("[data-rm]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.rm;
+      pickedClips = pickedClips.filter((c) => c.id !== id);
+      savePicked();
+      renderTray();
+      renderGrid();
+    });
+  });
+
+  els.btnSendStudio.disabled = pickedClips.length !== 5;
+}
+
+function renderGrid() {
+  const list = activeSource === "all" ? allVideos : allVideos.filter((v) => v.source === activeSource);
+  els.resultsGrid.innerHTML = "";
+  if (!list.length) {
+    els.resultsGrid.innerHTML = `<div class="hint" style="grid-column:1/-1;">अभी कोई क्लिप नहीं दिखी। कीवर्ड सर्च करें या खुले टैब स्कैन करें।</div>`;
+    return;
+  }
+
+  for (const clip of list) {
+    const pIdx = pickedClips.findIndex((c) => c.id === clip.id);
+    const picked = pIdx >= 0;
+    const card = document.createElement("div");
+    card.className = `vcard ${picked ? "picked" : ""}`;
+    card.innerHTML = `
+      <div class="vthumb">
+        <img src="${esc(clip.thumbnail)}" alt="" />
+        <span class="vbadge">${esc(clip.source_label)}</span>
+      </div>
+      <div class="vbody">
+        <div class="vtitle">${esc(clip.title)}</div>
+        <div class="vactions">
+          <button type="button" class="btn btn-ghost btn-play">▶</button>
+          <button type="button" class="btn ${picked ? "btn-accent" : "btn-primary"} btn-pick">
+            ${picked ? `✓ #${5 - pIdx}` : "+ Pick"}
+          </button>
+          ${
+            clip.direct_mp4
+              ? `<button type="button" class="btn btn-ghost btn-dl" title="Download MP4">⬇️</button>`
+              : `<a class="btn btn-ghost" href="${esc(clip.url)}" target="_blank" rel="noopener" title="Open Link">↗</a>`
+          }
+        </div>
+      </div>
+    `;
+
+    card.querySelector(".vthumb").addEventListener("click", () => openPreview(clip));
+    card.querySelector(".btn-play").addEventListener("click", () => openPreview(clip));
+    card.querySelector(".btn-pick").addEventListener("click", () => togglePick(clip));
+    card.querySelector(".btn-dl")?.addEventListener("click", () => {
+      chrome.runtime.sendMessage({
+        type: "DOWNLOAD_DIRECT_URL",
+        url: clip.direct_mp4,
+        filename: `${clip.source}_${clip.id.replace(":", "_")}.mp4`,
+      });
+    });
+    els.resultsGrid.appendChild(card);
+  }
+}
+
+async function scanOpenTabs() {
+  els.statusText.textContent = "🧲 खुले TikTok/IG/FB/YT टैब्स स्कैन हो रहे हैं...";
+  chrome.runtime.sendMessage({ type: "SCAN_OPEN_TABS" }, (resp) => {
+    const vids = resp?.videos || [];
+    mergeVideos(vids);
+    els.statusText.textContent = `✅ कुल ${allVideos.length} क्लिप्स लोड हुए (${vids.length} खुले टैब्स से)।`;
+  });
+}
+
+async function handleSearch(e) {
+  e.preventDefault();
+  const query = els.searchQuery.value.trim();
+  if (!query) return;
+
+  if (!els.topicTitle.value.trim()) {
+    const cleanQ = query.replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    els.topicTitle.value = `Ranking ${cleanQ} Moments`;
+  }
+
+  const selectedPlats = [...document.querySelectorAll(".plat-cb:checked")].map((c) => c.value);
+  allVideos = [];
+  updateCounts();
+  els.statusText.textContent = `🔍 "${query}" खोजा जा रहा है...`;
+
+  // 1. Instant YouTube + Dailymotion directly inside Side Panel
+  if (selectedPlats.includes("youtube") || selectedPlats.includes("dailymotion")) {
+    chrome.runtime.sendMessage({ type: "SEARCH_INSTANT", query, maxDuration: 75 }, (resp) => {
+      const items = (resp?.videos || []).filter((v) => selectedPlats.includes(v.source));
+      mergeVideos(items);
+      els.statusText.textContent = `⚡ ${items.length} क्लिप्स मिले!`;
+    });
+  }
+
+  // 2. Open logged-in search tabs for TikTok / Instagram / Facebook and auto-collect cards
+  const tabPlats = selectedPlats.filter((p) => ["tiktok", "instagram", "facebook"].includes(p));
+  if (tabPlats.length) {
+    els.statusText.textContent = `🌐 ${tabPlats.join(", ")} टैब खुल रहे हैं — वीडियो ऑटो-स्कैन होंगे...`;
+    chrome.runtime.sendMessage({ type: "OPEN_PLATFORM_TABS", query, platforms: tabPlats }, () => {
+      setTimeout(scanOpenTabs, 3500);
+      setTimeout(scanOpenTabs, 7000);
+      setTimeout(scanOpenTabs, 11000);
+    });
+  }
+}
+
+async function sendToRankStudio() {
+  if (pickedClips.length !== 5) return;
+  const repo = els.ghRepo.value.trim();
+  const branch = els.ghBranch.value.trim() || "main";
+  const token = els.ghToken.value.trim();
+
+  if (!repo || !token) {
+    els.settingsPanel.classList.remove("hidden");
+    els.settingsMsg.textContent = "पहले GitHub PAT डालकर Save करें।";
+    return;
+  }
+
+  const payloadClips = pickedClips.map((c, idx) => ({
+    rank: 5 - idx,
+    url: c.url,
+    title: c.title,
+  }));
+  const topic = els.topicTitle.value.trim() || "Ranking Viral Moments";
+
+  els.btnSendStudio.disabled = true;
+  els.renderCard.classList.remove("hidden");
+  els.renderBody.innerHTML = `<div class="hint">🚀 5 क्लिप्स GitHub Actions पर भेजे जा रहे हैं...</div>`;
+
+  const dispatchedAt = Date.now();
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/${RENDER_WORKFLOW}/dispatches`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ref: branch,
+          inputs: {
+            drive_folder_url: "",
+            clip_urls_json: JSON.stringify(payloadClips),
+            topic_title: topic,
+            hook_duration: "6.0",
+            watermark: "@TheRank_Pulse",
+          },
+        }),
+      }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      const rRes = await fetch(
+        `https://api.github.com/repos/${repo}/actions/workflows/${RENDER_WORKFLOW}/runs?per_page=5&_=${Date.now()}`,
+        { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` }, cache: "no-store" }
+      );
+      if (!rRes.ok) return;
+      const rData = await rRes.json();
+      const target = (rData.workflow_runs || []).find(
+        (r) => new Date(r.created_at).getTime() >= dispatchedAt - 15000
+      );
+      if (!target) return;
+
+      const relRes = await fetch(
+        `https://api.github.com/repos/${repo}/releases/tags/run-${target.id}?_=${Date.now()}`,
+        { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` }, cache: "no-store" }
+      );
+      const rel = relRes.ok ? await relRes.json() : null;
+      const lm = rel?.body?.match(/<!-- LIVE_LOGS_START -->\s*([\s\S]*?)\s*<!-- LIVE_LOGS_END -->/);
+      const logs = lm ? lm[1].trim() : "";
+
+      if (target.status !== "completed") {
+        els.renderBody.innerHTML = `
+          <strong>🔄 Run #${target.run_number} (${target.status})</strong>
+          <div class="log-box">${esc(logs || "⏳ 5 क्लिप्स डाउनलोड और एडिट हो रहे हैं...")}</div>
+        `;
+        return;
+      }
+
+      clearInterval(pollTimer);
+      pollTimer = null;
+      els.btnSendStudio.disabled = false;
+
+      const mp4Asset = (rel?.assets || []).find((a) => a.name.endsWith(".mp4"));
+      const pagesUrl = `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}/`;
+      els.renderBody.innerHTML = `
+        <strong>✅ Video Ready! (${target.conclusion})</strong>
+        <div class="log-box">${esc(logs)}</div>
+        <div class="row-actions" style="margin-top:8px;">
+          <a class="btn btn-sm btn-primary" style="text-decoration:none;" href="${pagesUrl}" target="_blank">🎬 Watch in Studio</a>
+          ${mp4Asset ? `<a class="btn btn-sm btn-accent" style="text-decoration:none;" href="${mp4Asset.browser_download_url}" target="_blank">⬇️ Download MP4</a>` : ""}
+        </div>
+      `;
+    }, 3500);
+  } catch (err) {
+    els.btnSendStudio.disabled = false;
+    els.renderBody.innerHTML = `<span style="color:#f87171;">❌ ${esc(err.message)}</span>`;
+  }
+}
+
+// Listen for + Pick clicks made directly inside TikTok/IG/FB/YT pages
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg.type === "PICKED_UPDATED" && Array.isArray(msg.picked)) {
+    pickedClips = msg.picked.slice(0, 5);
+    renderTray();
+    renderGrid();
+  }
+});
+
+els.btnToggleSettings.addEventListener("click", () => els.settingsPanel.classList.toggle("hidden"));
+els.btnSaveSettings.addEventListener("click", saveSettings);
+els.searchForm.addEventListener("submit", handleSearch);
+els.btnScanTabs.addEventListener("click", scanOpenTabs);
+els.btnClosePreview.addEventListener("click", () => {
+  els.previewBox.classList.add("hidden");
+  els.previewMediaWrap.innerHTML = "";
+});
+els.btnSendStudio.addEventListener("click", sendToRankStudio);
+
+els.filterTabs.querySelectorAll(".ftab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    els.filterTabs.querySelectorAll(".ftab").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeSource = btn.dataset.src;
+    renderGrid();
+  });
+});
+
+loadSettings();

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Rank Pulse — Video Picker</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="sp-shell">
+    <header class="sp-header">
+      <div class="sp-brand">
+        <span class="sp-badge">PULSE</span>
+        <div>
+          <h1>Multi-Platform Picker</h1>
+          <p>YouTube · TikTok · IG · FB → Rank Studio</p>
+        </div>
+      </div>
+      <button id="btnToggleSettings" class="btn btn-sm btn-ghost" type="button">⚙️ GitHub</button>
+    </header>
+
+    <section id="settingsPanel" class="card hidden">
+      <label class="field">
+        <span>GitHub Repo (owner/repo)</span>
+        <input id="ghRepo" type="text" value="Vikram-Bosak/ranking-shorts-studio" />
+      </label>
+      <div class="row-2">
+        <label class="field">
+          <span>Branch</span>
+          <input id="ghBranch" type="text" value="main" />
+        </label>
+        <label class="field">
+          <span>GitHub PAT</span>
+          <input id="ghToken" type="password" placeholder="ghp_..." />
+        </label>
+      </div>
+      <div class="row-actions">
+        <button id="btnSaveSettings" class="btn btn-sm btn-primary" type="button">Save Settings</button>
+        <span id="settingsMsg" class="hint"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <form id="searchForm" class="search-stack">
+        <div class="search-row">
+          <input id="searchQuery" type="text" required placeholder="कीवर्ड लिखें (e.g. demolition fail)" />
+          <button id="btnSearch" class="btn btn-accent" type="submit">🔍 Search</button>
+        </div>
+        <div class="platforms-row">
+          <label><input type="checkbox" class="plat-cb" value="youtube" checked /> YouTube</label>
+          <label><input type="checkbox" class="plat-cb" value="dailymotion" checked /> Dailymotion</label>
+          <label><input type="checkbox" class="plat-cb" value="tiktok" checked /> TikTok</label>
+          <label><input type="checkbox" class="plat-cb" value="instagram" /> Instagram</label>
+          <label><input type="checkbox" class="plat-cb" value="facebook" /> Facebook</label>
+        </div>
+      </form>
+      <div class="scan-bar">
+        <button id="btnScanTabs" class="btn btn-sm btn-ghost" type="button">🧲 Scan Open Tabs Now</button>
+        <span id="statusText" class="hint">कीवर्ड सर्च करें या खुले टैब्स स्कैन करें</span>
+      </div>
+    </section>
+
+    <div id="filterTabs" class="filter-tabs">
+      <button type="button" class="ftab active" data-src="all">All (0)</button>
+      <button type="button" class="ftab" data-src="youtube">YT (0)</button>
+      <button type="button" class="ftab" data-src="tiktok">TikTok (0)</button>
+      <button type="button" class="ftab" data-src="instagram">IG (0)</button>
+      <button type="button" class="ftab" data-src="facebook">FB (0)</button>
+      <button type="button" class="ftab" data-src="dailymotion">DM (0)</button>
+    </div>
+
+    <section id="previewBox" class="card hidden">
+      <div class="row-between">
+        <strong id="previewTitle" class="preview-title">Preview</strong>
+        <button id="btnClosePreview" class="btn btn-sm btn-ghost" type="button">✕</button>
+      </div>
+      <div id="previewMediaWrap" class="preview-media"></div>
+    </section>
+
+    <section id="renderCard" class="card hidden">
+      <div id="renderBody"></div>
+    </section>
+
+    <section id="resultsGrid" class="results-grid"></section>
+
+    <footer class="tray">
+      <div id="traySlots" class="tray-slots"></div>
+      <div class="tray-actions">
+        <input id="topicTitle" type="text" placeholder="Ranking Title (auto from keyword)" />
+        <button id="btnSendStudio" class="btn btn-accent" type="button" disabled>
+          🚀 Send 5 Clips to Rank Studio
+        </button>
+      </div>
+    </footer>
+  </div>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
