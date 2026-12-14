@@ -4,20 +4,23 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 from auto_ranker import build_auto_plan
-from drive_io import (
-    download_folder_videos,
-    extract_folder_id,
-    get_drive_folder_title,
-    upload_video_to_drive,
-)
+from drive_io import download_folder_videos, get_drive_folder_title
 from overlays import OverlayConfig
 from video_engine import ClipSpec, render_ranking_short
+
+
+def sanitize_filename(name: str) -> str:
+    """Turn a Drive folder title into a clean, cross-platform MP4 filename stem."""
+    cleaned = re.sub(r'[\\/:*?"<>|]+', "", name).strip()
+    cleaned = re.sub(r"\s+", "_", cleaned)
+    cleaned = re.sub(r"_+", "_", cleaned).strip("._")
+    return cleaned or f"ranking_short_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}"
 
 
 def parse_labels_config(raw_json: str, default_duration: float) -> dict[int, dict] | None:
@@ -47,15 +50,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Ranking Shorts Pipeline")
     parser.add_argument("--drive-folder", default="", help="Input Google Drive folder URL or ID")
     parser.add_argument("--local-dir", default="", help="Optional local folder of 5 videos (skips Drive download)")
-    parser.add_argument("--output-folder", default="", help="Output Google Drive folder URL or ID")
     parser.add_argument("--hook-duration", type=float, default=6.0, help="Hook clip length (5.0 - 6.0 sec)")
-    parser.add_argument("--title-white", default="RANKING")
-    parser.add_argument("--title-accent", default="CONSTRUCTION")
-    parser.add_argument("--title-cyan", default="CRAZY MOMENTS")
+    parser.add_argument("--title-white", default="")
+    parser.add_argument("--title-accent", default="")
+    parser.add_argument("--title-cyan", default="")
     parser.add_argument("--watermark", default="")
     parser.add_argument("--labels-json", default="{}")
     parser.add_argument("--output-dir", default="output")
-    parser.add_argument("--skip-upload", action="store_true")
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)
@@ -94,8 +95,9 @@ def main() -> int:
     )
     clips: list[ClipSpec] = plan.clips
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    out_mp4 = out_dir / f"ranking_short_{stamp}.mp4"
+    raw_name = folder_title or f"{plan.title_white} {plan.title_accent} {plan.title_cyan}".strip()
+    out_stem = sanitize_filename(raw_name)
+    out_mp4 = out_dir / f"{out_stem}.mp4"
 
     overlay_cfg = OverlayConfig(
         title_line1_white=plan.title_white,
@@ -104,7 +106,7 @@ def main() -> int:
         watermark=args.watermark,
     )
 
-    print("[pipeline] Rendering 1080x1920 60fps Ranking Short...")
+    print(f"[pipeline] Rendering 1080x1920 60fps Ranking Short -> {out_mp4.name}")
     render_ranking_short(
         clips=clips,
         overlay_cfg=overlay_cfg,
@@ -115,6 +117,7 @@ def main() -> int:
 
     result: dict = {
         "status": "rendered",
+        "folder_title": folder_title,
         "output_filename": out_mp4.name,
         "output_path": str(out_mp4),
         "hook_duration": hook_dur,
@@ -129,24 +132,7 @@ def main() -> int:
             }
             for c in clips
         ],
-        "drive_upload": None,
     }
-
-    target_output_folder = (args.output_folder or os.getenv("GDRIVE_OUTPUT_FOLDER_ID", "")).strip()
-    if not args.skip_upload and target_output_folder:
-        print(f"[pipeline] Uploading {out_mp4.name} to Google Drive folder {target_output_folder}...")
-        upload_res = upload_video_to_drive(out_mp4, target_output_folder)
-        result["status"] = "uploaded"
-        result["drive_upload"] = {
-            "folder_id": extract_folder_id(target_output_folder),
-            "file_id": upload_res.file_id,
-            "name": upload_res.name,
-            "web_view_link": upload_res.web_view_link,
-            "web_content_link": upload_res.web_content_link,
-        }
-        print(f"[pipeline] Uploaded to Drive: {upload_res.web_view_link}")
-    else:
-        print("[pipeline] Skipping Drive upload (no output folder configured or --skip-upload set).")
 
     result_file = out_dir / "result.json"
     result_file.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")

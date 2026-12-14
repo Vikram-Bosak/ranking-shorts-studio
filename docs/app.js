@@ -20,7 +20,6 @@ const els = {
 
   inputDriveUrl: document.getElementById("inputDriveUrl"),
   inputDriveFeedback: document.getElementById("inputDriveFeedback"),
-  outputDriveUrl: document.getElementById("outputDriveUrl"),
   hookDuration: document.getElementById("hookDuration"),
   hookDurVal: document.getElementById("hookDurVal"),
 
@@ -76,11 +75,9 @@ function loadSettings() {
   const savedRepo = localStorage.getItem("rss_repo") || guessRepoFromPagesUrl();
   const savedBranch = localStorage.getItem("rss_branch") || "main";
   const savedToken = localStorage.getItem("rss_token") || "";
-  const savedOutDrive = localStorage.getItem("rss_output_drive_url") || "";
   els.ghRepo.value = savedRepo;
   els.ghBranch.value = savedBranch;
   els.ghToken.value = savedToken;
-  if (savedOutDrive) els.outputDriveUrl.value = savedOutDrive;
   if (savedRepo && savedToken) {
     els.setupPanel.classList.add("hidden");
   }
@@ -90,7 +87,6 @@ function saveSettings() {
   localStorage.setItem("rss_repo", els.ghRepo.value.trim());
   localStorage.setItem("rss_branch", els.ghBranch.value.trim() || "main");
   localStorage.setItem("rss_token", els.ghToken.value.trim());
-  localStorage.setItem("rss_output_drive_url", els.outputDriveUrl.value.trim());
 }
 
 function getGhHeaders() {
@@ -269,19 +265,13 @@ async function fetchRecentRuns() {
         fetchReleaseForRun(repo, run.id).then((relInfo) => {
           if (!relInfo) return;
           const linkBox = div.querySelector(".row-actions");
-          if (relInfo.resultJson?.drive_upload?.web_view_link) {
-            const a = document.createElement("a");
-            a.href = relInfo.resultJson.drive_upload.web_view_link;
-            a.target = "_blank";
-            a.rel = "noopener";
-            a.textContent = "Drive Output ↗";
-            linkBox.prepend(a);
-          } else if (relInfo.mp4Url) {
+          if (relInfo.mp4Url) {
             const a = document.createElement("a");
             a.href = relInfo.mp4Url;
+            a.download = relInfo.resultJson?.output_filename || "ranking_short.mp4";
             a.target = "_blank";
             a.rel = "noopener";
-            a.textContent = "MP4 ↗";
+            a.textContent = `⬇️ ${relInfo.resultJson?.output_filename || "Download MP4"}`;
             linkBox.prepend(a);
           }
         });
@@ -372,8 +362,8 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
     }
 
     const relInfo = await fetchReleaseForRun(repo, target.id);
-    const driveLink = relInfo?.resultJson?.drive_upload?.web_view_link;
     const mp4Url = relInfo?.mp4Url;
+    const outName = relInfo?.resultJson?.output_filename || "ranking_short.mp4";
     const clipsUsed = (relInfo?.resultJson?.clips_used || [])
       .map((c) => `<div class="gh-step completed"><span><strong>#${c.rank}</strong> ${c.label}</span><span class="hint">${c.filename}</span></div>`)
       .join("");
@@ -381,11 +371,10 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
     els.activeRunBox.className = "run-box";
     els.activeRunBox.innerHTML = `
       <div><strong>✅ Video Ready! (Run #${target.run_number})</strong></div>
-      <div class="hint" style="margin-top:4px;">${relInfo?.resultJson?.output_filename || "Ranking Short सफलतापूर्वक बन गया है।"}</div>
+      <div class="hint" style="margin-top:4px;">फ़ाइल नाम: <code>${outName}</code></div>
       ${clipsUsed ? `<div class="gh-steps">${clipsUsed}</div>` : ""}
       <div class="output-links">
-        ${driveLink ? `<a class="link-drive" href="${driveLink}" target="_blank" rel="noopener">📁 Open in Google Drive</a>` : ""}
-        ${mp4Url ? `<a class="link-mp4" href="${mp4Url}" download="${relInfo?.resultJson?.output_filename || "ranking_short.mp4"}" target="_blank" rel="noopener">⬇️ Download MP4</a>` : ""}
+        ${mp4Url ? `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>` : ""}
         <a class="link-gh" href="${target.html_url}" target="_blank" rel="noopener">GitHub Run ↗</a>
       </div>
     `;
@@ -416,14 +405,10 @@ async function triggerGeneration() {
     return;
   }
 
-  const outRaw = els.outputDriveUrl.value.trim();
-  const outId = outRaw ? extractFolderId(outRaw) || outRaw : "";
-
   const payload = {
     ref: branch,
     inputs: {
       drive_folder_url: els.inputDriveUrl.value.trim(),
-      output_folder_id: outId,
       hook_duration: String(els.hookDuration.value),
       title_white: els.titleWhite.value.trim(),
       title_accent: els.titleAccent.value.trim(),
@@ -478,10 +463,6 @@ els.inputDriveUrl.addEventListener("input", () => {
     els.inputDriveFeedback.className = "field-hint";
     els.inputDriveFeedback.textContent = 'Public ("Anyone with link") या connected Drive folder दें';
   }
-});
-
-els.outputDriveUrl.addEventListener("input", () => {
-  localStorage.setItem("rss_output_drive_url", els.outputDriveUrl.value.trim());
 });
 
 els.hookDuration.addEventListener("input", () => {

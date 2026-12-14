@@ -7,11 +7,6 @@ on:
         description: "Input Google Drive Folder URL or ID (5 videos)"
         required: true
         type: string
-      output_folder_id:
-        description: "Output Google Drive Folder URL or ID (optional, uses GDRIVE_OUTPUT_FOLDER_ID secret if blank)"
-        required: false
-        default: ""
-        type: string
       hook_duration:
         description: "Hook clip duration in seconds (5.0 - 6.0)"
         required: false
@@ -70,18 +65,12 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Download 5 clips, render Ranking Short, and upload to Drive
+      - name: Download 5 clips, extract folder title & render Ranking Short
         env:
           PYTHONPATH: ${{ github.workspace }}/src
-          GDRIVE_OUTPUT_FOLDER_ID: ${{ secrets.GDRIVE_OUTPUT_FOLDER_ID }}
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
         run: |
           python3 src/pipeline.py \
             --drive-folder "${{ inputs.drive_folder_url }}" \
-            --output-folder "${{ inputs.output_folder_id }}" \
             --hook-duration "${{ inputs.hook_duration }}" \
             --title-white "${{ inputs.title_white }}" \
             --title-accent "${{ inputs.title_accent }}" \
@@ -100,13 +89,10 @@ jobs:
           lines = [
               "## Ranking Short Generated",
               f"- **Status:** `{data.get('status')}`",
-              f"- **File:** `{data.get('output_filename')}`",
+              f"- **Folder Title:** `{data.get('folder_title') or data.get('title')}`",
+              f"- **Output File:** `{data.get('output_filename')}`",
               f"- **Hook Duration:** `{data.get('hook_duration')}s` per clip",
           ]
-          drive = data.get("drive_upload")
-          if drive:
-              lines.append(f"- **Google Drive View Link:** {drive.get('web_view_link')}")
-              lines.append(f"- **Google Drive Download Link:** {drive.get('web_content_link')}")
           with open(Path.cwd() / "summary.md", "w") as f:
               f.write("\n".join(lines) + "\n")
           EOF

@@ -24,6 +24,7 @@ from drive_io import (
     get_drive_service,
     upload_video_to_drive,
 )
+from pipeline import sanitize_filename
 from overlays import OverlayConfig
 from video_engine import render_ranking_short
 
@@ -175,8 +176,8 @@ def _process_job(job_id: str) -> None:
             + " | ".join(f"#{c.rank} {c.label} ({c.path.name})" for c in plan.clips),
         )
 
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-        out_mp4 = job_dir / f"ranking_short_{stamp}.mp4"
+        raw_name = folder_title or f"{plan.title_white} {plan.title_accent} {plan.title_cyan}".strip()
+        out_mp4 = job_dir / f"{sanitize_filename(raw_name)}.mp4"
         overlay_cfg = OverlayConfig(
             title_line1_white=plan.title_white,
             title_line1_accent=plan.title_accent,

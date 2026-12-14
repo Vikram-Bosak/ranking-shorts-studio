@@ -12,11 +12,11 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand">
+        <div class="brand">
         <span class="brand-badge">9:16</span>
         <div>
           <h1>Ranking Shorts Studio</h1>
-          <p class="subtitle">Google Drive (5 Clips) → GitHub Actions (5–6s Hook Cut &amp; Render) → Google Drive Output</p>
+          <p class="subtitle">Google Drive (5 Clips) → GitHub Actions (5–6s Hook Cut &amp; Render) → Direct PC Download</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -56,29 +56,19 @@
       <section class="left-col">
         <div class="card">
           <div class="card-header">
-            <h2>2. Google Drive Input &amp; Output</h2>
-            <span class="hint">सिर्फ़ 5 वीडियो वाला Drive फोल्डर लिंक डालें</span>
+            <h2>2. Google Drive Input Folder</h2>
+            <span class="hint">सिर्फ़ 5 वीडियो वाला Drive फ़ोल्डर लिंक डालें — फ़ोल्डर नाम से ही टाइटल व फ़ाइल नाम बनेगा</span>
           </div>
-
-          <label class="field">
-            <span>Input Google Drive Folder URL (5 Videos) *</span>
-            <input
-              id="inputDriveUrl"
-              type="url"
-              placeholder="https://drive.google.com/drive/folders/..."
-            />
-            <small id="inputDriveFeedback" class="field-hint">Public ("Anyone with link") या connected Drive folder दें</small>
-          </label>
 
           <div class="grid-2">
             <label class="field">
-              <span>Output Google Drive Folder URL / ID</span>
+              <span>Input Google Drive Folder URL (5 Videos) *</span>
               <input
-                id="outputDriveUrl"
-                type="text"
-                value="https://drive.google.com/drive/folders/1i2pva9P2grj52pcNvMVXTS-R1pVP1fwB"
-                placeholder="https://drive.google.com/drive/folders/1i2pva9P2grj52pcNvMVXTS-R1pVP1fwB"
+                id="inputDriveUrl"
+                type="url"
+                placeholder="https://drive.google.com/drive/folders/..."
               />
+              <small id="inputDriveFeedback" class="field-hint">Public ("Anyone with link") Google Drive folder दें</small>
             </label>
             <label class="field">
               <span>Hook Clip Duration: <strong id="hookDurVal">6.0s</strong></span>
