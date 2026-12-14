@@ -35,6 +35,13 @@ const els = {
   runsHistory: document.getElementById("runsHistory"),
 
   previewTabs: document.getElementById("previewTabs"),
+  btnModePreview: document.getElementById("btnModePreview"),
+  btnModePlayer: document.getElementById("btnModePlayer"),
+  templateView: document.getElementById("templateView"),
+  playerView: document.getElementById("playerView"),
+  outputVideoPlayer: document.getElementById("outputVideoPlayer"),
+  playerMeta: document.getElementById("playerMeta"),
+  playerActions: document.getElementById("playerActions"),
   pvBanner: document.getElementById("pvBanner"),
   pvWhite: document.getElementById("pvWhite"),
   pvRed: document.getElementById("pvRed"),
@@ -213,17 +220,60 @@ function parseReleaseResultJson(bodyText) {
   }
 }
 
+function parseReleaseLiveLogs(bodyText) {
+  if (!bodyText) return "";
+  const match = bodyText.match(/<!-- LIVE_LOGS_START -->\s*([\s\S]*?)\s*<!-- LIVE_LOGS_END -->/);
+  return match ? match[1].trim() : "";
+}
+
+function extractProgressPct(logsText, steps) {
+  const m = [...(logsText || "").matchAll(/FFmpeg rendering:\s*(\d+)%/g)];
+  if (m.length) {
+    const ffmpegPct = Number(m[m.length - 1][1]);
+    return Math.min(92, 40 + Math.round(ffmpegPct * 0.52));
+  }
+  if ((logsText || "").includes("Render complete!")) return 96;
+  if ((logsText || "").includes("Downloaded 5/5 videos")) return 35;
+  if ((logsText || "").includes("Downloading 5 videos")) return 22;
+  if ((logsText || "").includes("Drive folder title")) return 15;
+  const doneCount = (steps || []).filter((s) => s.status === "completed").length;
+  return Math.min(85, Math.max(8, doneCount * 10));
+}
+
+function setRightPanelMode(mode) {
+  const isPlayer = mode === "player";
+  els.btnModePreview.classList.toggle("active", !isPlayer);
+  els.btnModePlayer.classList.toggle("active", isPlayer);
+  els.templateView.classList.toggle("hidden", isPlayer);
+  els.playerView.classList.toggle("hidden", !isPlayer);
+  els.previewTabs.classList.toggle("hidden", isPlayer);
+}
+
+function loadVideoIntoPlayer(mp4Url, outName, titleText) {
+  if (!mp4Url) return;
+  setRightPanelMode("player");
+  if (els.outputVideoPlayer.src !== mp4Url) {
+    els.outputVideoPlayer.src = mp4Url;
+    els.outputVideoPlayer.load();
+  }
+  els.playerMeta.textContent = `${titleText ? titleText + " · " : ""}${outName}`;
+  els.playerActions.innerHTML = `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>`;
+}
+
 async function fetchReleaseForRun(repo, runId) {
   try {
-    const res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/run-${runId}`, {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/run-${runId}?_=${Date.now()}`, {
       headers: getGhHeaders(),
+      cache: "no-store",
     });
     if (!res.ok) return null;
     const rel = await res.json();
     const resultJson = parseReleaseResultJson(rel.body);
+    const liveLogs = parseReleaseLiveLogs(rel.body);
     const mp4Asset = (rel.assets || []).find((a) => a.name.endsWith(".mp4"));
     return {
       resultJson,
+      liveLogs,
       mp4Url: mp4Asset?.browser_download_url || null,
       releaseUrl: rel.html_url,
     };
@@ -239,14 +289,15 @@ async function fetchRecentRuns() {
 
   try {
     const res = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=5`,
-      { headers: getGhHeaders() }
+      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=5&_=${Date.now()}`,
+      { headers: getGhHeaders(), cache: "no-store" }
     );
     if (!res.ok) return;
     const data = await res.json();
     const runs = data.workflow_runs || [];
     els.runsHistory.innerHTML = "";
 
+    let autoLoadedLatest = false;
     for (const run of runs) {
       const div = document.createElement("div");
       div.className = "history-item";
@@ -266,13 +317,31 @@ async function fetchRecentRuns() {
           if (!relInfo) return;
           const linkBox = div.querySelector(".row-actions");
           if (relInfo.mp4Url) {
+            const outName = relInfo.resultJson?.output_filename || "ranking_short.mp4";
+            const titleText = relInfo.resultJson?.title || "";
+
+            const playBtn = document.createElement("button");
+            playBtn.type = "button";
+            playBtn.className = "btn-play";
+            playBtn.textContent = "▶ Play";
+            playBtn.addEventListener("click", () => {
+              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText);
+              els.outputVideoPlayer.play().catch(() => {});
+            });
+
             const a = document.createElement("a");
             a.href = relInfo.mp4Url;
-            a.download = relInfo.resultJson?.output_filename || "ranking_short.mp4";
+            a.download = outName;
             a.target = "_blank";
             a.rel = "noopener";
-            a.textContent = `⬇️ ${relInfo.resultJson?.output_filename || "Download MP4"}`;
+            a.textContent = `⬇️ ${outName}`;
             linkBox.prepend(a);
+            linkBox.prepend(playBtn);
+
+            if (!autoLoadedLatest && !els.outputVideoPlayer.src) {
+              autoLoadedLatest = true;
+              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText);
+            }
           }
         });
       }
@@ -285,8 +354,9 @@ async function fetchRecentRuns() {
 
 async function fetchRunSteps(repo, runId) {
   try {
-    const res = await fetch(`https://api.github.com/repos/${repo}/actions/runs/${runId}/jobs`, {
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/runs/${runId}/jobs?_=${Date.now()}`, {
       headers: getGhHeaders(),
+      cache: "no-store",
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -297,13 +367,20 @@ async function fetchRunSteps(repo, runId) {
   }
 }
 
+function renderLogTerminal(logsText) {
+  const box = document.getElementById("liveLogBox");
+  if (!box) return;
+  box.textContent = logsText || "⏳ Python पाइपलाइन शुरू होने की प्रतीक्षा है...";
+  box.scrollTop = box.scrollHeight;
+}
+
 async function pollRunUntilDone(repo, dispatchedAtMs) {
   if (pollTimer) clearInterval(pollTimer);
 
   const check = async () => {
     const res = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=5`,
-      { headers: getGhHeaders() }
+      `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=5&_=${Date.now()}`,
+      { headers: getGhHeaders(), cache: "no-store" }
     );
     if (!res.ok) return;
     const data = await res.json();
@@ -312,11 +389,23 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
 
     if (!target) {
       els.activeRunBox.className = "run-box";
-      els.activeRunBox.innerHTML = "⏳ GitHub Actions रन क्यू में जा रहा है...";
+      els.activeRunBox.innerHTML = `
+        <div><strong>⏳ GitHub Cloud Runner चालू हो रहा है...</strong></div>
+        <div class="progress-track"><div class="progress-fill" style="width:5%"></div></div>
+        <div id="liveLogBox" class="log-terminal"></div>
+      `;
+      renderLogTerminal("⏳ GitHub Actions रन क्यू में जा रहा है...");
       return;
     }
 
-    const steps = await fetchRunSteps(repo, target.id);
+    const [steps, relInfo] = await Promise.all([
+      fetchRunSteps(repo, target.id),
+      fetchReleaseForRun(repo, target.id),
+    ]);
+
+    const liveLogs = relInfo?.liveLogs || "";
+    const pct = target.status === "completed" ? 100 : extractProgressPct(liveLogs, steps);
+
     const stepsHtml = steps
       .map((st) => {
         const icon =
@@ -334,13 +423,18 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
     if (target.status !== "completed") {
       els.activeRunBox.className = "run-box";
       els.activeRunBox.innerHTML = `
-        <div><strong>🔄 Processing Run #${target.run_number}</strong> — Status: <code>${target.status}</code></div>
-        <div class="hint" style="margin-top:4px;">GitHub Runner पर Python ऐप चल रहा है...</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>🔄 Processing Run #${target.run_number} (${target.status})</strong>
+          <span><strong>${pct}%</strong></span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
         ${stepsHtml ? `<div class="gh-steps">${stepsHtml}</div>` : ""}
+        <div id="liveLogBox" class="log-terminal"></div>
         <div class="output-links">
-          <a class="link-gh" href="${target.html_url}" target="_blank" rel="noopener">Live GitHub Logs देखें ↗</a>
+          <a class="link-gh" href="${target.html_url}" target="_blank" rel="noopener">GitHub Actions Run ↗</a>
         </div>
       `;
+      renderLogTerminal(liveLogs || "⏳ Python एनवायरनमेंट व FFmpeg तैयार हो रहा है...");
       return;
     }
 
@@ -353,36 +447,52 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
       els.activeRunBox.innerHTML = `
         <div><strong>❌ Run #${target.run_number} Failed (${target.conclusion})</strong></div>
         ${stepsHtml ? `<div class="gh-steps">${stepsHtml}</div>` : ""}
+        <div id="liveLogBox" class="log-terminal"></div>
         <div class="output-links">
           <a class="link-gh" href="${target.html_url}" target="_blank" rel="noopener">Error Log देखें ↗</a>
         </div>
       `;
+      renderLogTerminal(liveLogs || "❌ Error occurred. Open GitHub Run link for details.");
       fetchRecentRuns();
       return;
     }
 
-    const relInfo = await fetchReleaseForRun(repo, target.id);
     const mp4Url = relInfo?.mp4Url;
     const outName = relInfo?.resultJson?.output_filename || "ranking_short.mp4";
+    const titleText = relInfo?.resultJson?.title || "";
     const clipsUsed = (relInfo?.resultJson?.clips_used || [])
       .map((c) => `<div class="gh-step completed"><span><strong>#${c.rank}</strong> ${c.label}</span><span class="hint">${c.filename}</span></div>`)
       .join("");
 
     els.activeRunBox.className = "run-box";
     els.activeRunBox.innerHTML = `
-      <div><strong>✅ Video Ready! (Run #${target.run_number})</strong></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>✅ Video Ready! (Run #${target.run_number})</strong>
+        <span><strong>100%</strong></span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
       <div class="hint" style="margin-top:4px;">फ़ाइल नाम: <code>${outName}</code></div>
       ${clipsUsed ? `<div class="gh-steps">${clipsUsed}</div>` : ""}
+      <div id="liveLogBox" class="log-terminal"></div>
       <div class="output-links">
+        ${mp4Url ? `<button type="button" id="btnPlayLatest" class="btn btn-primary btn-sm">▶ Player में देखें</button>` : ""}
         ${mp4Url ? `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>` : ""}
         <a class="link-gh" href="${target.html_url}" target="_blank" rel="noopener">GitHub Run ↗</a>
       </div>
     `;
+    renderLogTerminal(liveLogs || "✅ Video ready!");
+    if (mp4Url) {
+      loadVideoIntoPlayer(mp4Url, outName, titleText);
+      document.getElementById("btnPlayLatest")?.addEventListener("click", () => {
+        loadVideoIntoPlayer(mp4Url, outName, titleText);
+        els.outputVideoPlayer.play().catch(() => {});
+      });
+    }
     fetchRecentRuns();
   };
 
   await check();
-  pollTimer = setInterval(check, 5000);
+  pollTimer = setInterval(check, 3000);
 }
 
 async function triggerGeneration() {
@@ -472,6 +582,9 @@ els.hookDuration.addEventListener("input", () => {
 [els.titleWhite, els.titleAccent, els.titleCyan, els.watermark].forEach((el) => {
   el.addEventListener("input", updatePreview);
 });
+
+els.btnModePreview.addEventListener("click", () => setRightPanelMode("preview"));
+els.btnModePlayer.addEventListener("click", () => setRightPanelMode("player"));
 
 els.previewTabs.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {

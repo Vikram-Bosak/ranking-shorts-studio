@@ -100,8 +100,8 @@
           </div>
 
           <label class="field">
-            <span>Center Watermark Handle (Optional)</span>
-            <input id="watermark" type="text" value="@RankStudio" placeholder="@YourChannel" />
+            <span>Channel Logo / Watermark</span>
+            <input id="watermark" type="text" value="@TheRank_Pulse" placeholder="@TheRank_Pulse" />
           </label>
 
           <div class="ranks-editor">
@@ -123,23 +123,26 @@
         <!-- Live Run Tracker + History -->
         <div class="card">
           <div class="card-header">
-            <h2>4. Processing Status &amp; Output</h2>
+            <h2>4. Live Activity Logs &amp; Output</h2>
             <button id="btnRefreshRuns" class="btn btn-secondary btn-sm" type="button">↻ Refresh Runs</button>
           </div>
           <div id="activeRunBox" class="run-box empty">
-            अभी कोई जॉब चालू नहीं है। Drive लिंक डालकर "Generate Ranking Video" दबाएँ।
+            अभी कोई जॉब चालू नहीं है। Drive लिंक डालकर "Start Cloud Machine &amp; Auto-Edit Video" दबाएँ—यहाँ रियल-टाइम लॉग्स दिखेंगे।
           </div>
           <div id="runsHistory" class="runs-history"></div>
         </div>
       </section>
 
-      <!-- Right Column: Live 9:16 Phone Preview -->
+      <!-- Right Column: Live 9:16 Phone Preview + Video Player -->
       <aside class="right-col">
         <div class="card preview-card">
           <div class="card-header">
-            <h2>Live 9:16 Preview</h2>
+            <div class="mode-switch">
+              <button type="button" id="btnModePreview" class="mode-btn active">🎨 Template</button>
+              <button type="button" id="btnModePlayer" class="mode-btn">🎬 Video Player</button>
+            </div>
             <div class="preview-tabs" id="previewTabs">
-              <button type="button" class="tab active" data-rank="5">#5 (0-6s)</button>
+              <button type="button" class="tab active" data-rank="5">#5</button>
               <button type="button" class="tab" data-rank="4">#4</button>
               <button type="button" class="tab" data-rank="3">#3</button>
               <button type="button" class="tab" data-rank="2">#2</button>
@@ -147,32 +150,39 @@
             </div>
           </div>
 
-          <div class="phone-frame">
-            <div class="phone-screen">
-              <div class="mock-bg">
-                <div class="mock-bg-label">9:16 Hook Clip Preview</div>
-              </div>
-
-              <!-- Top Banner (Only visible on Rank #5) -->
-              <div id="pvBanner" class="pv-banner">
-                <div class="pv-line1">
-                  <span id="pvWhite" class="pv-w">RANKING</span>
-                  <span id="pvRed" class="pv-r">CONSTRUCTION</span>
+          <div id="templateView">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <div class="mock-bg">
+                  <div class="mock-bg-label">9:16 Hook Clip Preview</div>
                 </div>
-                <div id="pvCyan" class="pv-line2">CRAZY MOMENTS</div>
+
+                <!-- Top Banner (Only visible on Rank #5) -->
+                <div id="pvBanner" class="pv-banner">
+                  <div class="pv-line1">
+                    <span id="pvWhite" class="pv-w">RANKING</span>
+                    <span id="pvRed" class="pv-r">CONSTRUCTION</span>
+                  </div>
+                  <div id="pvCyan" class="pv-line2">CRAZY MOMENTS</div>
+                </div>
+
+                <!-- Left 1..5 Ranking Ladder -->
+                <div id="pvLadder" class="pv-ladder"></div>
+
+                <!-- Watermark -->
+                <div id="pvWatermark" class="pv-watermark">@TheRank_Pulse</div>
               </div>
-
-              <!-- Left 1..5 Ranking Ladder -->
-              <div id="pvLadder" class="pv-ladder"></div>
-
-              <!-- Watermark -->
-              <div id="pvWatermark" class="pv-watermark">@RankStudio</div>
             </div>
+            <p class="preview-caption">
+              * हेडर बैनर केवल पहले 5–6 सेकंड (#5) में दिखता है; उसके बाद केवल एक्टिव रैंक का पिल हाइलाइट होता है।
+            </p>
           </div>
 
-          <p class="preview-caption">
-            * हेडर बैनर केवल पहले 5–6 सेकंड (#5) में दिखता है; उसके बाद केवल एक्टिव रैंक का पिल हाइलाइट होता है।
-          </p>
+          <div id="playerView" class="hidden">
+            <video id="outputVideoPlayer" class="output-player" controls playsinline preload="metadata"></video>
+            <div id="playerMeta" class="preview-caption">रन पूरा होने पर या History में "▶ Play" दबाने पर वीडियो यहाँ प्ले होगा।</div>
+            <div id="playerActions" class="output-links" style="justify-content:center;"></div>
+          </div>
         </div>
       </aside>
     </main>

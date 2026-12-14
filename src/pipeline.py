@@ -11,6 +11,7 @@ from pathlib import Path
 
 from auto_ranker import build_auto_plan
 from drive_io import download_folder_videos, get_drive_folder_title
+from live_logger import LiveActivityLogger
 from overlays import OverlayConfig
 from video_engine import ClipSpec, render_ranking_short
 
@@ -54,7 +55,7 @@ def main() -> int:
     parser.add_argument("--title-white", default="")
     parser.add_argument("--title-accent", default="")
     parser.add_argument("--title-cyan", default="")
-    parser.add_argument("--watermark", default="")
+    parser.add_argument("--watermark", default="@TheRank_Pulse")
     parser.add_argument("--labels-json", default="{}")
     parser.add_argument("--output-dir", default="output")
     args = parser.parse_args()
@@ -65,79 +66,104 @@ def main() -> int:
     input_dir = work_dir / "inputs"
 
     hook_dur = min(max(args.hook_duration, 3.0), 8.0)
+    logger = LiveActivityLogger()
+    logger.log("🚀 Cloud machine started. Initializing Ranking Shorts pipeline...", force_flush=True)
 
-    folder_title = ""
-    if args.local_dir:
-        local_path = Path(args.local_dir)
-        videos = sorted(
-            [p for p in local_path.iterdir() if p.is_file() and p.suffix.lower() in {".mp4", ".mov", ".mkv", ".webm", ".m4v"}],
-            key=lambda p: p.name.lower(),
-        )[:5]
-        if len(videos) < 5:
-            raise RuntimeError(f"Expected 5 videos in {local_path}, found {len(videos)}")
-    elif args.drive_folder:
-        folder_title = get_drive_folder_title(args.drive_folder) or ""
-        print(f"[pipeline] Drive folder title: {folder_title or '(auto-from-clips)'}")
-        print(f"[pipeline] Downloading 5 videos from Drive folder: {args.drive_folder}")
-        videos = download_folder_videos(args.drive_folder, input_dir)
-    else:
-        raise ValueError("Provide either --drive-folder or --local-dir")
+    try:
+        folder_title = ""
+        if args.local_dir:
+            local_path = Path(args.local_dir)
+            logger.log(f"📂 Scanning local folder: {local_path}", force_flush=True)
+            videos = sorted(
+                [p for p in local_path.iterdir() if p.is_file() and p.suffix.lower() in {".mp4", ".mov", ".mkv", ".webm", ".m4v"}],
+                key=lambda p: p.name.lower(),
+            )[:5]
+            if len(videos) < 5:
+                raise RuntimeError(f"Expected 5 videos in {local_path}, found {len(videos)}")
+        elif args.drive_folder:
+            logger.log(f"🔍 Checking Google Drive folder: {args.drive_folder}", force_flush=True)
+            folder_title = get_drive_folder_title(args.drive_folder) or ""
+            logger.log(f"📁 Drive folder title: {folder_title or '(not found, will auto-infer)'}", force_flush=True)
+            logger.log("⬇️ Downloading 5 videos from Google Drive folder...", force_flush=True)
+            videos = download_folder_videos(args.drive_folder, input_dir)
+            sizes_txt = ", ".join(f"{v.name} ({v.stat().st_size / (1024*1024):.1f} MB)" for v in videos)
+            logger.log(f"✅ Downloaded 5/5 videos: {sizes_txt}", force_flush=True)
+        else:
+            raise ValueError("Provide either --drive-folder or --local-dir")
 
-    custom_labels = parse_labels_config(args.labels_json, hook_dur)
-    plan = build_auto_plan(
-        video_paths=videos,
-        hook_duration=hook_dur,
-        folder_title=folder_title,
-        title_white=args.title_white,
-        title_accent=args.title_accent,
-        title_cyan=args.title_cyan,
-        custom_labels=custom_labels,
-    )
-    clips: list[ClipSpec] = plan.clips
+        custom_labels = parse_labels_config(args.labels_json, hook_dur)
+        plan = build_auto_plan(
+            video_paths=videos,
+            hook_duration=hook_dur,
+            folder_title=folder_title,
+            title_white=args.title_white,
+            title_accent=args.title_accent,
+            title_cyan=args.title_cyan,
+            custom_labels=custom_labels,
+        )
+        clips: list[ClipSpec] = plan.clips
 
-    raw_name = folder_title or f"{plan.title_white} {plan.title_accent} {plan.title_cyan}".strip()
-    out_stem = sanitize_filename(raw_name)
-    out_mp4 = out_dir / f"{out_stem}.mp4"
+        logger.log(
+            f"🏷️ Header Title: {plan.title_white} {plan.title_accent} / {plan.title_cyan} | Logo: {args.watermark or '(none)'}",
+            force_flush=True,
+        )
+        for c in clips:
+            logger.log(f"🎯 Rank #{c.rank}: {c.label} ← {c.path.name} ({c.duration_sec:.1f}s hook)")
+        logger.flush()
 
-    overlay_cfg = OverlayConfig(
-        title_line1_white=plan.title_white,
-        title_line1_accent=plan.title_accent,
-        title_line2_cyan=plan.title_cyan,
-        watermark=args.watermark,
-    )
+        raw_name = folder_title or f"{plan.title_white} {plan.title_accent} {plan.title_cyan}".strip()
+        out_stem = sanitize_filename(raw_name)
+        out_mp4 = out_dir / f"{out_stem}.mp4"
 
-    print(f"[pipeline] Rendering 1080x1920 60fps Ranking Short -> {out_mp4.name}")
-    render_ranking_short(
-        clips=clips,
-        overlay_cfg=overlay_cfg,
-        output_path=out_mp4,
-        work_dir=work_dir,
-        flash_transitions=True,
-    )
+        overlay_cfg = OverlayConfig(
+            title_line1_white=plan.title_white,
+            title_line1_accent=plan.title_accent,
+            title_line2_cyan=plan.title_cyan,
+            watermark=args.watermark,
+        )
 
-    result: dict = {
-        "status": "rendered",
-        "folder_title": folder_title,
-        "output_filename": out_mp4.name,
-        "output_path": str(out_mp4),
-        "hook_duration": hook_dur,
-        "title": f"{plan.title_white} {plan.title_accent} / {plan.title_cyan}".strip(),
-        "clips_used": [
-            {
-                "rank": c.rank,
-                "filename": c.path.name,
-                "label": c.label,
-                "start_sec": c.start_sec,
-                "duration_sec": c.duration_sec,
-            }
-            for c in clips
-        ],
-    }
+        logger.log(f"🎬 Starting 1080×1920 60fps FFmpeg render -> {out_mp4.name}", force_flush=True)
+        render_ranking_short(
+            clips=clips,
+            overlay_cfg=overlay_cfg,
+            output_path=out_mp4,
+            work_dir=work_dir,
+            flash_transitions=True,
+            progress_callback=lambda _frac, msg: logger.log(f"⚙️ {msg}"),
+        )
 
-    result_file = out_dir / "result.json"
-    result_file.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(result, indent=2, ensure_ascii=False))
-    return 0
+        mb_size = out_mp4.stat().st_size / (1024 * 1024)
+        logger.log(f"✅ Render complete! {out_mp4.name} ({mb_size:.1f} MB)", force_flush=True)
+
+        result: dict = {
+            "status": "rendered",
+            "folder_title": folder_title,
+            "output_filename": out_mp4.name,
+            "output_path": str(out_mp4),
+            "hook_duration": hook_dur,
+            "title": f"{plan.title_white} {plan.title_accent} / {plan.title_cyan}".strip(),
+            "clips_used": [
+                {
+                    "rank": c.rank,
+                    "filename": c.path.name,
+                    "label": c.label,
+                    "start_sec": c.start_sec,
+                    "duration_sec": c.duration_sec,
+                }
+                for c in clips
+            ],
+        }
+
+        (out_dir / "result.json").write_text(
+            json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        (out_dir / "live_logs.txt").write_text(logger.get_logs_text(), encoding="utf-8")
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0
+    except Exception as exc:
+        logger.log(f"❌ Pipeline failed: {exc}", force_flush=True)
+        (out_dir / "live_logs.txt").write_text(logger.get_logs_text(), encoding="utf-8")
+        raise
 
 
 if __name__ == "__main__":

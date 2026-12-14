@@ -28,9 +28,9 @@ on:
         default: ""
         type: string
       watermark:
-        description: "Center watermark handle (optional)"
+        description: "Channel logo watermark"
         required: false
-        default: "@RankStudio"
+        default: "@TheRank_Pulse"
         type: string
       labels_json:
         description: "JSON map of rank 5..1 labels (blank or {} = auto-generate)"
@@ -68,6 +68,10 @@ jobs:
       - name: Download 5 clips, extract folder title & render Ranking Short
         env:
           PYTHONPATH: ${{ github.workspace }}/src
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           python3 src/pipeline.py \
             --drive-folder "${{ inputs.drive_folder_url }}" \
@@ -114,15 +118,24 @@ jobs:
           python3 - <<'EOF'
           from pathlib import Path
           result_text = Path("output/result.json").read_text(encoding="utf-8")
+          logs_text = Path("output/live_logs.txt").read_text(encoding="utf-8") if Path("output/live_logs.txt").exists() else ""
           notes = (
               "Automated output for workflow run ${{ github.run_id }}\n\n"
+              "<!-- LIVE_LOGS_START -->\n"
+              f"{logs_text}\n"
+              "<!-- LIVE_LOGS_END -->\n\n"
               "<!-- RESULT_JSON_START -->\n"
               f"{result_text}\n"
               "<!-- RESULT_JSON_END -->\n"
           )
           Path("release_notes.md").write_text(notes, encoding="utf-8")
           EOF
-          gh release create "run-${{ github.run_id }}" \
-            output/*.mp4 output/result.json \
-            --title "Ranking Short #${{ github.run_number }}" \
-            --notes-file release_notes.md
+          TAG="run-${{ github.run_id }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" output/*.mp4 output/result.json --clobber
+            gh release edit "$TAG" --prerelease=false --notes-file release_notes.md
+          else
+            gh release create "$TAG" output/*.mp4 output/result.json \
+              --title "Ranking Short #${{ github.run_number }}" \
+              --notes-file release_notes.md
+          fi
