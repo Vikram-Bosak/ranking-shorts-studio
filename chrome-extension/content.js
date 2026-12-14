@@ -1,9 +1,11 @@
 // Content script for TikTok, Instagram, Facebook, and YouTube
-// Extracts visible short video cards from the user's logged-in session and injects "+ Pick" badges.
+// Extracts visible short video cards AND the currently-watched video in the active tab,
+// streams them live to the Side Panel, and injects "+ Pick" badges.
 
 (() => {
   const HOST = location.hostname;
   const PICK_BTN_ATTR = "data-rank-pulse-btn";
+  const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
 
   function detectPlatform() {
     if (HOST.includes("tiktok.com")) return "tiktok";
@@ -29,7 +31,7 @@
     let cur = el;
     for (let i = 0; i < 6 && cur && cur.parentElement; i++) {
       const rect = cur.getBoundingClientRect();
-      if (rect.width >= 120 && rect.height >= 120 && rect.width <= 680) {
+      if (rect.width >= 100 && rect.height >= 100 && rect.width <= 720) {
         return cur;
       }
       cur = cur.parentElement;
@@ -55,43 +57,50 @@
     return { thumb, directMp4, title };
   }
 
-  function buildClipFromAnchor(anchor) {
+  function buildClipFromUrl(absUrl, container) {
     const platform = detectPlatform();
-    const href = anchor.getAttribute("href") || "";
-    const absUrl = cleanUrl(href);
+    const media = container
+      ? extractMediaFromContainer(container)
+      : {
+          thumb: document.querySelector('meta[property="og:image"]')?.content || "",
+          directMp4: document.querySelector('meta[property="og:video"]')?.content || "",
+          title: document.title || "",
+        };
+
+    if (!media.directMp4) {
+      const pageVideo = document.querySelector("video");
+      const vSrc = pageVideo?.currentSrc || pageVideo?.src || "";
+      if (vSrc && vSrc.startsWith("http")) media.directMp4 = vSrc;
+    }
 
     if (platform === "tiktok") {
       const m = absUrl.match(/tiktok\.com\/(@[^/]+)\/video\/(\d+)/);
       if (!m) return null;
-      const container = findCardContainer(anchor);
-      const { thumb, directMp4, title } = extractMediaFromContainer(container);
       return {
         id: `tt:${m[2]}`,
         source: "tiktok",
         source_label: "TikTok",
-        title: title || `TikTok ${m[1]} (${m[2]})`,
+        title: media.title || `TikTok ${m[1]} (${m[2]})`,
         duration: null,
-        thumbnail: thumb,
+        thumbnail: media.thumb,
         url: absUrl,
-        direct_mp4: directMp4,
+        direct_mp4: media.directMp4,
         embed_url: `https://www.tiktok.com/embed/v2/${m[2]}`,
       };
     }
 
     if (platform === "instagram") {
-      const m = absUrl.match(/instagram\.com\/(?:reel|reels)\/([A-Za-z0-9_-]+)/);
+      const m = absUrl.match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/);
       if (!m) return null;
-      const container = findCardContainer(anchor);
-      const { thumb, directMp4, title } = extractMediaFromContainer(container);
       return {
         id: `ig:${m[1]}`,
         source: "instagram",
-        source_label: "Instagram Reels",
-        title: title || `Instagram Reel ${m[1]}`,
+        source_label: "Instagram",
+        title: media.title || `Instagram ${m[1]}`,
         duration: null,
-        thumbnail: thumb,
+        thumbnail: media.thumb,
         url: absUrl,
-        direct_mp4: directMp4,
+        direct_mp4: media.directMp4,
         embed_url: "",
       };
     }
@@ -101,17 +110,15 @@
       const mWatch = absUrl.match(/[?&]v=(\d+)/) || absUrl.match(/facebook\.com\/[^/]+\/videos\/(\d+)/);
       const vid = mReel?.[1] || mWatch?.[1];
       if (!vid) return null;
-      const container = findCardContainer(anchor);
-      const { thumb, directMp4, title } = extractMediaFromContainer(container);
       return {
         id: `fb:${vid}`,
         source: "facebook",
-        source_label: "Facebook Reels",
-        title: title || `Facebook Video ${vid}`,
+        source_label: "Facebook",
+        title: media.title || `Facebook Video ${vid}`,
         duration: null,
-        thumbnail: thumb,
+        thumbnail: media.thumb,
         url: absUrl,
-        direct_mp4: directMp4,
+        direct_mp4: media.directMp4,
         embed_url: "",
       };
     }
@@ -121,18 +128,16 @@
       const mWatch = absUrl.match(/[?&]v=([A-Za-z0-9_-]{11})/);
       const vid = mShort?.[1] || mWatch?.[1];
       if (!vid) return null;
-      const container = findCardContainer(anchor);
-      const { thumb, title } = extractMediaFromContainer(container);
       return {
         id: `yt:${vid}`,
         source: "youtube",
         source_label: "YouTube Shorts",
-        title: title || anchor.textContent?.trim() || vid,
+        title: media.title || vid,
         duration: null,
-        thumbnail: thumb || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+        thumbnail: media.thumb || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
         url: absUrl,
         direct_mp4: "",
-        embed_url: `https://www.youtube.com/embed/${vid}?autoplay=1&rel=0`,
+        embed_url: `${EMBED_BRIDGE}?yt=${vid}`,
       };
     }
 
@@ -142,16 +147,32 @@
   function getCandidateAnchors() {
     const platform = detectPlatform();
     if (platform === "tiktok") return [...document.querySelectorAll('a[href*="/video/"]')];
-    if (platform === "instagram") return [...document.querySelectorAll('a[href*="/reel/"], a[href*="/reels/"]')];
-    if (platform === "facebook") return [...document.querySelectorAll('a[href*="/reel/"], a[href*="/videos/"], a[href*="/watch/"]')];
-    if (platform === "youtube") return [...document.querySelectorAll('a[href*="/shorts/"], a#video-title[href*="v="]')];
+    if (platform === "instagram") {
+      return [...document.querySelectorAll('a[href*="/reel/"], a[href*="/reels/"], a[href*="/p/"]')];
+    }
+    if (platform === "facebook") {
+      return [...document.querySelectorAll('a[href*="/reel/"], a[href*="/videos/"], a[href*="/watch/"]')];
+    }
+    if (platform === "youtube") {
+      return [...document.querySelectorAll('a[href*="/shorts/"], a#video-title[href*="v="]')];
+    }
     return [];
   }
 
   function extractAllVideos() {
     const map = new Map();
+
+    // 1. Capture the currently watched video in this tab (URL itself!)
+    const currentClip = buildClipFromUrl(cleanUrl(location.href), null);
+    if (currentClip) {
+      map.set(currentClip.id, currentClip);
+    }
+
+    // 2. Capture all video cards visible in the feed / search grid
     for (const a of getCandidateAnchors()) {
-      const clip = buildClipFromAnchor(a);
+      const href = a.getAttribute("href") || "";
+      const container = findCardContainer(a);
+      const clip = buildClipFromUrl(cleanUrl(href), container);
       if (clip && !map.has(clip.id)) {
         map.set(clip.id, clip);
       }
@@ -161,10 +182,10 @@
 
   function injectPickBadges() {
     for (const a of getCandidateAnchors()) {
-      const clip = buildClipFromAnchor(a);
-      if (!clip) continue;
+      const href = a.getAttribute("href") || "";
       const container = findCardContainer(a);
-      if (!container || container.querySelector(`[${PICK_BTN_ATTR}]`)) continue;
+      const clip = buildClipFromUrl(cleanUrl(href), container);
+      if (!clip || !container || container.querySelector(`[${PICK_BTN_ATTR}]`)) continue;
 
       const style = getComputedStyle(container);
       if (style.position === "static") {
@@ -205,6 +226,13 @@
     }
   }
 
+  function pushLiveVideos() {
+    const videos = extractAllVideos();
+    if (videos.length) {
+      chrome.runtime.sendMessage({ type: "PAGE_VIDEOS_FOUND", videos }).catch(() => {});
+    }
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.type === "SCAN_PAGE_VIDEOS") {
       injectPickBadges();
@@ -212,17 +240,29 @@
     }
   });
 
-  // Periodically attach + Pick badges as user scrolls feeds
   let timer = null;
-  const scheduleInject = () => {
+  let lastHref = location.href;
+  const scheduleRefresh = () => {
     if (timer) return;
     timer = setTimeout(() => {
       timer = null;
       injectPickBadges();
-    }, 1000);
+      pushLiveVideos();
+    }, 1100);
   };
 
-  const observer = new MutationObserver(scheduleInject);
+  // Detect SPA navigation (TikTok/IG/YT Shorts scrolling to next video)
+  setInterval(() => {
+    if (location.href !== lastHref) {
+      lastHref = location.href;
+      scheduleRefresh();
+    }
+  }, 1000);
+
+  const observer = new MutationObserver(scheduleRefresh);
   observer.observe(document.documentElement, { childList: true, subtree: true });
-  setTimeout(injectPickBadges, 1500);
+  setTimeout(() => {
+    injectPickBadges();
+    pushLiveVideos();
+  }, 1500);
 })();

@@ -4,6 +4,8 @@ chrome.sidePanel
   .setPanelBehavior({ openPanelOnActionClick: true })
   .catch((err) => console.error("sidePanel behavior error:", err));
 
+const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
+
 const PLATFORM_SEARCH_URLS = {
   tiktok: (q) => `https://www.tiktok.com/search/video?q=${encodeURIComponent(q)}`,
   instagram: (q) => `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(q)}`,
@@ -50,7 +52,7 @@ function walkYoutubeJson(node, out, seen) {
           duration: dur,
           thumbnail: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
           url: `https://www.youtube.com/watch?v=${vid}`,
-          embed_url: `https://www.youtube.com/embed/${vid}?autoplay=1&rel=0`,
+          embed_url: `${EMBED_BRIDGE}?yt=${vid}`,
         });
       }
     }
@@ -71,7 +73,7 @@ function walkYoutubeJson(node, out, seen) {
         duration: 60,
         thumbnail: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
         url: `https://www.youtube.com/shorts/${vid}`,
-        embed_url: `https://www.youtube.com/embed/${vid}?autoplay=1&rel=0`,
+        embed_url: `${EMBED_BRIDGE}?yt=${vid}`,
       });
     }
   }
@@ -93,7 +95,7 @@ function walkYoutubeJson(node, out, seen) {
         duration: 60,
         thumbnail: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
         url: `https://www.youtube.com/shorts/${vid}`,
-        embed_url: `https://www.youtube.com/embed/${vid}?autoplay=1&rel=0`,
+        embed_url: `${EMBED_BRIDGE}?yt=${vid}`,
       });
     }
   }
@@ -205,6 +207,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .then((videos) => sendResponse({ ok: true, videos }))
       .catch((err) => sendResponse({ ok: false, error: err.message, videos: [] }));
     return true;
+  }
+
+  if (msg.type === "PAGE_VIDEOS_FOUND" && Array.isArray(msg.videos)) {
+    chrome.runtime.sendMessage({ type: "LIVE_TAB_VIDEOS", videos: msg.videos }).catch(() => {});
+    sendResponse({ ok: true });
+    return false;
   }
 
   if (msg.type === "PICK_SINGLE_VIDEO" && msg.clip) {

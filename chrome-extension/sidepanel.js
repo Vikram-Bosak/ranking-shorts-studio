@@ -129,11 +129,31 @@ function openPreview(clip) {
   } else if (clip.embed_url) {
     const f = document.createElement("iframe");
     f.src = clip.embed_url;
-    f.allow = "autoplay; fullscreen";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
     els.previewMediaWrap.appendChild(f);
   } else {
-    chrome.tabs.create({ url: clip.url, active: true });
-    return;
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "padding:10px 0;text-align:center;";
+    if (clip.thumbnail) {
+      const img = document.createElement("img");
+      img.src = clip.thumbnail;
+      img.style.cssText = "max-width:100%;max-height:190px;border-radius:8px;display:block;margin:0 auto 8px;";
+      wrap.appendChild(img);
+    }
+    const msg = document.createElement("div");
+    msg.className = "hint";
+    msg.textContent = `${clip.source_label} साइड पैनल में डायरेक्ट एम्बेड ब्लॉक करता है — टैब में खोलकर देखें और "+ Pick" करें:`;
+    wrap.appendChild(msg);
+
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = "btn btn-primary btn-sm";
+    openBtn.style.marginTop = "8px";
+    openBtn.textContent = `↗ Open in Tab (${clip.source_label})`;
+    openBtn.addEventListener("click", () => chrome.tabs.create({ url: clip.url, active: true }));
+    wrap.appendChild(openBtn);
+    els.previewMediaWrap.appendChild(wrap);
   }
   els.previewBox.classList.remove("hidden");
 }
@@ -359,12 +379,16 @@ async function sendToRankStudio() {
   }
 }
 
-// Listen for + Pick clicks made directly inside TikTok/IG/FB/YT pages
+// Listen for + Pick clicks & live watched-tab videos from TikTok/IG/FB/YT
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === "PICKED_UPDATED" && Array.isArray(msg.picked)) {
     pickedClips = msg.picked.slice(0, 5);
     renderTray();
     renderGrid();
+  }
+  if (msg.type === "LIVE_TAB_VIDEOS" && Array.isArray(msg.videos)) {
+    mergeVideos(msg.videos);
+    els.statusText.textContent = `📡 लाइव टैब से ${allVideos.length} क्लिप्स लोड हुए!`;
   }
 });
 
