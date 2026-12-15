@@ -1,4 +1,4 @@
-name: Search Short Videos (Multi-Source)
+name: Search YouTube Shorts
 
 on:
   workflow_dispatch:
@@ -34,7 +34,7 @@ jobs:
       - name: Install yt-dlp
         run: pip install yt-dlp
 
-      - name: Search YouTube Shorts, Dailymotion, and Internet Archive
+      - name: Search YouTube Shorts
         run: |
           python3 src/short_finder.py \
             --query "${{ inputs.query }}" \

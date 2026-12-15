@@ -13,22 +13,15 @@
   <script>
     const params = new URLSearchParams(location.search);
     const yt = (params.get("yt") || "").trim();
-    const dm = (params.get("dm") || "").trim();
-    let src = "";
     if (/^[A-Za-z0-9_-]{11}$/.test(yt)) {
-      src = `https://www.youtube.com/embed/${yt}?autoplay=1&playsinline=1&rel=0`;
-    } else if (/^[A-Za-z0-9]+$/.test(dm)) {
-      src = `https://www.dailymotion.com/embed/video/${dm}?autoplay=1`;
-    }
-    if (src) {
       const f = document.createElement("iframe");
-      f.src = src;
+      f.src = `https://www.youtube.com/embed/${yt}?autoplay=1&playsinline=1&rel=0`;
       f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       f.allowFullscreen = true;
       f.referrerPolicy = "strict-origin-when-cross-origin";
       document.body.appendChild(f);
     } else {
-      document.body.innerHTML = '<div style="color:#aaa;font-family:sans-serif;padding:20px;text-align:center;">Invalid video ID</div>';
+      document.body.innerHTML = '<div style="color:#aaa;font-family:sans-serif;padding:20px;text-align:center;">Invalid YouTube video ID</div>';
     }
   </script>
 </body>

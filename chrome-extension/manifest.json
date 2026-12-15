@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "The Rank Pulse — Multi-Platform Short Picker",
-  "version": "1.0.1",
-  "description": "Search & collect short videos across YouTube, TikTok, Instagram, and Facebook in one Side Panel and send 5 clips straight to Rank Studio.",
+  "name": "The Rank Pulse — YT, TikTok & IG Short Picker",
+  "version": "1.0.2",
+  "description": "Search & pick short videos across YouTube, TikTok, and Instagram in one Side Panel and send 5 clips straight to Rank Studio.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -17,10 +17,8 @@
   ],
   "host_permissions": [
     "https://www.youtube.com/*",
-    "https://api.dailymotion.com/*",
     "https://www.tiktok.com/*",
     "https://www.instagram.com/*",
-    "https://www.facebook.com/*",
     "https://api.github.com/*"
   ],
   "background": {
@@ -42,7 +40,6 @@
       "matches": [
         "https://www.tiktok.com/*",
         "https://www.instagram.com/*",
-        "https://www.facebook.com/*",
         "https://www.youtube.com/*"
       ],
       "js": ["content.js"],

@@ -1,4 +1,4 @@
-// Background service worker for The Rank Pulse Chrome Extension
+// Background service worker for The Rank Pulse Chrome Extension (YouTube, TikTok, Instagram)
 
 chrome.sidePanel
   .setPanelBehavior({ openPanelOnActionClick: true })
@@ -9,7 +9,6 @@ const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed
 const PLATFORM_SEARCH_URLS = {
   tiktok: (q) => `https://www.tiktok.com/search/video?q=${encodeURIComponent(q)}`,
   instagram: (q) => `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(q)}`,
-  facebook: (q) => `https://www.facebook.com/watch/search/?q=${encodeURIComponent(q)}`,
   youtube: (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q + " #shorts")}`,
 };
 
@@ -29,7 +28,6 @@ function walkYoutubeJson(node, out, seen) {
     return;
   }
 
-  // Standard search videoRenderer
   if (node.videoRenderer && node.videoRenderer.videoId) {
     const vr = node.videoRenderer;
     const vid = vr.videoId;
@@ -58,7 +56,6 @@ function walkYoutubeJson(node, out, seen) {
     }
   }
 
-  // Shorts reelItemRenderer / shortsLockupViewModel
   if (node.reelItemRenderer && node.reelItemRenderer.videoId) {
     const rr = node.reelItemRenderer;
     const vid = rr.videoId;
@@ -114,30 +111,7 @@ async function searchYoutubeHtml(query) {
   const data = JSON.parse(match[1]);
   const out = [];
   walkYoutubeJson(data, out, new Set());
-  return out.slice(0, 18);
-}
-
-async function searchDailymotion(query, maxDur = 75) {
-  const params = new URLSearchParams({
-    search: query,
-    shorter_than: String(maxDur),
-    longer_than: "4",
-    fields: "id,title,duration,thumbnail_480_url,url,embed_url",
-    limit: "12",
-  });
-  const res = await fetch(`https://api.dailymotion.com/videos?${params}`);
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.list || []).map((item) => ({
-    id: `dm:${item.id}`,
-    source: "dailymotion",
-    source_label: "Dailymotion",
-    title: item.title || item.id,
-    duration: item.duration ?? null,
-    thumbnail: item.thumbnail_480_url || "",
-    url: item.url || `https://www.dailymotion.com/video/${item.id}`,
-    embed_url: item.embed_url || `https://www.dailymotion.com/embed/video/${item.id}?autoplay=1`,
-  }));
+  return out.slice(0, 20);
 }
 
 async function scanTabById(tabId) {
@@ -145,7 +119,14 @@ async function scanTabById(tabId) {
     const resp = await chrome.tabs.sendMessage(tabId, { type: "SCAN_PAGE_VIDEOS" });
     return resp?.videos || [];
   } catch {
-    return [];
+    // Inject content.js dynamically if tab was already open before extension reload
+    try {
+      await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+      const resp2 = await chrome.tabs.sendMessage(tabId, { type: "SCAN_PAGE_VIDEOS" });
+      return resp2?.videos || [];
+    } catch {
+      return [];
+    }
   }
 }
 
@@ -154,7 +135,6 @@ async function scanAllPlatformTabs() {
     url: [
       "https://www.tiktok.com/*",
       "https://www.instagram.com/*",
-      "https://www.facebook.com/*",
       "https://www.youtube.com/*",
     ],
   });
@@ -179,19 +159,11 @@ async function openAndScanPlatforms(query, platforms) {
   return createdTabIds;
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.type === "SEARCH_INSTANT") {
-    (async () => {
-      const [yt, dm] = await Promise.allSettled([
-        searchYoutubeHtml(msg.query),
-        searchDailymotion(msg.query, msg.maxDuration || 75),
-      ]);
-      const videos = [
-        ...(yt.status === "fulfilled" ? yt.value : []),
-        ...(dm.status === "fulfilled" ? dm.value : []),
-      ];
-      sendResponse({ ok: true, videos });
-    })().catch((err) => sendResponse({ ok: false, error: err.message, videos: [] }));
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg.type === "SEARCH_YOUTUBE") {
+    searchYoutubeHtml(msg.query)
+      .then((videos) => sendResponse({ ok: true, videos }))
+      .catch((err) => sendResponse({ ok: false, error: err.message, videos: [] }));
     return true;
   }
 

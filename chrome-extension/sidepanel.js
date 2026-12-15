@@ -75,9 +75,11 @@ function savePicked() {
 function mergeVideos(items) {
   const byId = new Map(allVideos.map((v) => [v.id, v]));
   for (const item of items) {
-    if (item && item.id) byId.set(item.id, item);
+    if (item && item.id && ["youtube", "tiktok", "instagram"].includes(item.source)) {
+      byId.set(item.id, item);
+    }
   }
-  const order = { tiktok: 0, youtube: 1, instagram: 2, facebook: 3, dailymotion: 4 };
+  const order = { tiktok: 0, instagram: 1, youtube: 2 };
   allVideos = [...byId.values()].sort((a, b) => (order[a.source] ?? 9) - (order[b.source] ?? 9));
   updateCounts();
   renderGrid();
@@ -89,10 +91,8 @@ function updateCounts() {
     youtube: allVideos.filter((v) => v.source === "youtube").length,
     tiktok: allVideos.filter((v) => v.source === "tiktok").length,
     instagram: allVideos.filter((v) => v.source === "instagram").length,
-    facebook: allVideos.filter((v) => v.source === "facebook").length,
-    dailymotion: allVideos.filter((v) => v.source === "dailymotion").length,
   };
-  const labels = { all: "All", youtube: "YT", tiktok: "TikTok", instagram: "IG", facebook: "FB", dailymotion: "DM" };
+  const labels = { all: "All", youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram" };
   els.filterTabs.querySelectorAll(".ftab").forEach((btn) => {
     const s = btn.dataset.src;
     btn.textContent = `${labels[s]} (${map[s] || 0})`;
@@ -143,7 +143,7 @@ function openPreview(clip) {
     }
     const msg = document.createElement("div");
     msg.className = "hint";
-    msg.textContent = `${clip.source_label} साइड पैनल में डायरेक्ट एम्बेड ब्लॉक करता है — टैब में खोलकर देखें और "+ Pick" करें:`;
+    msg.textContent = `${clip.source_label} साइड पैनल में डायरेक्ट एम्बेड ब्लॉक करता है — टैब में खोलकर देखें और "+ Pick This Video" दबाएँ:`;
     wrap.appendChild(msg);
 
     const openBtn = document.createElement("button");
@@ -237,7 +237,7 @@ function renderGrid() {
 }
 
 async function scanOpenTabs() {
-  els.statusText.textContent = "🧲 खुले TikTok/IG/FB/YT टैब्स स्कैन हो रहे हैं...";
+  els.statusText.textContent = "🧲 खुले TikTok/Instagram/YouTube टैब्स स्कैन हो रहे हैं...";
   chrome.runtime.sendMessage({ type: "SCAN_OPEN_TABS" }, (resp) => {
     const vids = resp?.videos || [];
     mergeVideos(vids);
@@ -260,23 +260,22 @@ async function handleSearch(e) {
   updateCounts();
   els.statusText.textContent = `🔍 "${query}" खोजा जा रहा है...`;
 
-  // 1. Instant YouTube + Dailymotion directly inside Side Panel
-  if (selectedPlats.includes("youtube") || selectedPlats.includes("dailymotion")) {
-    chrome.runtime.sendMessage({ type: "SEARCH_INSTANT", query, maxDuration: 75 }, (resp) => {
-      const items = (resp?.videos || []).filter((v) => selectedPlats.includes(v.source));
+  if (selectedPlats.includes("youtube")) {
+    chrome.runtime.sendMessage({ type: "SEARCH_YOUTUBE", query }, (resp) => {
+      const items = resp?.videos || [];
       mergeVideos(items);
-      els.statusText.textContent = `⚡ ${items.length} क्लिप्स मिले!`;
+      els.statusText.textContent = `⚡ ${items.length} YouTube Shorts मिले!`;
     });
   }
 
-  // 2. Open logged-in search tabs for TikTok / Instagram / Facebook and auto-collect cards
-  const tabPlats = selectedPlats.filter((p) => ["tiktok", "instagram", "facebook"].includes(p));
+  const tabPlats = selectedPlats.filter((p) => ["tiktok", "instagram"].includes(p));
   if (tabPlats.length) {
-    els.statusText.textContent = `🌐 ${tabPlats.join(", ")} टैब खुल रहे हैं — वीडियो ऑटो-स्कैन होंगे...`;
+    els.statusText.textContent = `🌐 ${tabPlats.join(" & ")} टैब खुल रहे हैं — वीडियो कार्ड ऑटो-स्कैन होंगे...`;
     chrome.runtime.sendMessage({ type: "OPEN_PLATFORM_TABS", query, platforms: tabPlats }, () => {
-      setTimeout(scanOpenTabs, 3500);
-      setTimeout(scanOpenTabs, 7000);
-      setTimeout(scanOpenTabs, 11000);
+      setTimeout(scanOpenTabs, 2500);
+      setTimeout(scanOpenTabs, 5000);
+      setTimeout(scanOpenTabs, 8500);
+      setTimeout(scanOpenTabs, 12500);
     });
   }
 }
@@ -379,7 +378,6 @@ async function sendToRankStudio() {
   }
 }
 
-// Listen for + Pick clicks & live watched-tab videos from TikTok/IG/FB/YT
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === "PICKED_UPDATED" && Array.isArray(msg.picked)) {
     pickedClips = msg.picked.slice(0, 5);

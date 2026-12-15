@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Rank Pulse — Video Picker</title>
+  <title>The Rank Pulse — YT, TikTok &amp; IG Picker</title>
   <link rel="stylesheet" href="sidepanel.css" />
 </head>
 <body>
@@ -12,8 +12,8 @@
       <div class="sp-brand">
         <span class="sp-badge">PULSE</span>
         <div>
-          <h1>Multi-Platform Picker</h1>
-          <p>YouTube · TikTok · IG · FB → Rank Studio</p>
+          <h1>Video Picker</h1>
+          <p>YouTube · TikTok · Instagram → Rank Studio</p>
         </div>
       </div>
       <button id="btnToggleSettings" class="btn btn-sm btn-ghost" type="button">⚙️ GitHub</button>
@@ -48,25 +48,21 @@
         </div>
         <div class="platforms-row">
           <label><input type="checkbox" class="plat-cb" value="youtube" checked /> YouTube</label>
-          <label><input type="checkbox" class="plat-cb" value="dailymotion" checked /> Dailymotion</label>
           <label><input type="checkbox" class="plat-cb" value="tiktok" checked /> TikTok</label>
-          <label><input type="checkbox" class="plat-cb" value="instagram" /> Instagram</label>
-          <label><input type="checkbox" class="plat-cb" value="facebook" /> Facebook</label>
+          <label><input type="checkbox" class="plat-cb" value="instagram" checked /> Instagram</label>
         </div>
       </form>
       <div class="scan-bar">
         <button id="btnScanTabs" class="btn btn-sm btn-ghost" type="button">🧲 Scan Open Tabs Now</button>
-        <span id="statusText" class="hint">कीवर्ड सर्च करें या खुले टैब्स स्कैन करें</span>
+        <span id="statusText" class="hint">YouTube सीधे लोड होगा; TikTok/IG टैब्स से वीडियो ऑटो-आएँगे</span>
       </div>
     </section>
 
     <div id="filterTabs" class="filter-tabs">
       <button type="button" class="ftab active" data-src="all">All (0)</button>
-      <button type="button" class="ftab" data-src="youtube">YT (0)</button>
+      <button type="button" class="ftab" data-src="youtube">YouTube (0)</button>
       <button type="button" class="ftab" data-src="tiktok">TikTok (0)</button>
-      <button type="button" class="ftab" data-src="instagram">IG (0)</button>
-      <button type="button" class="ftab" data-src="facebook">FB (0)</button>
-      <button type="button" class="ftab" data-src="dailymotion">DM (0)</button>
+      <button type="button" class="ftab" data-src="instagram">Instagram (0)</button>
     </div>
 
     <section id="previewBox" class="card hidden">

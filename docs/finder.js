@@ -72,71 +72,20 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-// Instant browser searches (CORS-enabled, zero API keys)
-async function searchDailymotionInstant(query, maxDur) {
-  const params = new URLSearchParams({
-    search: query,
-    shorter_than: String(maxDur),
-    longer_than: "4",
-    fields: "id,title,duration,thumbnail_480_url,url,embed_url",
-    limit: "12",
-  });
-  const res = await fetch(`https://api.dailymotion.com/videos?${params}`);
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.list || []).map((item) => ({
-    id: `dm:${item.id}`,
-    source: "dailymotion",
-    source_label: "Dailymotion",
-    title: item.title || item.id,
-    duration: item.duration ?? null,
-    thumbnail: item.thumbnail_480_url || "",
-    url: item.url || `https://www.dailymotion.com/video/${item.id}`,
-    embed_url: item.embed_url || `https://www.dailymotion.com/embed/video/${item.id}?autoplay=1`,
-  }));
-}
-
-async function searchArchiveInstant(query) {
-  const q = `(${query}) AND mediatype:movies`;
-  const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title&rows=6&output=json`;
-  const res = await fetch(url);
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.response?.docs || []).map((doc) => ({
-    id: `ia:${doc.identifier}`,
-    source: "archive",
-    source_label: "Internet Archive",
-    title: doc.title || doc.identifier,
-    duration: null,
-    thumbnail: `https://archive.org/services/img/${doc.identifier}`,
-    url: `https://archive.org/details/${doc.identifier}`,
-    embed_url: `https://archive.org/embed/${doc.identifier}`,
-  }));
-}
-
 function mergeResults(incoming) {
   const byId = new Map(allResults.map((r) => [r.id, r]));
   for (const item of incoming) {
-    byId.set(item.id, item);
+    if (item && item.source === "youtube") byId.set(item.id, item);
   }
-  // Put YouTube Shorts first, then Dailymotion, then Archive
-  const order = { youtube: 0, dailymotion: 1, archive: 2 };
-  allResults = [...byId.values()].sort((a, b) => (order[a.source] ?? 9) - (order[b.source] ?? 9));
+  allResults = [...byId.values()];
   updateSourceCounts();
   renderGrid();
 }
 
 function updateSourceCounts() {
-  const counts = {
-    all: allResults.length,
-    youtube: allResults.filter((r) => r.source === "youtube").length,
-    dailymotion: allResults.filter((r) => r.source === "dailymotion").length,
-    archive: allResults.filter((r) => r.source === "archive").length,
-  };
+  const count = allResults.length;
   els.sourceTabs.querySelectorAll(".filter-tab").forEach((btn) => {
-    const src = btn.dataset.src;
-    const base = src === "all" ? "All" : src === "youtube" ? "YouTube Shorts" : src === "dailymotion" ? "Dailymotion" : "Internet Archive";
-    btn.textContent = `${base} (${counts[src] || 0})`;
+    btn.textContent = `YouTube Shorts (${count})`;
   });
 }
 
@@ -259,11 +208,11 @@ function parseTagJson(bodyText, startTag, endTag) {
 async function runGithubYoutubeSearch(query, maxDur) {
   const { repo, branch, token } = getGhConfig();
   if (!repo || !token) {
-    els.searchStatus.textContent = "Instant Dailymotion/Archive परिणाम लोड हुए! (YouTube Shorts के लिए पहले Rank Studio में GitHub Connect करें)";
+    els.searchStatus.textContent = "YouTube Shorts खोजने के लिए पहले Rank Studio में GitHub Connect करें (या Chrome Extension डाउनलोड करें)।";
     return;
   }
 
-  els.searchStatus.textContent = "⚡ Instant क्लिप्स लोड हुए; अब GitHub Actions से YouTube Shorts भी लाए जा रहे हैं (~15s)...";
+  els.searchStatus.textContent = "🔍 GitHub Actions से YouTube Shorts खोजे जा रहे हैं (~15s)...";
   const dispatchedAt = Date.now();
   try {
     const res = await fetch(
@@ -293,7 +242,7 @@ async function runGithubYoutubeSearch(query, maxDur) {
         clearInterval(searchPollTimer);
         searchPollTimer = null;
         if (target.conclusion !== "success") {
-          els.searchStatus.textContent = `YouTube सर्च रन फेल हुआ (${target.conclusion}); नीचे Instant परिणाम उपलब्ध हैं।`;
+          els.searchStatus.textContent = `YouTube सर्च रन फेल हुआ (${target.conclusion})।`;
           return;
         }
         const relRes = await fetch(
@@ -305,12 +254,12 @@ async function runGithubYoutubeSearch(query, maxDur) {
         const searchJson = parseTagJson(rel.body, "<!-- SEARCH_JSON_START -->", "<!-- SEARCH_JSON_END -->");
         if (searchJson?.results) {
           mergeResults(searchJson.results);
-          els.searchStatus.textContent = `✅ कुल ${allResults.length} शॉर्ट क्लिप्स लोड हुए (YouTube Shorts + Dailymotion + Archive)!`;
+          els.searchStatus.textContent = `✅ कुल ${allResults.length} YouTube Shorts क्लिप्स लोड हुए!`;
         }
       } catch {}
     }, 3000);
   } catch (err) {
-    els.searchStatus.textContent = `YouTube सर्च शुरू नहीं हो सका (${err.message}); Instant परिणाम नीचे हैं।`;
+    els.searchStatus.textContent = `YouTube सर्च शुरू नहीं हो सका (${err.message})।`;
   }
 }
 
@@ -328,17 +277,7 @@ async function handleSearch(e) {
   allResults = [];
   updateSourceCounts();
   els.resultsGrid.innerHTML = `<div class="hint">🔍 "${escapeHtml(query)}" खोजा जा रहा है...</div>`;
-  els.searchStatus.textContent = "Instant सोर्स खोजे जा रहे हैं...";
-
-  const [dmRes, iaRes] = await Promise.allSettled([
-    searchDailymotionInstant(query, maxDur),
-    searchArchiveInstant(query),
-  ]);
-  const instant = [
-    ...(dmRes.status === "fulfilled" ? dmRes.value : []),
-    ...(iaRes.status === "fulfilled" ? iaRes.value : []),
-  ];
-  mergeResults(instant);
+  els.searchStatus.textContent = "GitHub Actions से YouTube Shorts खोजे जा रहे हैं (~15s)...";
 
   runGithubYoutubeSearch(query, maxDur);
 }

@@ -1,16 +1,20 @@
-// Content script for TikTok, Instagram, Facebook, and YouTube
-// Extracts visible short video cards AND the currently-watched video in the active tab,
-// streams them live to the Side Panel, and injects "+ Pick" badges.
+// Content script for YouTube, TikTok, and Instagram
+// 1. Captures feed/search video cards + TikTok rehydration JSON + active watched video
+// 2. Injects clickable "+ Pick" badges outside <a> tags so TikTok/IG never hijack clicks
+// 3. Shows a floating "+ Pick This Video" bar whenever watching any TikTok/IG/YT video
 
 (() => {
+  if (window.__RANK_PULSE_LOADED__) return;
+  window.__RANK_PULSE_LOADED__ = true;
+
   const HOST = location.hostname;
   const PICK_BTN_ATTR = "data-rank-pulse-btn";
+  const FLOAT_BAR_ID = "rank-pulse-floating-pick";
   const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
 
   function detectPlatform() {
     if (HOST.includes("tiktok.com")) return "tiktok";
     if (HOST.includes("instagram.com")) return "instagram";
-    if (HOST.includes("facebook.com")) return "facebook";
     if (HOST.includes("youtube.com")) return "youtube";
     return "web";
   }
@@ -27,16 +31,19 @@
     }
   }
 
-  function findCardContainer(el) {
-    let cur = el;
+  function findCardHost(anchor) {
+    // Never place the button inside an <a> tag, otherwise TikTok/IG router intercepts clicks
+    let cur = anchor.tagName === "A" ? anchor.parentElement : anchor;
     for (let i = 0; i < 6 && cur && cur.parentElement; i++) {
-      const rect = cur.getBoundingClientRect();
-      if (rect.width >= 100 && rect.height >= 100 && rect.width <= 720) {
-        return cur;
+      if (cur.tagName !== "A") {
+        const rect = cur.getBoundingClientRect();
+        if (rect.width >= 100 && rect.height >= 100 && rect.width <= 720) {
+          return cur;
+        }
       }
       cur = cur.parentElement;
     }
-    return el.parentElement || el;
+    return anchor.parentElement || anchor;
   }
 
   function extractMediaFromContainer(container) {
@@ -105,24 +112,6 @@
       };
     }
 
-    if (platform === "facebook") {
-      const mReel = absUrl.match(/facebook\.com\/reel\/(\d+)/);
-      const mWatch = absUrl.match(/[?&]v=(\d+)/) || absUrl.match(/facebook\.com\/[^/]+\/videos\/(\d+)/);
-      const vid = mReel?.[1] || mWatch?.[1];
-      if (!vid) return null;
-      return {
-        id: `fb:${vid}`,
-        source: "facebook",
-        source_label: "Facebook",
-        title: media.title || `Facebook Video ${vid}`,
-        duration: null,
-        thumbnail: media.thumb,
-        url: absUrl,
-        direct_mp4: media.directMp4,
-        embed_url: "",
-      };
-    }
-
     if (platform === "youtube") {
       const mShort = absUrl.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/);
       const mWatch = absUrl.match(/[?&]v=([A-Za-z0-9_-]{11})/);
@@ -144,14 +133,54 @@
     return null;
   }
 
+  function extractTikTokJsonItems() {
+    if (detectPlatform() !== "tiktok") return [];
+    const el = document.getElementById("__UNIVERSAL_DATA_FOR_REHYDRATION__");
+    if (!el || !el.textContent) return [];
+    const found = [];
+    const seen = new Set();
+
+    function walk(node) {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const x of node) walk(x);
+        return;
+      }
+      if (node.id && node.video && node.author && node.author.uniqueId) {
+        const vid = String(node.id);
+        if (/^\d{10,}$/.test(vid) && !seen.has(vid)) {
+          seen.add(vid);
+          const author = node.author.uniqueId;
+          const playUrl = node.video.playAddr || node.video.downloadAddr || "";
+          found.push({
+            id: `tt:${vid}`,
+            source: "tiktok",
+            source_label: "TikTok",
+            title: (node.desc || `TikTok @${author}`).slice(0, 110),
+            duration: node.video.duration ?? null,
+            thumbnail: node.video.cover || node.video.originCover || "",
+            url: `https://www.tiktok.com/@${author}/video/${vid}`,
+            direct_mp4: typeof playUrl === "string" && playUrl.startsWith("http") ? playUrl : "",
+            embed_url: `https://www.tiktok.com/embed/v2/${vid}`,
+          });
+        }
+      }
+      for (const val of Object.values(node)) {
+        if (val && typeof val === "object") walk(val);
+      }
+    }
+
+    try {
+      walk(JSON.parse(el.textContent));
+    } catch {}
+    return found;
+  }
+
   function getCandidateAnchors() {
     const platform = detectPlatform();
     if (platform === "tiktok") return [...document.querySelectorAll('a[href*="/video/"]')];
     if (platform === "instagram") {
       return [...document.querySelectorAll('a[href*="/reel/"], a[href*="/reels/"], a[href*="/p/"]')];
-    }
-    if (platform === "facebook") {
-      return [...document.querySelectorAll('a[href*="/reel/"], a[href*="/videos/"], a[href*="/watch/"]')];
     }
     if (platform === "youtube") {
       return [...document.querySelectorAll('a[href*="/shorts/"], a#video-title[href*="v="]')];
@@ -162,34 +191,63 @@
   function extractAllVideos() {
     const map = new Map();
 
-    // 1. Capture the currently watched video in this tab (URL itself!)
+    // 1. Current active tab URL video (if watching a single video)
     const currentClip = buildClipFromUrl(cleanUrl(location.href), null);
     if (currentClip) {
       map.set(currentClip.id, currentClip);
     }
 
-    // 2. Capture all video cards visible in the feed / search grid
+    // 2. Visible feed/search cards
     for (const a of getCandidateAnchors()) {
       const href = a.getAttribute("href") || "";
-      const container = findCardContainer(a);
-      const clip = buildClipFromUrl(cleanUrl(href), container);
+      const host = findCardHost(a);
+      const clip = buildClipFromUrl(cleanUrl(href), host);
       if (clip && !map.has(clip.id)) {
         map.set(clip.id, clip);
       }
     }
+
+    // 3. TikTok embedded JSON data fallback
+    for (const item of extractTikTokJsonItems()) {
+      if (!map.has(item.id)) map.set(item.id, item);
+    }
+
     return [...map.values()];
+  }
+
+  function attachStopAndPick(btn, clip) {
+    const swallow = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    };
+    btn.addEventListener("pointerdown", swallow, true);
+    btn.addEventListener("mousedown", swallow, true);
+    btn.addEventListener("mouseup", swallow, true);
+    btn.addEventListener(
+      "click",
+      (e) => {
+        swallow(e);
+        chrome.runtime.sendMessage({ type: "PICK_SINGLE_VIDEO", clip }, (resp) => {
+          btn.textContent = `✓ Picked (${resp?.count || 1}/5)`;
+          btn.style.background = "#22c55e";
+          btn.style.color = "#08140c";
+        });
+      },
+      true
+    );
   }
 
   function injectPickBadges() {
     for (const a of getCandidateAnchors()) {
       const href = a.getAttribute("href") || "";
-      const container = findCardContainer(a);
-      const clip = buildClipFromUrl(cleanUrl(href), container);
-      if (!clip || !container || container.querySelector(`[${PICK_BTN_ATTR}]`)) continue;
+      const host = findCardHost(a);
+      const clip = buildClipFromUrl(cleanUrl(href), host);
+      if (!clip || !host || host.querySelector(`[${PICK_BTN_ATTR}]`)) continue;
 
-      const style = getComputedStyle(container);
+      const style = getComputedStyle(host);
       if (style.position === "static") {
-        container.style.position = "relative";
+        host.style.position = "relative";
       }
 
       const btn = document.createElement("button");
@@ -198,32 +256,62 @@
       btn.textContent = "+ Pick";
       Object.assign(btn.style, {
         position: "absolute",
-        top: "8px",
-        right: "8px",
-        zIndex: "9999",
+        top: "10px",
+        right: "10px",
+        zIndex: "2147483647",
         background: "#ff9f0a",
         color: "#111",
-        border: "1px solid #fff",
+        border: "2px solid #fff",
         borderRadius: "999px",
-        padding: "4px 10px",
-        fontSize: "11px",
-        fontWeight: "700",
+        padding: "5px 11px",
+        fontSize: "12px",
+        fontWeight: "800",
         cursor: "pointer",
-        boxShadow: "0 2px 8px rgba(0,0,0,0.45)",
+        boxShadow: "0 3px 10px rgba(0,0,0,0.6)",
+        pointerEvents: "auto",
       });
 
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        chrome.runtime.sendMessage({ type: "PICK_SINGLE_VIDEO", clip }, (resp) => {
-          btn.textContent = `✓ (${resp?.count || 1}/5)`;
-          btn.style.background = "#22c55e";
-          btn.style.color = "#08140c";
-        });
-      });
-
-      container.appendChild(btn);
+      attachStopAndPick(btn, clip);
+      host.appendChild(btn);
     }
+  }
+
+  function updateFloatingVideoBar() {
+    const existing = document.getElementById(FLOAT_BAR_ID);
+    const currentClip = buildClipFromUrl(cleanUrl(location.href), null);
+    if (!currentClip) {
+      if (existing) existing.remove();
+      return;
+    }
+
+    if (existing && existing.getAttribute("data-clip-id") === currentClip.id) {
+      return;
+    }
+    if (existing) existing.remove();
+
+    const bar = document.createElement("button");
+    bar.id = FLOAT_BAR_ID;
+    bar.type = "button";
+    bar.setAttribute("data-clip-id", currentClip.id);
+    bar.textContent = `+ Pick This ${currentClip.source_label} Video`;
+    Object.assign(bar.style, {
+      position: "fixed",
+      top: "76px",
+      right: "20px",
+      zIndex: "2147483647",
+      background: "linear-gradient(135deg, #ff9f0a, #ff5e00)",
+      color: "#111",
+      border: "2px solid #fff",
+      borderRadius: "999px",
+      padding: "10px 18px",
+      fontSize: "13px",
+      fontWeight: "800",
+      cursor: "pointer",
+      boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
+    });
+
+    attachStopAndPick(bar, currentClip);
+    document.body.appendChild(bar);
   }
 
   function pushLiveVideos() {
@@ -236,6 +324,7 @@
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.type === "SCAN_PAGE_VIDEOS") {
       injectPickBadges();
+      updateFloatingVideoBar();
       sendResponse({ videos: extractAllVideos(), platform: detectPlatform() });
     }
   });
@@ -247,22 +336,23 @@
     timer = setTimeout(() => {
       timer = null;
       injectPickBadges();
+      updateFloatingVideoBar();
       pushLiveVideos();
-    }, 1100);
+    }, 1000);
   };
 
-  // Detect SPA navigation (TikTok/IG/YT Shorts scrolling to next video)
   setInterval(() => {
     if (location.href !== lastHref) {
       lastHref = location.href;
       scheduleRefresh();
     }
-  }, 1000);
+  }, 900);
 
   const observer = new MutationObserver(scheduleRefresh);
   observer.observe(document.documentElement, { childList: true, subtree: true });
   setTimeout(() => {
     injectPickBadges();
+    updateFloatingVideoBar();
     pushLiveVideos();
   }, 1500);
 })();
