@@ -8,6 +8,7 @@
   window.__RANK_PULSE_LOADED__ = true;
 
   const HOST = location.hostname;
+  const PICK_BAR_ATTR = "data-rank-pulse-bar";
   const PICK_BTN_ATTR = "data-rank-pulse-btn";
   const FLOAT_BAR_ID = "rank-pulse-floating-pick";
   const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
@@ -42,7 +43,7 @@
   }
 
   function cleanupInjectedUI() {
-    document.querySelectorAll(`[${PICK_BTN_ATTR}]`).forEach((el) => el.remove());
+    document.querySelectorAll(`[${PICK_BAR_ATTR}], [${PICK_BTN_ATTR}]`).forEach((el) => el.remove());
     const bar = document.getElementById(FLOAT_BAR_ID);
     if (bar) bar.remove();
   }
@@ -308,6 +309,25 @@
     );
   }
 
+  function attachWatchAction(btn, clip) {
+    const swallow = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    };
+    btn.addEventListener("pointerdown", swallow, true);
+    btn.addEventListener("mousedown", swallow, true);
+    btn.addEventListener("mouseup", swallow, true);
+    btn.addEventListener(
+      "click",
+      (e) => {
+        swallow(e);
+        chrome.runtime.sendMessage({ type: "OPEN_WATCH_TAB", url: clip.url });
+      },
+      true
+    );
+  }
+
   function injectPickBadges() {
     if (!isExtEnabled) return;
     const isYt = detectPlatform() === "youtube";
@@ -318,7 +338,10 @@
       const badgeHost = isYt ? findYoutubeBadgeHost(ytCard, a) : infoHost;
       const clip = buildClipFromUrl(cleanUrl(href), infoHost);
       if (!clip || !badgeHost) continue;
-      if ((ytCard && ytCard.querySelector(`[${PICK_BTN_ATTR}]`)) || badgeHost.querySelector(`[${PICK_BTN_ATTR}]`)) {
+      if (
+        (ytCard && ytCard.querySelector(`[${PICK_BAR_ATTR}], [${PICK_BTN_ATTR}]`)) ||
+        badgeHost.querySelector(`[${PICK_BAR_ATTR}], [${PICK_BTN_ATTR}]`)
+      ) {
         continue;
       }
 
@@ -327,29 +350,58 @@
         badgeHost.style.position = "relative";
       }
 
+      const bar = document.createElement("div");
+      bar.setAttribute(PICK_BAR_ATTR, clip.id);
+      Object.assign(bar.style, {
+        position: "absolute",
+        top: "8px",
+        right: "8px",
+        zIndex: "2147483647",
+        display: "flex",
+        alignItems: "center",
+        gap: "5px",
+        pointerEvents: "auto",
+      });
+
+      const watchBtn = document.createElement("button");
+      watchBtn.type = "button";
+      watchBtn.textContent = "▶ Watch";
+      watchBtn.title = "नए टैब में खोलकर देखें";
+      Object.assign(watchBtn.style, {
+        background: "rgba(15, 23, 42, 0.92)",
+        color: "#ffffff",
+        border: "2px solid #ffffff",
+        borderRadius: "999px",
+        padding: "5px 10px",
+        fontSize: "11.5px",
+        fontWeight: "700",
+        cursor: "pointer",
+        boxShadow: "0 3px 10px rgba(0,0,0,0.65)",
+        pointerEvents: "auto",
+      });
+      attachWatchAction(watchBtn, clip);
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.setAttribute(PICK_BTN_ATTR, clip.id);
       Object.assign(btn.style, {
-        position: "absolute",
-        top: "10px",
-        right: "10px",
-        zIndex: "2147483647",
         background: "#ff9f0a",
         color: "#111",
         border: "2px solid #fff",
         borderRadius: "999px",
         padding: "5px 11px",
-        fontSize: "12px",
+        fontSize: "11.5px",
         fontWeight: "800",
         cursor: "pointer",
-        boxShadow: "0 3px 10px rgba(0,0,0,0.6)",
+        boxShadow: "0 3px 10px rgba(0,0,0,0.65)",
         pointerEvents: "auto",
       });
 
       syncButtonVisual(btn, clip.id);
       attachStopAndPick(btn, clip);
-      badgeHost.appendChild(btn);
+      bar.appendChild(watchBtn);
+      bar.appendChild(btn);
+      badgeHost.appendChild(bar);
     }
   }
 

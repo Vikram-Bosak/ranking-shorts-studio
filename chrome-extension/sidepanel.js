@@ -110,7 +110,17 @@ function saveSpChannel() {
 
 function loadSettings() {
   chrome.storage.local.get(
-    ["rss_repo", "rss_branch", "rss_token", "rss_ext_picked", "rss_ext_enabled", "rss_ext_channels", "rss_ext_watermark"],
+    [
+      "rss_repo",
+      "rss_branch",
+      "rss_token",
+      "rss_ext_picked",
+      "rss_ext_enabled",
+      "rss_ext_channels",
+      "rss_ext_watermark",
+      "rss_ext_topic",
+      "rss_active_render",
+    ],
     (res) => {
       els.ghRepo.value = res.rss_repo || "Vikram-Bosak/ranking-shorts-studio";
       els.ghBranch.value = res.rss_branch || "main";
@@ -124,10 +134,19 @@ function loadSettings() {
       if (els.spWatermark) {
         els.spWatermark.value = res.rss_ext_watermark || savedChannels[0] || "@TheRank_Pulse";
       }
+      if (els.topicTitle && res.rss_ext_topic) {
+        els.topicTitle.value = res.rss_ext_topic;
+      }
       updatePowerUI(res.rss_ext_enabled !== false);
       renderSpChannelPresets();
       renderTray();
       renderGrid();
+
+      const active = res.rss_active_render;
+      if (active?.dispatchedAt && Date.now() - active.dispatchedAt < 25 * 60 * 1000 && els.ghToken.value.trim()) {
+        els.renderCard.classList.remove("hidden");
+        startRenderPolling(active.repo || els.ghRepo.value.trim(), els.ghToken.value.trim(), active.dispatchedAt);
+      }
     }
   );
 }
@@ -189,6 +208,15 @@ function togglePick(clip) {
   savePicked();
   renderTray();
   renderGrid();
+  if (idx < 0 && pickedClips.length === 5) {
+    els.statusText.textContent = "🚀 5/5 वीडियो चुने गए — Rank Studio खुल रहा है...";
+    chrome.runtime.sendMessage({
+      type: "OPEN_RANK_STUDIO",
+      clips: pickedClips,
+      topic: els.topicTitle?.value.trim() || "",
+      watermark: els.spWatermark?.value.trim() || "",
+    });
+  }
 }
 
 function openPreview(clip) {
@@ -250,7 +278,17 @@ function renderTray() {
 
   els.traySlots.innerHTML = `<strong style="font-size:11px;">Picked (${pickedClips.length}/5):</strong> ${
     pills || '<span class="hint">नीचे से 5 वीडियो चुनें</span>'
+  } ${
+    pickedClips.length
+      ? '<button type="button" id="btnClearTray" class="btn btn-sm btn-ghost" style="padding:2px 6px;font-size:10px;">Clear</button>'
+      : ""
   }`;
+  document.getElementById("btnClearTray")?.addEventListener("click", () => {
+    pickedClips = [];
+    savePicked();
+    renderTray();
+    renderGrid();
+  });
   els.traySlots.querySelectorAll("[data-rm]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.rm;
@@ -333,6 +371,7 @@ async function handleSearch(e) {
   if (!els.topicTitle.value.trim()) {
     const cleanQ = query.replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     els.topicTitle.value = `Ranking ${cleanQ} Moments`;
+    chrome.storage.local.set({ rss_ext_topic: els.topicTitle.value });
   }
 
   const selectedPlats = [...document.querySelectorAll(".plat-cb:checked")].map((c) => c.value);
@@ -368,6 +407,59 @@ async function handleSearch(e) {
   }
 }
 
+function startRenderPolling(repo, token, dispatchedAt) {
+  if (pollTimer) clearInterval(pollTimer);
+  const check = async () => {
+    const rRes = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/${RENDER_WORKFLOW}/runs?per_page=5&_=${Date.now()}`,
+      { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` }, cache: "no-store" }
+    );
+    if (!rRes.ok) return;
+    const rData = await rRes.json();
+    const target = (rData.workflow_runs || []).find(
+      (r) => new Date(r.created_at).getTime() >= dispatchedAt - 15000
+    );
+    if (!target) {
+      els.renderBody.innerHTML = `<div class="hint">⏳ GitHub Actions क्लाउड मशीन शुरू हो रही है... (Rank Studio में लाइव लॉग्स खुल चुके हैं)</div>`;
+      return;
+    }
+
+    const relRes = await fetch(
+      `https://api.github.com/repos/${repo}/releases/tags/run-${target.id}?_=${Date.now()}`,
+      { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` }, cache: "no-store" }
+    );
+    const rel = relRes.ok ? await relRes.json() : null;
+    const lm = rel?.body?.match(/<!-- LIVE_LOGS_START -->\s*([\s\S]*?)\s*<!-- LIVE_LOGS_END -->/);
+    const logs = lm ? lm[1].trim() : "";
+
+    if (target.status !== "completed") {
+      els.renderBody.innerHTML = `
+        <strong>🔄 Run #${target.run_number} (${target.status})</strong>
+        <div class="log-box">${esc(logs || "⏳ 5 क्लिप्स डाउनलोड और एडिट हो रहे हैं...")}</div>
+      `;
+      return;
+    }
+
+    clearInterval(pollTimer);
+    pollTimer = null;
+    chrome.storage.local.remove("rss_active_render");
+    els.btnSendStudio.disabled = false;
+
+    const mp4Asset = (rel?.assets || []).find((a) => a.name.endsWith(".mp4"));
+    const pagesUrl = `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}/`;
+    els.renderBody.innerHTML = `
+      <strong>✅ Video Ready! (${target.conclusion})</strong>
+      <div class="log-box">${esc(logs)}</div>
+      <div class="row-actions" style="margin-top:8px;">
+        <a class="btn btn-sm btn-primary" style="text-decoration:none;" href="${pagesUrl}" target="_blank">🎬 Watch in Studio</a>
+        ${mp4Asset ? `<a class="btn btn-sm btn-accent" style="text-decoration:none;" href="${mp4Asset.browser_download_url}" target="_blank">⬇️ Download MP4</a>` : ""}
+      </div>
+    `;
+  };
+  check();
+  pollTimer = setInterval(check, 3500);
+}
+
 async function sendToRankStudio() {
   if (pickedClips.length !== 5) return;
   const repo = els.ghRepo.value.trim();
@@ -387,7 +479,7 @@ async function sendToRankStudio() {
   }));
   const topic = els.topicTitle.value.trim() || "Ranking Viral Moments";
   const watermark = (els.spWatermark?.value || "").trim() || "@TheRank_Pulse";
-  chrome.storage.local.set({ rss_ext_watermark: watermark });
+  chrome.storage.local.set({ rss_ext_watermark: watermark, rss_ext_topic: topic });
 
   els.btnSendStudio.disabled = true;
   els.renderCard.classList.remove("hidden");
@@ -407,7 +499,6 @@ async function sendToRankStudio() {
         body: JSON.stringify({
           ref: branch,
           inputs: {
-            drive_folder_url: "",
             clip_urls_json: JSON.stringify(payloadClips),
             topic_title: topic,
             hook_duration: "6.0",
@@ -418,50 +509,20 @@ async function sendToRankStudio() {
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    if (pollTimer) clearInterval(pollTimer);
-    pollTimer = setInterval(async () => {
-      const rRes = await fetch(
-        `https://api.github.com/repos/${repo}/actions/workflows/${RENDER_WORKFLOW}/runs?per_page=5&_=${Date.now()}`,
-        { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` }, cache: "no-store" }
-      );
-      if (!rRes.ok) return;
-      const rData = await rRes.json();
-      const target = (rData.workflow_runs || []).find(
-        (r) => new Date(r.created_at).getTime() >= dispatchedAt - 15000
-      );
-      if (!target) return;
-
-      const relRes = await fetch(
-        `https://api.github.com/repos/${repo}/releases/tags/run-${target.id}?_=${Date.now()}`,
-        { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` }, cache: "no-store" }
-      );
-      const rel = relRes.ok ? await relRes.json() : null;
-      const lm = rel?.body?.match(/<!-- LIVE_LOGS_START -->\s*([\s\S]*?)\s*<!-- LIVE_LOGS_END -->/);
-      const logs = lm ? lm[1].trim() : "";
-
-      if (target.status !== "completed") {
-        els.renderBody.innerHTML = `
-          <strong>🔄 Run #${target.run_number} (${target.status})</strong>
-          <div class="log-box">${esc(logs || "⏳ 5 क्लिप्स डाउनलोड और एडिट हो रहे हैं...")}</div>
-        `;
-        return;
-      }
-
-      clearInterval(pollTimer);
-      pollTimer = null;
-      els.btnSendStudio.disabled = false;
-
-      const mp4Asset = (rel?.assets || []).find((a) => a.name.endsWith(".mp4"));
-      const pagesUrl = `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}/`;
-      els.renderBody.innerHTML = `
-        <strong>✅ Video Ready! (${target.conclusion})</strong>
-        <div class="log-box">${esc(logs)}</div>
-        <div class="row-actions" style="margin-top:8px;">
-          <a class="btn btn-sm btn-primary" style="text-decoration:none;" href="${pagesUrl}" target="_blank">🎬 Watch in Studio</a>
-          ${mp4Asset ? `<a class="btn btn-sm btn-accent" style="text-decoration:none;" href="${mp4Asset.browser_download_url}" target="_blank">⬇️ Download MP4</a>` : ""}
-        </div>
-      `;
-    }, 3500);
+    chrome.storage.local.set({
+      rss_active_render: { repo, branch, topic, watermark, dispatchedAt },
+    });
+    chrome.runtime.sendMessage({
+      type: "OPEN_RANK_STUDIO",
+      repo,
+      branch,
+      token,
+      topic,
+      watermark,
+      clips: pickedClips,
+      dispatchedAt,
+    });
+    startRenderPolling(repo, token, dispatchedAt);
   } catch (err) {
     els.btnSendStudio.disabled = false;
     els.renderBody.innerHTML = `<span style="color:#f87171;">❌ ${esc(err.message)}</span>`;
@@ -482,6 +543,9 @@ chrome.runtime.onMessage.addListener((msg) => {
 
 els.btnPowerToggle.addEventListener("click", toggleExtensionPower);
 els.btnSaveSpChannel.addEventListener("click", saveSpChannel);
+els.topicTitle.addEventListener("input", () => {
+  chrome.storage.local.set({ rss_ext_topic: els.topicTitle.value });
+});
 els.spWatermark.addEventListener("input", () => {
   chrome.storage.local.set({ rss_ext_watermark: els.spWatermark.value.trim() || "@TheRank_Pulse" });
   renderSpChannelPresets();

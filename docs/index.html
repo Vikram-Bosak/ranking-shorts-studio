@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ranking Shorts Studio — Drive → GitHub → Drive</title>
+  <title>Ranking Shorts Studio — Chrome Extension → GitHub → Download</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -16,10 +16,11 @@
         <span class="brand-badge">9:16</span>
         <div>
           <h1>Ranking Shorts Studio</h1>
-          <p class="subtitle">Google Drive (5 Clips) → GitHub Actions (5–6s Hook Cut &amp; Render) → Direct PC Download</p>
+          <p class="subtitle">Chrome Extension (5 Clips) → GitHub Actions (5–6s Hook Cut &amp; Render) → Direct PC Download</p>
         </div>
       </div>
       <div class="topbar-actions">
+        <a class="btn btn-secondary" style="text-decoration:none;" href="downloads/the-rank-pulse-extension.zip" download>🧩 Extension (.zip)</a>
         <a class="btn btn-secondary" style="text-decoration:none;" href="finder.html">🔍 Short Video Finder</a>
         <button id="btnToggleSetup" class="btn btn-secondary" type="button">⚙️ GitHub Connect</button>
         <span id="connBadge" class="pill-status offline">Not Connected</span>
@@ -57,19 +58,21 @@
       <section class="left-col">
         <div class="card">
           <div class="card-header">
-            <h2>2. Google Drive Input Folder</h2>
-            <span class="hint">सिर्फ़ 5 वीडियो वाला Drive फ़ोल्डर लिंक डालें — फ़ोल्डर नाम से ही टाइटल व फ़ाइल नाम बनेगा</span>
+            <h2>2. Selected 5 Clips (From Chrome Extension)</h2>
+            <button id="btnClearClips" class="btn btn-secondary btn-sm" type="button">✕ Clear Clips</button>
           </div>
 
-          <div class="grid-2">
+          <div id="selectedClipsBox" class="ext-clips-list"></div>
+
+          <div class="grid-2" style="margin-top:12px;">
             <label class="field">
-              <span>Input Google Drive Folder URL (5 Videos) *</span>
+              <span>Topic / Output Filename Title *</span>
               <input
-                id="inputDriveUrl"
-                type="url"
-                placeholder="https://drive.google.com/drive/folders/..."
+                id="topicTitle"
+                type="text"
+                placeholder="e.g. Ranking Viral Moments (Auto from Search)"
               />
-              <small id="inputDriveFeedback" class="field-hint">Public ("Anyone with link") Google Drive folder दें</small>
+              <small id="topicFeedback" class="field-hint">वीडियो के ऊपर टाइटल और डाउनलोड MP4 फ़ाइल नाम इसी से बनेगा</small>
             </label>
             <label class="field">
               <span>Hook Clip Duration: <strong id="hookDurVal">6.0s</strong></span>
@@ -81,8 +84,8 @@
 
         <div class="card">
           <div class="card-header">
-            <h2>3. Auto Title &amp; Overlay (खाली छोड़ने पर Drive से ऑटो-निकलेगा)</h2>
-            <span class="hint">Google Drive फ़ोल्डर के नाम से टॉप टाइटल और फ़ाइल नाम से रैंक लेबल बनेगा</span>
+            <h2>3. Title, Glass Watermark &amp; Rank Words (200+ Random Bank)</h2>
+            <span class="hint">खाली छोड़ने पर हर वीडियो में 200+ शब्दों के बैंक से रैंडम 1–2 वर्ड्स चुने जाएंगे</span>
           </div>
 
           <div class="grid-3">
@@ -92,11 +95,11 @@
             </label>
             <label class="field">
               <span>Header Red Accent (Optional)</span>
-              <input id="titleAccent" type="text" placeholder="Auto from Drive Folder" />
+              <input id="titleAccent" type="text" placeholder="Auto from Topic Title" />
             </label>
             <label class="field">
               <span>Header Cyan Line 2 (Optional)</span>
-              <input id="titleCyan" type="text" placeholder="Auto from Drive Folder" />
+              <input id="titleCyan" type="text" placeholder="Auto from Topic Title" />
             </label>
           </div>
 
@@ -114,7 +117,7 @@
           <div class="ranks-editor">
             <div class="ranks-head">
               <span>Rank Order (नीचे 5 से ऊपर 1 तक चलेगा)</span>
-              <span class="hint">खाली छोड़ने पर हर वीडियो के फ़ाइलनाम से ऑटो-टाइटल निकलेगा</span>
+              <span class="hint">खाली छोड़ने पर हर वीडियो के लिए 200+ बैंक से अलग रैंडम वर्ड बनेगा</span>
             </div>
             <div id="rankRows" class="rank-rows"></div>
           </div>
@@ -123,18 +126,18 @@
             <button id="btnGenerate" class="btn btn-accent btn-lg" type="button">
               🚀 Start Cloud Machine &amp; Auto-Edit Video
             </button>
-            <p class="submit-note">क्लिक करते ही GitHub क्लाउड मशीन ऑन होगी → Drive फ़ोल्डर से टाइटल व 5 क्लिप निकालेगी → 5→1 रैंकिंग व 5–6s हुक एडिट करेगी</p>
+            <p class="submit-note">क्लिक करते ही GitHub क्लाउड मशीन ऑन होगी → 5 क्लिप्स डाउनलोड करेगी → 5→1 रैंडम रैंकिंग व 5–6s हुक एडिट करेगी</p>
           </div>
         </div>
 
         <!-- Live Run Tracker + History -->
-        <div class="card">
+        <div id="activeRunCard" class="card">
           <div class="card-header">
             <h2>4. Live Activity Logs &amp; Output</h2>
             <button id="btnRefreshRuns" class="btn btn-secondary btn-sm" type="button">↻ Refresh Runs</button>
           </div>
           <div id="activeRunBox" class="run-box empty">
-            अभी कोई जॉब चालू नहीं है। Drive लिंक डालकर "Start Cloud Machine &amp; Auto-Edit Video" दबाएँ—यहाँ रियल-टाइम लॉग्स दिखेंगे।
+            अभी कोई जॉब चालू नहीं है। Chrome Extension से 5 वीडियो चुनें और "Start Cloud Machine &amp; Auto-Edit Video" दबाएँ—यहाँ रियल-टाइम लॉग्स दिखेंगे।
           </div>
           <div id="runsHistory" class="runs-history"></div>
         </div>

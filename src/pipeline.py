@@ -1,4 +1,4 @@
-"""End-to-end CLI pipeline: Drive folder -> 5-6s hook cut & ranking render -> Drive upload."""
+"""End-to-end CLI pipeline: 5 selected clip URLs -> 5-6s hook cut & ranking render."""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from auto_ranker import build_auto_plan
-from drive_io import download_folder_videos, get_drive_folder_title
 from live_logger import LiveActivityLogger
 from overlays import OverlayConfig
 from short_finder import download_clips_from_urls
@@ -51,10 +50,9 @@ def parse_labels_config(raw_json: str, default_duration: float) -> dict[int, dic
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Ranking Shorts Pipeline")
-    parser.add_argument("--drive-folder", default="", help="Input Google Drive folder URL or ID")
-    parser.add_argument("--local-dir", default="", help="Optional local folder of 5 videos (skips Drive download)")
-    parser.add_argument("--clip-urls-json", default="", help="Optional JSON array of 5 selected clip URLs from Short Finder")
-    parser.add_argument("--topic-title", default="", help="Optional topic title override when using clip URLs")
+    parser.add_argument("--local-dir", default="", help="Optional local folder of 5 videos")
+    parser.add_argument("--clip-urls-json", default="", help="JSON array of 5 selected clip URLs from Chrome Extension / Finder")
+    parser.add_argument("--topic-title", default="", help="Topic title for header banner and output filename")
     parser.add_argument("--hook-duration", type=float, default=6.0, help="Hook clip length (5.0 - 6.0 sec)")
     parser.add_argument("--title-white", default="")
     parser.add_argument("--title-accent", default="")
@@ -89,20 +87,12 @@ def main() -> int:
             selected_clips = json.loads(clip_urls_raw)
             if not isinstance(selected_clips, list) or len(selected_clips) < 5:
                 raise RuntimeError(f"Expected 5 selected clip URLs, got {len(selected_clips) if isinstance(selected_clips, list) else 0}")
-            logger.log("🌐 Downloading 5 selected clips from Short Finder...", force_flush=True)
+            logger.log("🌐 Downloading 5 selected clips from Chrome Extension...", force_flush=True)
             videos = download_clips_from_urls(selected_clips, input_dir)
             sizes_txt = ", ".join(f"{v.name} ({v.stat().st_size / (1024*1024):.1f} MB)" for v in videos)
             logger.log(f"✅ Downloaded 5/5 selected clips: {sizes_txt}", force_flush=True)
-        elif args.drive_folder:
-            logger.log(f"🔍 Checking Google Drive folder: {args.drive_folder}", force_flush=True)
-            folder_title = get_drive_folder_title(args.drive_folder) or folder_title
-            logger.log(f"📁 Drive folder title: {folder_title or '(not found, will auto-infer)'}", force_flush=True)
-            logger.log("⬇️ Downloading 5 videos from Google Drive folder...", force_flush=True)
-            videos = download_folder_videos(args.drive_folder, input_dir)
-            sizes_txt = ", ".join(f"{v.name} ({v.stat().st_size / (1024*1024):.1f} MB)" for v in videos)
-            logger.log(f"✅ Downloaded 5/5 videos: {sizes_txt}", force_flush=True)
         else:
-            raise ValueError("Provide --drive-folder, --clip-urls-json, or --local-dir")
+            raise ValueError("Provide --clip-urls-json (or CLIP_URLS_JSON) or --local-dir")
 
         custom_labels = parse_labels_config(args.labels_json, hook_dur)
         plan = build_auto_plan(

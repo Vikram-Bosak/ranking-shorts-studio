@@ -315,7 +315,6 @@ async function sendPickedToStudio() {
         body: JSON.stringify({
           ref: branch,
           inputs: {
-            drive_folder_url: "",
             clip_urls_json: JSON.stringify(clipsPayload),
             topic_title: topicTitle,
             hook_duration: "6.0",
@@ -372,7 +371,7 @@ async function sendPickedToStudio() {
         <div><strong>✅ Video Ready! (${escapeHtml(outName)})</strong></div>
         <div class="log-terminal">${escapeHtml(logsTxt)}</div>
         <div class="output-links">
-          <a class="link-drive" href="index.html">🎬 Video Player में देखें</a>
+          <a class="link-primary" href="index.html">🎬 Video Player में देखें</a>
           ${mp4Asset ? `<a class="link-mp4" href="${mp4Asset.browser_download_url}" download="${escapeHtml(outName)}" target="_blank" rel="noopener">⬇️ Download ${escapeHtml(outName)}</a>` : ""}
         </div>
       `;

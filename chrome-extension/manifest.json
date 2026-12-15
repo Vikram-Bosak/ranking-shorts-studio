@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "The Rank Pulse — YT, TikTok & IG Short Picker",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Search & pick short videos across YouTube, TikTok, and Instagram in one Side Panel and send 5 clips straight to Rank Studio.",
   "icons": {
     "16": "icons/icon16.png",

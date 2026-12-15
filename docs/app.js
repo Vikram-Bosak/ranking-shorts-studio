@@ -18,8 +18,11 @@ const els = {
   btnVerifyGh: document.getElementById("btnVerifyGh"),
   ghCheckMsg: document.getElementById("ghCheckMsg"),
 
-  inputDriveUrl: document.getElementById("inputDriveUrl"),
-  inputDriveFeedback: document.getElementById("inputDriveFeedback"),
+  inputDriveUrl: null,
+  selectedClipsBox: document.getElementById("selectedClipsBox"),
+  btnClearClips: document.getElementById("btnClearClips"),
+  topicTitle: document.getElementById("topicTitle"),
+  topicFeedback: document.getElementById("topicFeedback"),
   hookDuration: document.getElementById("hookDuration"),
   hookDurVal: document.getElementById("hookDurVal"),
 
@@ -33,6 +36,7 @@ const els = {
 
   btnGenerate: document.getElementById("btnGenerate"),
   btnRefreshRuns: document.getElementById("btnRefreshRuns"),
+  activeRunCard: document.getElementById("activeRunCard"),
   activeRunBox: document.getElementById("activeRunBox"),
   runsHistory: document.getElementById("runsHistory"),
 
@@ -54,20 +58,112 @@ const els = {
 
 let activePreviewRank = 5;
 let pollTimer = null;
+let studioClips = [];
 
-function extractFolderId(raw) {
-  const s = (raw || "").trim();
-  if (!s) return null;
-  const patterns = [
-    /\/folders\/([a-zA-Z0-9_-]{10,})/,
-    /[?&]id=([a-zA-Z0-9_-]{10,})/,
-    /^([a-zA-Z0-9_-]{20,})$/,
-  ];
-  for (const p of patterns) {
-    const m = s.match(p);
-    if (m) return m[1];
+function esc(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function decodeExtPayload(b64) {
+  const bin = atob(b64);
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function loadStudioClips() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("rss_studio_clips") || "[]");
+    if (Array.isArray(raw)) {
+      studioClips = raw.slice(0, 5);
+    }
+  } catch {
+    studioClips = [];
   }
-  return null;
+}
+
+function saveStudioClips() {
+  localStorage.setItem("rss_studio_clips", JSON.stringify(studioClips));
+}
+
+function renderSelectedClipsBox() {
+  if (!els.selectedClipsBox) return;
+  const rowsHtml = [5, 4, 3, 2, 1]
+    .map((rank, idx) => {
+      const clip = studioClips[idx] || { rank, url: "", title: "", source_label: "" };
+      const labelTxt = clip.title
+        ? `${clip.source_label ? `[${clip.source_label}] ` : ""}${clip.title}`
+        : `Clip #${rank} (Chrome Extension से + Pick करें या URL पेस्ट करें)`;
+      return `
+        <div class="ext-clip-row">
+          <div class="ext-clip-rank">#${rank}</div>
+          <div class="ext-clip-info">
+            <div class="ext-clip-meta" title="${esc(labelTxt)}">${esc(labelTxt)}</div>
+            <input type="url" class="ext-clip-url" data-idx="${idx}" value="${esc(clip.url || "")}" placeholder="https://www.youtube.com/shorts/... or TikTok/IG URL" />
+          </div>
+          <div class="ext-clip-actions">
+            ${clip.url ? `<a class="btn btn-secondary btn-sm" style="text-decoration:none;" href="${esc(clip.url)}" target="_blank" rel="noopener" title="Watch video">▶ Watch</a>` : ""}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+  els.selectedClipsBox.innerHTML = rowsHtml;
+
+  els.selectedClipsBox.querySelectorAll(".ext-clip-url").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const idx = Number(inp.dataset.idx);
+      const rank = 5 - idx;
+      const cur = studioClips[idx] || { rank, title: `Clip #${rank}` };
+      cur.url = inp.value.trim();
+      cur.rank = rank;
+      studioClips[idx] = cur;
+      saveStudioClips();
+    });
+  });
+}
+
+function consumeExtensionPayloadFromHash() {
+  const hash = window.location.hash || "";
+  const m = hash.match(/ext_payload=([^&]+)/);
+  if (!m) return { hasPayload: false, dispatchedAt: 0 };
+
+  try {
+    const payload = decodeExtPayload(decodeURIComponent(m[1]));
+    if (payload.repo) localStorage.setItem("rss_repo", String(payload.repo).trim());
+    if (payload.branch) localStorage.setItem("rss_branch", String(payload.branch).trim());
+    if (payload.token) localStorage.setItem("rss_token", String(payload.token).trim());
+    if (Array.isArray(payload.channels) && payload.channels.length) {
+      saveChannelsList(payload.channels);
+    }
+    if (payload.watermark) {
+      localStorage.setItem("rss_active_channel", String(payload.watermark).trim());
+    }
+    if (payload.topic) {
+      localStorage.setItem("rss_studio_topic", String(payload.topic).trim());
+    }
+    if (Array.isArray(payload.clips) && payload.clips.length) {
+      studioClips = payload.clips.slice(0, 5).map((c, idx) => ({
+        rank: 5 - idx,
+        url: c.url || "",
+        title: c.title || `Clip #${5 - idx}`,
+        source_label: c.source_label || "",
+      }));
+      saveStudioClips();
+    }
+    const dispatchedAt = Number(payload.dispatchedAt || 0);
+    if (dispatchedAt > 0) {
+      localStorage.setItem("rss_active_dispatched_at", String(dispatchedAt));
+    }
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    return { hasPayload: true, dispatchedAt };
+  } catch (err) {
+    console.error("Failed to parse ext_payload:", err);
+    return { hasPayload: false, dispatchedAt: 0 };
+  }
 }
 
 function guessRepoFromPagesUrl() {
@@ -127,10 +223,14 @@ function loadSettings() {
   const savedBranch = localStorage.getItem("rss_branch") || "main";
   const savedToken = localStorage.getItem("rss_token") || "";
   const savedChannel = localStorage.getItem("rss_active_channel");
+  const savedTopic = localStorage.getItem("rss_studio_topic") || "";
   els.ghRepo.value = savedRepo;
   els.ghBranch.value = savedBranch;
   els.ghToken.value = savedToken;
   if (savedChannel !== null) els.watermark.value = savedChannel;
+  if (els.topicTitle && savedTopic) els.topicTitle.value = savedTopic;
+  loadStudioClips();
+  renderSelectedClipsBox();
   renderChannelPresets();
   if (savedRepo && savedToken) {
     els.setupPanel.classList.add("hidden");
@@ -188,15 +288,16 @@ function getRankConfig() {
 function updatePreview() {
   const hasCustomTitle =
     els.titleWhite.value.trim() || els.titleAccent.value.trim() || els.titleCyan.value.trim();
+  const topicWords = (els.topicTitle?.value || "").trim().toUpperCase().split(/\s+/).filter(Boolean);
   els.pvWhite.textContent = hasCustomTitle
     ? (els.titleWhite.value || "").toUpperCase()
-    : "AUTO FROM";
+    : topicWords[0] || "RANKING";
   els.pvRed.textContent = hasCustomTitle
     ? (els.titleAccent.value || "").toUpperCase()
-    : "DRIVE FOLDER";
+    : topicWords[1] || "VIRAL";
   els.pvCyan.textContent = hasCustomTitle
     ? (els.titleCyan.value || "").toUpperCase()
-    : "FOLDER TITLE HERE";
+    : topicWords.slice(2).join(" ") || "TOP MOMENTS";
   els.pvWatermark.textContent = els.watermark.value.trim();
 
   // Top banner visible only on Rank #5
@@ -215,7 +316,7 @@ function updatePreview() {
     if (r === activePreviewRank) {
       const pill = document.createElement("span");
       pill.className = "pv-pill";
-      pill.textContent = cfg[r]?.label || `Auto from Video #${r}`;
+      pill.textContent = cfg[r]?.label || `Random Word #${r}`;
       row.appendChild(pill);
     }
     els.pvLadder.appendChild(row);
@@ -280,9 +381,9 @@ function extractProgressPct(logsText, steps) {
     return Math.min(92, 40 + Math.round(ffmpegPct * 0.52));
   }
   if ((logsText || "").includes("Render complete!")) return 96;
-  if ((logsText || "").includes("Downloaded 5/5 videos")) return 35;
-  if ((logsText || "").includes("Downloading 5 videos")) return 22;
-  if ((logsText || "").includes("Drive folder title")) return 15;
+  if ((logsText || "").includes("Downloaded 5/5")) return 35;
+  if ((logsText || "").includes("Downloading 5 selected clips")) return 22;
+  if ((logsText || "").includes("Header Title:")) return 40;
   const doneCount = (steps || []).filter((s) => s.status === "completed").length;
   return Math.min(85, Math.max(8, doneCount * 10));
 }
@@ -538,6 +639,7 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
 
     clearInterval(pollTimer);
     pollTimer = null;
+    localStorage.removeItem("rss_active_dispatched_at");
     els.btnGenerate.disabled = false;
 
     if (target.conclusion !== "success") {
@@ -605,18 +707,33 @@ async function triggerGeneration() {
     return;
   }
 
-  const folderId = extractFolderId(els.inputDriveUrl.value);
-  if (!folderId) {
-    els.inputDriveFeedback.className = "field-hint err";
-    els.inputDriveFeedback.textContent = "सही Google Drive Folder URL या ID डालें।";
-    els.inputDriveUrl.focus();
+  const validClips = [];
+  document.querySelectorAll(".ext-clip-url").forEach((inp, idx) => {
+    const u = inp.value.trim();
+    if (u) {
+      validClips.push({
+        rank: 5 - idx,
+        url: u,
+        title: studioClips[idx]?.title || `Clip #${5 - idx}`,
+      });
+    }
+  });
+
+  if (validClips.length < 5) {
+    els.topicFeedback.className = "field-hint err";
+    els.topicFeedback.textContent = `5 वीडियो लिंक ज़रूरी हैं (अभी ${validClips.length}/5 हैं)। Chrome Extension से 5 वीडियो चुनें!`;
+    els.selectedClipsBox?.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
+
+  const topic = els.topicTitle.value.trim() || "Ranking Viral Moments";
+  localStorage.setItem("rss_studio_topic", topic);
 
   const payload = {
     ref: branch,
     inputs: {
-      drive_folder_url: els.inputDriveUrl.value.trim(),
+      clip_urls_json: JSON.stringify(validClips),
+      topic_title: topic,
       hook_duration: String(els.hookDuration.value),
       title_white: els.titleWhite.value.trim(),
       title_accent: els.titleAccent.value.trim(),
@@ -629,8 +746,10 @@ async function triggerGeneration() {
   els.btnGenerate.disabled = true;
   els.activeRunBox.className = "run-box";
   els.activeRunBox.innerHTML = "🚀 GitHub Workflow ट्रिगर हो रहा है...";
+  els.activeRunCard?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const dispatchedAtMs = Date.now();
+  localStorage.setItem("rss_active_dispatched_at", String(dispatchedAtMs));
   try {
     const res = await fetch(
       `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
@@ -649,6 +768,7 @@ async function triggerGeneration() {
     }
     await pollRunUntilDone(repo, dispatchedAtMs);
   } catch (err) {
+    localStorage.removeItem("rss_active_dispatched_at");
     els.btnGenerate.disabled = false;
     els.activeRunBox.innerHTML = `<strong>❌ Dispatch Failed:</strong> ${err.message}`;
   }
@@ -662,15 +782,15 @@ els.btnVerifyGh.addEventListener("click", () => verifyGithubConnection(false));
 els.btnRefreshRuns.addEventListener("click", fetchRecentRuns);
 els.btnGenerate.addEventListener("click", triggerGeneration);
 
-els.inputDriveUrl.addEventListener("input", () => {
-  const id = extractFolderId(els.inputDriveUrl.value);
-  if (id) {
-    els.inputDriveFeedback.className = "field-hint ok";
-    els.inputDriveFeedback.textContent = `✓ Folder ID detected: ${id}`;
-  } else {
-    els.inputDriveFeedback.className = "field-hint";
-    els.inputDriveFeedback.textContent = 'Public ("Anyone with link") या connected Drive folder दें';
-  }
+els.btnClearClips?.addEventListener("click", () => {
+  studioClips = [];
+  saveStudioClips();
+  renderSelectedClipsBox();
+});
+
+els.topicTitle?.addEventListener("input", () => {
+  localStorage.setItem("rss_studio_topic", els.topicTitle.value.trim());
+  updatePreview();
 });
 
 els.hookDuration.addEventListener("input", () => {
@@ -712,10 +832,30 @@ els.previewTabs.querySelectorAll(".tab").forEach((btn) => {
   });
 });
 
-// Init
-loadSettings();
-renderRankInputs();
-updatePreview();
-if (els.ghRepo.value && els.ghToken.value) {
-  verifyGithubConnection(true);
+function bootStudio(fromHash = false) {
+  const { hasPayload, dispatchedAt } = consumeExtensionPayloadFromHash();
+  loadSettings();
+  if (!els.rankRows.children.length) renderRankInputs();
+  updatePreview();
+
+  const repo = els.ghRepo.value.trim();
+  const token = els.ghToken.value.trim();
+  if (repo && token) {
+    verifyGithubConnection(true);
+    const activeTs = dispatchedAt || Number(localStorage.getItem("rss_active_dispatched_at") || "0");
+    if (activeTs && Date.now() - activeTs < 25 * 60 * 1000) {
+      els.btnGenerate.disabled = true;
+      els.activeRunCard?.scrollIntoView({ behavior: "smooth", block: "start" });
+      pollRunUntilDone(repo, activeTs);
+    } else if (hasPayload && studioClips.length === 5) {
+      els.topicFeedback.className = "field-hint ok";
+      els.topicFeedback.textContent = "✅ Extension से 5 वीडियो लोड हो गए हैं — अब Start Cloud Machine दबाएँ!";
+      if (fromHash) {
+        els.selectedClipsBox?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }
 }
+
+window.addEventListener("hashchange", () => bootStudio(true));
+bootStudio(true);

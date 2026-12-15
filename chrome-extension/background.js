@@ -5,6 +5,52 @@ chrome.sidePanel
   .catch((err) => console.error("sidePanel behavior error:", err));
 
 const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
+const STUDIO_BASE_URL = "https://vikram-bosak.github.io/ranking-shorts-studio/";
+
+function encodeExtPayload(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+async function openOrFocusRankStudio(overrides = {}) {
+  const res = await chrome.storage.local.get([
+    "rss_repo",
+    "rss_branch",
+    "rss_token",
+    "rss_ext_watermark",
+    "rss_ext_channels",
+    "rss_ext_topic",
+    "rss_ext_picked",
+  ]);
+  const repo = overrides.repo || res.rss_repo || "Vikram-Bosak/ranking-shorts-studio";
+  const payload = {
+    repo,
+    branch: overrides.branch || res.rss_branch || "main",
+    token: overrides.token || res.rss_token || "",
+    watermark: overrides.watermark || res.rss_ext_watermark || "@TheRank_Pulse",
+    channels: Array.isArray(res.rss_ext_channels) ? res.rss_ext_channels : ["@TheRank_Pulse"],
+    topic: overrides.topic || res.rss_ext_topic || "",
+    clips: overrides.clips || (Array.isArray(res.rss_ext_picked) ? res.rss_ext_picked : []),
+    dispatchedAt: overrides.dispatchedAt || 0,
+  };
+  const owner = (repo.split("/")[0] || "vikram-bosak").toLowerCase();
+  const repoName = repo.split("/")[1] || "ranking-shorts-studio";
+  const baseUrl = `https://${owner}.github.io/${repoName}/`;
+  const targetUrl = `${baseUrl}#ext_payload=${encodeURIComponent(encodeExtPayload(payload))}`;
+
+  const existing = await chrome.tabs.query({ url: [`${baseUrl}*`, `${STUDIO_BASE_URL}*`] });
+  if (existing.length && existing[0].id) {
+    await chrome.tabs.update(existing[0].id, { url: targetUrl, active: true });
+    if (existing[0].windowId) {
+      chrome.windows.update(existing[0].windowId, { focused: true }).catch(() => {});
+    }
+    return existing[0].id;
+  }
+  const created = await chrome.tabs.create({ url: targetUrl, active: true });
+  return created.id;
+}
 
 const PLATFORM_SEARCH_URLS = {
   youtube: (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q + " #shorts")}`,
@@ -213,6 +259,28 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return false;
   }
 
+  if (msg.type === "OPEN_WATCH_TAB" && msg.url) {
+    chrome.tabs.create({ url: msg.url, active: true }, (tab) => {
+      sendResponse({ ok: Boolean(tab?.id), tabId: tab?.id });
+    });
+    return true;
+  }
+
+  if (msg.type === "OPEN_RANK_STUDIO") {
+    openOrFocusRankStudio({
+      dispatchedAt: msg.dispatchedAt || 0,
+      topic: msg.topic || "",
+      watermark: msg.watermark || "",
+      clips: msg.clips,
+      repo: msg.repo,
+      branch: msg.branch,
+      token: msg.token,
+    })
+      .then((tabId) => sendResponse({ ok: true, tabId }))
+      .catch((err) => sendResponse({ ok: false, error: err.message }));
+    return true;
+  }
+
   if (msg.type === "PICK_SINGLE_VIDEO" && msg.clip) {
     chrome.storage.local.get(["rss_ext_picked"], (res) => {
       const list = Array.isArray(res.rss_ext_picked) ? res.rss_ext_picked : [];
@@ -224,11 +292,15 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         added = true;
         chrome.storage.local.set({ rss_ext_picked: list }, () => {
           chrome.runtime.sendMessage({ type: "PICKED_UPDATED", picked: list }).catch(() => {});
-          sendResponse({ ok: true, added, already, full, count: list.length });
+          const shouldRedirect = list.length === 5;
+          if (shouldRedirect) {
+            openOrFocusRankStudio({ clips: list }).catch(() => {});
+          }
+          sendResponse({ ok: true, added, already, full, count: list.length, redirected: shouldRedirect });
         });
         return;
       }
-      sendResponse({ ok: true, added, already, full, count: list.length });
+      sendResponse({ ok: true, added, already, full, count: list.length, redirected: false });
     });
     return true;
   }

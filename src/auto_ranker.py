@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -115,27 +116,38 @@ def _pick_unique_word(
     rank: int,
     used_words: set[str],
     word_bank: dict,
+    rng: random.Random | None = None,
 ) -> str:
-    """Pick a unique 1-2 word tag matching clip title & topic from word_bank.json."""
+    """Pick a randomized unique 1-2 word tag matching clip title & topic from word_bank.json."""
+    rand = rng or random.Random()
     lower_name = filename.lower()
-    candidates: list[str] = []
 
-    # 1. Clip-specific keyword matches from filename title
+    # Build shuffled pools by priority so each video gets fresh random words from 200+ options
+    kw_pool: list[str] = []
     clip_kw_map: dict[str, list[str]] = word_bank.get("clip_keywords", {})
     for kw, words in clip_kw_map.items():
         if kw in lower_name:
-            candidates.extend(words)
+            kw_pool.extend(words)
+    rand.shuffle(kw_pool)
 
-    # 2. Topic + rank specific pool
     topics_map: dict[str, dict[str, list[str]]] = word_bank.get("topics", {})
-    topic_pool = topics_map.get(topic_key, {})
-    candidates.extend(topic_pool.get(str(rank), []))
+    topic_pool = list(topics_map.get(topic_key, {}).get(str(rank), []))
+    rand.shuffle(topic_pool)
 
-    # 3. Generic backup store for this rank, then all ranks (never runs out)
-    generic_pool = topics_map.get("generic", {})
-    candidates.extend(generic_pool.get(str(rank), []))
+    generic_map = topics_map.get("generic", {})
+    generic_rank_pool = list(generic_map.get(str(rank), []))
+    rand.shuffle(generic_rank_pool)
+
+    other_generic_pool: list[str] = []
     for r in [5, 4, 3, 2, 1]:
-        candidates.extend(generic_pool.get(str(r), []))
+        if r != rank:
+            other_generic_pool.extend(generic_map.get(str(r), []))
+    rand.shuffle(other_generic_pool)
+
+    # Mix shuffled keyword matches, topic words, and generic rank words from the 200+ word bank
+    mixed_primary = kw_pool[:2] + topic_pool[:4] + generic_rank_pool[:16]
+    rand.shuffle(mixed_primary)
+    candidates = mixed_primary + generic_rank_pool[16:] + kw_pool[2:] + topic_pool[4:] + other_generic_pool
 
     for cand in candidates:
         base = _base_word(cand)
@@ -203,8 +215,9 @@ def build_auto_plan(
             for rank, item in zip([5, 4, 3, 2, 1], probed)
         }
 
-    # 3. Assign unique 1-2 word tags from the reusable word_bank.json store
+    # 3. Assign randomized unique 1-2 word tags from the 200+ word_bank.json store
     word_bank = _load_word_bank()
+    rng = random.Random()
     used_words: set[str] = set()
     clips: list[ClipSpec] = []
 
@@ -217,7 +230,7 @@ def build_auto_plan(
             start_sec = float(custom.get("start", 0.0))
             dur_sec = float(custom.get("duration", hook_duration))
         else:
-            label = _pick_unique_word(p.name, topic_key, rank, used_words, word_bank)
+            label = _pick_unique_word(p.name, topic_key, rank, used_words, word_bank, rng=rng)
             start_sec = float(custom.get("start", 0.0)) if custom else 0.0
             dur_sec = float(custom.get("duration", hook_duration)) if custom else hook_duration
         clips.append(
