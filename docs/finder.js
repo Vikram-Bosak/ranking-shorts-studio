@@ -12,6 +12,8 @@ const els = {
   resultsGrid: document.getElementById("resultsGrid"),
   traySlots: document.getElementById("traySlots"),
   topicTitle: document.getElementById("topicTitle"),
+  finderWatermark: document.getElementById("finderWatermark"),
+  savedChannelsList: document.getElementById("savedChannelsList"),
   btnSendToStudio: document.getElementById("btnSendToStudio"),
   renderStatusCard: document.getElementById("renderStatusCard"),
   renderStatusBody: document.getElementById("renderStatusBody"),
@@ -296,10 +298,12 @@ async function sendPickedToStudio() {
     title: c.title,
   }));
   const topicTitle = els.topicTitle.value.trim() || `Ranking ${els.searchQuery.value.trim() || "Viral"} Moments`;
+  const watermark = els.finderWatermark.value.trim() || "@TheRank_Pulse";
+  localStorage.setItem("rss_active_channel", watermark);
 
   els.btnSendToStudio.disabled = true;
   els.renderStatusCard.classList.remove("hidden");
-  els.renderStatusBody.innerHTML = `<div class="hint">🚀 5 चुने हुए क्लिप्स GitHub Actions पर भेजे जा रहे हैं...</div>`;
+  els.renderStatusBody.innerHTML = `<div class="hint">🚀 5 चुने हुए क्लिप्स (${escapeHtml(watermark)}) GitHub Actions पर भेजे जा रहे हैं...</div>`;
 
   const dispatchedAt = Date.now();
   try {
@@ -315,7 +319,7 @@ async function sendPickedToStudio() {
             clip_urls_json: JSON.stringify(clipsPayload),
             topic_title: topicTitle,
             hook_duration: "6.0",
-            watermark: "@TheRank_Pulse",
+            watermark,
           },
         }),
       }
@@ -398,5 +402,16 @@ els.btnModalPick.addEventListener("click", () => {
 });
 els.btnSendToStudio.addEventListener("click", sendPickedToStudio);
 
+function initFinderChannels() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("rss_channels") || "[]");
+    const list = Array.isArray(saved) && saved.length ? saved : ["@TheRank_Pulse"];
+    els.savedChannelsList.innerHTML = list.map((c) => `<option value="${escapeHtml(c)}"></option>`).join("");
+  } catch {}
+  const active = localStorage.getItem("rss_active_channel");
+  if (active) els.finderWatermark.value = active;
+}
+
 updateConnBadge();
+initFinderChannels();
 renderTray();

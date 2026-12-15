@@ -178,18 +178,58 @@ def render_static_hud(cfg: OverlayConfig, out_path: Path) -> Path:
 
     wm = cfg.watermark.strip()
     if wm:
-        wm_font = _load_font("Poppins-SemiBold.ttf", 42)
-        bbox = draw.textbbox((0, 0), wm, font=wm_font, stroke_width=3)
+        wm_font = _load_font("Poppins-SemiBold.ttf", 36)
+        bbox = draw.textbbox((0, 0), wm, font=wm_font)
         wm_w = bbox[2] - bbox[0]
-        wm_x = (WIDTH - wm_w) // 2
-        wm_y = 1340
+        wm_h = bbox[3] - bbox[1]
+
+        pad_x = 28
+        pad_y = 14
+        pill_w = wm_w + pad_x * 2
+        pill_h = wm_h + pad_y * 2
+        pill_x = (WIDTH - pill_w) // 2
+        pill_y = 1325
+
+        # Soft outer shadow under glass pill
+        wm_shadow = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+        wm_sdraw = ImageDraw.Draw(wm_shadow)
+        wm_sdraw.rounded_rectangle(
+            [(pill_x + 2, pill_y + 6), (pill_x + pill_w + 2, pill_y + pill_h + 6)],
+            radius=pill_h // 2,
+            fill=(0, 0, 0, 110),
+        )
+        wm_shadow = wm_shadow.filter(ImageFilter.GaussianBlur(radius=8))
+        img = Image.alpha_composite(img, wm_shadow)
+
+        # Frosted glass pill body + top specular sheen + crisp glass border
+        glass_layer = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+        gdraw = ImageDraw.Draw(glass_layer)
+        gdraw.rounded_rectangle(
+            [(pill_x, pill_y), (pill_x + pill_w, pill_y + pill_h)],
+            radius=pill_h // 2,
+            fill=(255, 255, 255, 42),
+            outline=(255, 255, 255, 130),
+            width=2,
+        )
+        # Subtle inner specular highlight along upper half for authentic glass look
+        gdraw.rounded_rectangle(
+            [(pill_x + 3, pill_y + 2), (pill_x + pill_w - 3, pill_y + pill_h // 2)],
+            radius=(pill_h // 2) - 2,
+            fill=(255, 255, 255, 26),
+        )
+        img = Image.alpha_composite(img, glass_layer)
+
+        # Crisp translucent white watermark text centered inside glass pill
+        draw = ImageDraw.Draw(img)
+        text_x = pill_x + pad_x - bbox[0]
+        text_y = pill_y + (pill_h - wm_h) // 2 - bbox[1]
         draw.text(
-            (wm_x, wm_y),
+            (text_x, text_y),
             wm,
             font=wm_font,
-            fill=(255, 255, 255, 175),
-            stroke_width=3,
-            stroke_fill=(0, 0, 0, 150),
+            fill=(255, 255, 255, 225),
+            stroke_width=2,
+            stroke_fill=(0, 0, 0, 115),
         )
 
     img.save(out_path, "PNG")

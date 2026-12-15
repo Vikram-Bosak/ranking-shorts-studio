@@ -16,13 +16,25 @@ body {
   font-size: 13px;
 }
 .sp-shell {
-  padding: 12px 12px 135px;
+  padding: 12px 12px 190px;
 }
 .sp-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
+}
+.header-actions { display: flex; align-items: center; gap: 6px; }
+.power-btn { font-weight: 800; letter-spacing: 0.3px; }
+.power-on {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+}
+.power-off {
+  background: rgba(248, 113, 113, 0.14);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.4);
 }
 .sp-brand { display: flex; align-items: center; gap: 9px; }
 .sp-badge {
@@ -202,6 +214,29 @@ input[type="text"], input[type="password"] {
 }
 .slot-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot-pill button { background: none; border: none; color: #f87171; cursor: pointer; padding: 0; font-weight: 700; }
+.sp-ch-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 7px; }
+.sp-ch-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.sp-ch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sp-ch-pill.active {
+  background: rgba(255, 159, 10, 0.18);
+  border-color: #ff9f0a;
+  color: #ffcf70;
+}
+.sp-ch-pill .del-ch { color: #f87171; font-weight: 800; cursor: pointer; }
+.sp-ch-input-row { display: flex; gap: 6px; align-items: center; }
+.sp-ch-input-row input { flex: 1; padding: 6px 8px; font-size: 11.5px; }
 .tray-actions { display: flex; gap: 6px; }
 .tray-actions input { flex: 1; }
 .log-box {

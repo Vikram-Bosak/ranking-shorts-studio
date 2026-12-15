@@ -130,13 +130,29 @@ async function scanTabById(tabId) {
   }
 }
 
+const PLATFORM_URLS = [
+  "https://www.tiktok.com/*",
+  "https://www.instagram.com/*",
+  "https://www.youtube.com/*",
+];
+
+async function isExtensionEnabled() {
+  const res = await chrome.storage.local.get(["rss_ext_enabled"]);
+  return res.rss_ext_enabled !== false;
+}
+
+async function broadcastEnabledState(enabled) {
+  const tabs = await chrome.tabs.query({ url: PLATFORM_URLS });
+  for (const tab of tabs) {
+    if (!tab.id) continue;
+    chrome.tabs.sendMessage(tab.id, { type: "SET_EXTENSION_ENABLED", enabled }).catch(() => {});
+  }
+}
+
 async function scanAllPlatformTabs() {
+  if (!(await isExtensionEnabled())) return [];
   const tabs = await chrome.tabs.query({
-    url: [
-      "https://www.tiktok.com/*",
-      "https://www.instagram.com/*",
-      "https://www.youtube.com/*",
-    ],
+    url: PLATFORM_URLS,
   });
   const all = [];
   for (const tab of tabs) {
@@ -148,6 +164,8 @@ async function scanAllPlatformTabs() {
 }
 
 async function openAndScanPlatforms(query, platforms) {
+  await chrome.storage.local.set({ rss_ext_enabled: true });
+  await broadcastEnabledState(true);
   const createdTabIds = [];
   for (const p of platforms) {
     const builder = PLATFORM_SEARCH_URLS[p];
@@ -160,6 +178,14 @@ async function openAndScanPlatforms(query, platforms) {
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg.type === "SET_EXTENSION_ENABLED") {
+    const enabled = msg.enabled !== false;
+    chrome.storage.local.set({ rss_ext_enabled: enabled }, () => {
+      broadcastEnabledState(enabled).finally(() => sendResponse({ ok: true, enabled }));
+    });
+    return true;
+  }
+
   if (msg.type === "SEARCH_YOUTUBE") {
     searchYoutubeHtml(msg.query)
       .then((videos) => sendResponse({ ok: true, videos }))

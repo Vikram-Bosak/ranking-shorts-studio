@@ -1,6 +1,7 @@
 const RENDER_WORKFLOW = "generate-ranking-short.yml";
 
 const els = {
+  btnPowerToggle: document.getElementById("btnPowerToggle"),
   btnToggleSettings: document.getElementById("btnToggleSettings"),
   settingsPanel: document.getElementById("settingsPanel"),
   ghRepo: document.getElementById("ghRepo"),
@@ -26,6 +27,9 @@ const els = {
 
   resultsGrid: document.getElementById("resultsGrid"),
   traySlots: document.getElementById("traySlots"),
+  spChannelPresets: document.getElementById("spChannelPresets"),
+  spWatermark: document.getElementById("spWatermark"),
+  btnSaveSpChannel: document.getElementById("btnSaveSpChannel"),
   topicTitle: document.getElementById("topicTitle"),
   btnSendStudio: document.getElementById("btnSendStudio"),
 };
@@ -34,6 +38,8 @@ let allVideos = [];
 let pickedClips = [];
 let activeSource = "all";
 let pollTimer = null;
+let isExtEnabled = true;
+let savedChannels = ["@TheRank_Pulse"];
 
 function esc(str) {
   return String(str || "")
@@ -43,17 +49,87 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
-function loadSettings() {
-  chrome.storage.local.get(["rss_repo", "rss_branch", "rss_token", "rss_ext_picked"], (res) => {
-    els.ghRepo.value = res.rss_repo || "Vikram-Bosak/ranking-shorts-studio";
-    els.ghBranch.value = res.rss_branch || "main";
-    els.ghToken.value = res.rss_token || "";
-    if (Array.isArray(res.rss_ext_picked)) {
-      pickedClips = res.rss_ext_picked.slice(0, 5);
-    }
-    renderTray();
-    renderGrid();
+function updatePowerUI(enabled) {
+  isExtEnabled = enabled !== false;
+  if (!els.btnPowerToggle) return;
+  els.btnPowerToggle.textContent = isExtEnabled ? "● ON" : "○ OFF";
+  els.btnPowerToggle.classList.toggle("power-on", isExtEnabled);
+  els.btnPowerToggle.classList.toggle("power-off", !isExtEnabled);
+}
+
+function toggleExtensionPower() {
+  const nextState = !isExtEnabled;
+  updatePowerUI(nextState);
+  chrome.runtime.sendMessage({ type: "SET_EXTENSION_ENABLED", enabled: nextState }, () => {
+    els.statusText.textContent = nextState
+      ? "✅ एक्सटेंशन ON है — YouTube, TikTok व Instagram पर + Pick बटन दिखेंगे।"
+      : "⏸️ एक्सटेंशन OFF है — पेज से + Pick बटन हटा दिए गए हैं।";
   });
+}
+
+function renderSpChannelPresets() {
+  if (!els.spChannelPresets) return;
+  const current = (els.spWatermark?.value || "").trim();
+  els.spChannelPresets.innerHTML = "";
+  for (const ch of savedChannels) {
+    const pill = document.createElement("span");
+    pill.className = `sp-ch-pill${ch === current ? " active" : ""}`;
+    pill.innerHTML = `<span class="ch-name">${esc(ch)}</span>${
+      savedChannels.length > 1 ? `<button type="button" class="del-ch" title="Remove">×</button>` : ""
+    }`;
+    pill.querySelector(".ch-name").addEventListener("click", () => {
+      els.spWatermark.value = ch;
+      chrome.storage.local.set({ rss_ext_watermark: ch });
+      renderSpChannelPresets();
+    });
+    const delBtn = pill.querySelector(".del-ch");
+    if (delBtn) {
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        savedChannels = savedChannels.filter((x) => x !== ch);
+        if (!savedChannels.length) savedChannels = ["@TheRank_Pulse"];
+        chrome.storage.local.set({ rss_ext_channels: savedChannels });
+        renderSpChannelPresets();
+      });
+    }
+    els.spChannelPresets.appendChild(pill);
+  }
+}
+
+function saveSpChannel() {
+  const ch = (els.spWatermark?.value || "").trim();
+  if (!ch) return;
+  if (!savedChannels.includes(ch)) {
+    savedChannels.push(ch);
+  }
+  chrome.storage.local.set({ rss_ext_channels: savedChannels, rss_ext_watermark: ch }, () => {
+    renderSpChannelPresets();
+    els.statusText.textContent = `✓ चैनल वॉटरमार्क "${ch}" सेव हो गया!`;
+  });
+}
+
+function loadSettings() {
+  chrome.storage.local.get(
+    ["rss_repo", "rss_branch", "rss_token", "rss_ext_picked", "rss_ext_enabled", "rss_ext_channels", "rss_ext_watermark"],
+    (res) => {
+      els.ghRepo.value = res.rss_repo || "Vikram-Bosak/ranking-shorts-studio";
+      els.ghBranch.value = res.rss_branch || "main";
+      els.ghToken.value = res.rss_token || "";
+      if (Array.isArray(res.rss_ext_picked)) {
+        pickedClips = res.rss_ext_picked.slice(0, 5);
+      }
+      if (Array.isArray(res.rss_ext_channels) && res.rss_ext_channels.length) {
+        savedChannels = res.rss_ext_channels;
+      }
+      if (els.spWatermark) {
+        els.spWatermark.value = res.rss_ext_watermark || savedChannels[0] || "@TheRank_Pulse";
+      }
+      updatePowerUI(res.rss_ext_enabled !== false);
+      renderSpChannelPresets();
+      renderTray();
+      renderGrid();
+    }
+  );
 }
 
 function saveSettings() {
@@ -237,6 +313,10 @@ function renderGrid() {
 }
 
 async function scanOpenTabs() {
+  if (!isExtEnabled) {
+    els.statusText.textContent = "⏸️ एक्सटेंशन OFF है — स्कैन करने के लिए ऊपर ON दबाएँ।";
+    return;
+  }
   els.statusText.textContent = "🧲 खुले TikTok/Instagram/YouTube टैब्स स्कैन हो रहे हैं...";
   chrome.runtime.sendMessage({ type: "SCAN_OPEN_TABS" }, (resp) => {
     const vids = resp?.videos || [];
@@ -270,6 +350,7 @@ async function handleSearch(e) {
 
   const tabPlats = selectedPlats.filter((p) => ["tiktok", "instagram"].includes(p));
   if (tabPlats.length) {
+    updatePowerUI(true);
     els.statusText.textContent = `🌐 ${tabPlats.join(" & ")} टैब खुल रहे हैं — वीडियो कार्ड ऑटो-स्कैन होंगे...`;
     chrome.runtime.sendMessage({ type: "OPEN_PLATFORM_TABS", query, platforms: tabPlats }, () => {
       setTimeout(scanOpenTabs, 2500);
@@ -298,10 +379,12 @@ async function sendToRankStudio() {
     title: c.title,
   }));
   const topic = els.topicTitle.value.trim() || "Ranking Viral Moments";
+  const watermark = (els.spWatermark?.value || "").trim() || "@TheRank_Pulse";
+  chrome.storage.local.set({ rss_ext_watermark: watermark });
 
   els.btnSendStudio.disabled = true;
   els.renderCard.classList.remove("hidden");
-  els.renderBody.innerHTML = `<div class="hint">🚀 5 क्लिप्स GitHub Actions पर भेजे जा रहे हैं...</div>`;
+  els.renderBody.innerHTML = `<div class="hint">🚀 5 क्लिप्स "${esc(watermark)}" वॉटरमार्क के साथ GitHub Actions पर भेजे जा रहे हैं...</div>`;
 
   const dispatchedAt = Date.now();
   try {
@@ -321,7 +404,7 @@ async function sendToRankStudio() {
             clip_urls_json: JSON.stringify(payloadClips),
             topic_title: topic,
             hook_duration: "6.0",
-            watermark: "@TheRank_Pulse",
+            watermark,
           },
         }),
       }
@@ -390,6 +473,12 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
+els.btnPowerToggle.addEventListener("click", toggleExtensionPower);
+els.btnSaveSpChannel.addEventListener("click", saveSpChannel);
+els.spWatermark.addEventListener("input", () => {
+  chrome.storage.local.set({ rss_ext_watermark: els.spWatermark.value.trim() || "@TheRank_Pulse" });
+  renderSpChannelPresets();
+});
 els.btnToggleSettings.addEventListener("click", () => els.settingsPanel.classList.toggle("hidden"));
 els.btnSaveSettings.addEventListener("click", saveSettings);
 els.searchForm.addEventListener("submit", handleSearch);

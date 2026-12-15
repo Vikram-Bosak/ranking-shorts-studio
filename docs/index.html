@@ -100,10 +100,16 @@
             </label>
           </div>
 
-          <label class="field">
-            <span>Channel Logo / Watermark</span>
-            <input id="watermark" type="text" value="@TheRank_Pulse" placeholder="@TheRank_Pulse" />
-          </label>
+          <div class="field">
+            <span>Channel Glass Watermark (मल्टीपल चैनल चुनें या नया लिखें)</span>
+            <div class="channel-row">
+              <div id="channelPresets" class="channel-presets"></div>
+              <div class="channel-input-row">
+                <input id="watermark" type="text" value="@TheRank_Pulse" placeholder="@YourChannelName" />
+                <button id="btnSaveChannel" class="btn btn-secondary btn-sm" type="button">+ Save Channel</button>
+              </div>
+            </div>
+          </div>
 
           <div class="ranks-editor">
             <div class="ranks-head">

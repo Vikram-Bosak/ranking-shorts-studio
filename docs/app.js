@@ -27,6 +27,8 @@ const els = {
   titleAccent: document.getElementById("titleAccent"),
   titleCyan: document.getElementById("titleCyan"),
   watermark: document.getElementById("watermark"),
+  channelPresets: document.getElementById("channelPresets"),
+  btnSaveChannel: document.getElementById("btnSaveChannel"),
   rankRows: document.getElementById("rankRows"),
 
   btnGenerate: document.getElementById("btnGenerate"),
@@ -78,13 +80,58 @@ function guessRepoFromPagesUrl() {
   return "";
 }
 
+function loadSavedChannels() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("rss_channels") || "[]");
+    if (Array.isArray(raw) && raw.length) return raw;
+  } catch {}
+  return ["@TheRank_Pulse"];
+}
+
+function saveChannelsList(list) {
+  localStorage.setItem("rss_channels", JSON.stringify(list));
+}
+
+function renderChannelPresets() {
+  const list = loadSavedChannels();
+  const current = els.watermark.value.trim();
+  els.channelPresets.innerHTML = "";
+  for (const ch of list) {
+    const pill = document.createElement("span");
+    pill.className = `ch-pill ${ch === current ? "active" : ""}`;
+    pill.textContent = ch;
+    pill.addEventListener("click", () => {
+      els.watermark.value = ch;
+      localStorage.setItem("rss_active_channel", ch);
+      renderChannelPresets();
+      updatePreview();
+    });
+    if (ch !== "@TheRank_Pulse") {
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.textContent = "✕";
+      rm.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const next = loadSavedChannels().filter((x) => x !== ch);
+        saveChannelsList(next.length ? next : ["@TheRank_Pulse"]);
+        renderChannelPresets();
+      });
+      pill.appendChild(rm);
+    }
+    els.channelPresets.appendChild(pill);
+  }
+}
+
 function loadSettings() {
   const savedRepo = localStorage.getItem("rss_repo") || guessRepoFromPagesUrl();
   const savedBranch = localStorage.getItem("rss_branch") || "main";
   const savedToken = localStorage.getItem("rss_token") || "";
+  const savedChannel = localStorage.getItem("rss_active_channel");
   els.ghRepo.value = savedRepo;
   els.ghBranch.value = savedBranch;
   els.ghToken.value = savedToken;
+  if (savedChannel !== null) els.watermark.value = savedChannel;
+  renderChannelPresets();
   if (savedRepo && savedToken) {
     els.setupPanel.classList.add("hidden");
   }
@@ -631,7 +678,26 @@ els.hookDuration.addEventListener("input", () => {
 });
 
 [els.titleWhite, els.titleAccent, els.titleCyan, els.watermark].forEach((el) => {
-  el.addEventListener("input", updatePreview);
+  el.addEventListener("input", () => {
+    if (el === els.watermark) {
+      localStorage.setItem("rss_active_channel", els.watermark.value.trim());
+      renderChannelPresets();
+    }
+    updatePreview();
+  });
+});
+
+els.btnSaveChannel.addEventListener("click", () => {
+  const name = els.watermark.value.trim();
+  if (!name) return;
+  const list = loadSavedChannels();
+  if (!list.includes(name)) {
+    list.push(name);
+    saveChannelsList(list);
+  }
+  localStorage.setItem("rss_active_channel", name);
+  renderChannelPresets();
+  updatePreview();
 });
 
 els.btnModePreview.addEventListener("click", () => setRightPanelMode("preview"));

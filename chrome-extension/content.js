@@ -11,6 +11,13 @@
   const PICK_BTN_ATTR = "data-rank-pulse-btn";
   const FLOAT_BAR_ID = "rank-pulse-floating-pick";
   const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
+  let isExtEnabled = true;
+
+  function cleanupInjectedUI() {
+    document.querySelectorAll(`[${PICK_BTN_ATTR}]`).forEach((el) => el.remove());
+    const bar = document.getElementById(FLOAT_BAR_ID);
+    if (bar) bar.remove();
+  }
 
   function detectPlatform() {
     if (HOST.includes("tiktok.com")) return "tiktok";
@@ -239,6 +246,7 @@
   }
 
   function injectPickBadges() {
+    if (!isExtEnabled) return;
     for (const a of getCandidateAnchors()) {
       const href = a.getAttribute("href") || "";
       const host = findCardHost(a);
@@ -278,6 +286,10 @@
 
   function updateFloatingVideoBar() {
     const existing = document.getElementById(FLOAT_BAR_ID);
+    if (!isExtEnabled) {
+      if (existing) existing.remove();
+      return;
+    }
     const currentClip = buildClipFromUrl(cleanUrl(location.href), null);
     if (!currentClip) {
       if (existing) existing.remove();
@@ -315,26 +327,61 @@
   }
 
   function pushLiveVideos() {
+    if (!isExtEnabled) return;
     const videos = extractAllVideos();
     if (videos.length) {
       chrome.runtime.sendMessage({ type: "PAGE_VIDEOS_FOUND", videos }).catch(() => {});
     }
   }
 
+  function applyEnabledState(enabled) {
+    isExtEnabled = enabled !== false;
+    if (!isExtEnabled) {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      cleanupInjectedUI();
+    } else {
+      injectPickBadges();
+      updateFloatingVideoBar();
+      pushLiveVideos();
+    }
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg.type === "SET_EXTENSION_ENABLED") {
+      applyEnabledState(msg.enabled);
+      sendResponse({ ok: true, enabled: isExtEnabled });
+      return;
+    }
     if (msg.type === "SCAN_PAGE_VIDEOS") {
+      if (!isExtEnabled) {
+        cleanupInjectedUI();
+        sendResponse({ videos: [], platform: detectPlatform(), disabled: true });
+        return;
+      }
       injectPickBadges();
       updateFloatingVideoBar();
       sendResponse({ videos: extractAllVideos(), platform: detectPlatform() });
     }
   });
 
+  if (chrome.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === "local" && changes.rss_ext_enabled) {
+        applyEnabledState(changes.rss_ext_enabled.newValue);
+      }
+    });
+  }
+
   let timer = null;
   let lastHref = location.href;
   const scheduleRefresh = () => {
-    if (timer) return;
+    if (!isExtEnabled || timer) return;
     timer = setTimeout(() => {
       timer = null;
+      if (!isExtEnabled) return;
       injectPickBadges();
       updateFloatingVideoBar();
       pushLiveVideos();
@@ -342,17 +389,29 @@
   };
 
   setInterval(() => {
+    if (!isExtEnabled) return;
     if (location.href !== lastHref) {
       lastHref = location.href;
       scheduleRefresh();
     }
   }, 900);
 
-  const observer = new MutationObserver(scheduleRefresh);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-  setTimeout(() => {
-    injectPickBadges();
-    updateFloatingVideoBar();
-    pushLiveVideos();
-  }, 1500);
+  const observer = new MutationObserver(() => {
+    if (isExtEnabled) scheduleRefresh();
+  });
+
+  chrome.storage.local.get(["rss_ext_enabled"], (res) => {
+    isExtEnabled = res.rss_ext_enabled !== false;
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    if (isExtEnabled) {
+      setTimeout(() => {
+        if (!isExtEnabled) return;
+        injectPickBadges();
+        updateFloatingVideoBar();
+        pushLiveVideos();
+      }, 1500);
+    } else {
+      cleanupInjectedUI();
+    }
+  });
 })();

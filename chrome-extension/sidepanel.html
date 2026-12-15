@@ -16,7 +16,10 @@
           <p>YouTube · TikTok · Instagram → Rank Studio</p>
         </div>
       </div>
-      <button id="btnToggleSettings" class="btn btn-sm btn-ghost" type="button">⚙️ GitHub</button>
+      <div class="header-actions">
+        <button id="btnPowerToggle" class="btn btn-sm power-btn power-on" type="button" title="पेज पर + Pick बटन ON/OFF करें">● ON</button>
+        <button id="btnToggleSettings" class="btn btn-sm btn-ghost" type="button">⚙️ GitHub</button>
+      </div>
     </header>
 
     <section id="settingsPanel" class="card hidden">
@@ -81,6 +84,13 @@
 
     <footer class="tray">
       <div id="traySlots" class="tray-slots"></div>
+      <div class="sp-ch-row">
+        <div id="spChannelPresets" class="sp-ch-presets"></div>
+        <div class="sp-ch-input-row">
+          <input id="spWatermark" type="text" value="@TheRank_Pulse" placeholder="Channel Glass Watermark (@...)" />
+          <button id="btnSaveSpChannel" class="btn btn-sm btn-ghost" type="button" title="चैनल नाम सेव करें">+ Save</button>
+        </div>
+      </div>
       <div class="tray-actions">
         <input id="topicTitle" type="text" placeholder="Ranking Title (auto from keyword)" />
         <button id="btnSendStudio" class="btn btn-accent" type="button" disabled>
