@@ -336,27 +336,34 @@ async function handleSearch(e) {
   }
 
   const selectedPlats = [...document.querySelectorAll(".plat-cb:checked")].map((c) => c.value);
+  if (!selectedPlats.length) {
+    els.statusText.textContent = "कम से कम 1 प्लेटफ़ॉर्म चुनें (YouTube, TikTok या Instagram)।";
+    return;
+  }
+
   allVideos = [];
   updateCounts();
   els.statusText.textContent = `🔍 "${query}" खोजा जा रहा है...`;
 
-  if (selectedPlats.includes("youtube")) {
-    chrome.runtime.sendMessage({ type: "SEARCH_YOUTUBE", query }, (resp) => {
-      const items = resp?.videos || [];
-      mergeVideos(items);
-      els.statusText.textContent = `⚡ ${items.length} YouTube Shorts मिले!`;
-    });
-  }
-
-  const tabPlats = selectedPlats.filter((p) => ["tiktok", "instagram"].includes(p));
+  const tabPlats = selectedPlats.filter((p) => ["youtube", "tiktok", "instagram"].includes(p));
   if (tabPlats.length) {
     updatePowerUI(true);
-    els.statusText.textContent = `🌐 ${tabPlats.join(" & ")} टैब खुल रहे हैं — वीडियो कार्ड ऑटो-स्कैन होंगे...`;
+    els.statusText.textContent = `🌐 ${tabPlats.join(", ")} टैब्स खुल रहे हैं — हर वीडियो पर + Pick दबाएँ!`;
     chrome.runtime.sendMessage({ type: "OPEN_PLATFORM_TABS", query, platforms: tabPlats }, () => {
       setTimeout(scanOpenTabs, 2500);
       setTimeout(scanOpenTabs, 5000);
       setTimeout(scanOpenTabs, 8500);
       setTimeout(scanOpenTabs, 12500);
+    });
+  }
+
+  if (selectedPlats.includes("youtube")) {
+    chrome.runtime.sendMessage({ type: "SEARCH_YOUTUBE", query }, (resp) => {
+      const items = resp?.videos || [];
+      mergeVideos(items);
+      if (!tabPlats.length) {
+        els.statusText.textContent = `⚡ ${items.length} YouTube Shorts मिले!`;
+      }
     });
   }
 }

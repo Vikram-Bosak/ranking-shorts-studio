@@ -12,6 +12,34 @@
   const FLOAT_BAR_ID = "rank-pulse-floating-pick";
   const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
   let isExtEnabled = true;
+  let pickedIds = new Set();
+  let pickedCount = 0;
+
+  function syncButtonVisual(btn, clipId) {
+    if (!btn) return;
+    const isPicked = pickedIds.has(clipId);
+    if (btn.id === FLOAT_BAR_ID) {
+      btn.textContent = isPicked
+        ? `✓ Picked (${pickedCount}/5)`
+        : `+ Pick This ${btn.getAttribute("data-source-label") || "Video"}`;
+      btn.style.background = isPicked
+        ? "#22c55e"
+        : "linear-gradient(135deg, #ff9f0a, #ff5e00)";
+      btn.style.color = isPicked ? "#08140c" : "#111";
+      return;
+    }
+    btn.textContent = isPicked ? `✓ Picked (${pickedCount}/5)` : "+ Pick";
+    btn.style.background = isPicked ? "#22c55e" : "#ff9f0a";
+    btn.style.color = isPicked ? "#08140c" : "#111";
+  }
+
+  function syncAllPickButtons() {
+    document.querySelectorAll(`[${PICK_BTN_ATTR}]`).forEach((btn) => {
+      syncButtonVisual(btn, btn.getAttribute(PICK_BTN_ATTR));
+    });
+    const bar = document.getElementById(FLOAT_BAR_ID);
+    if (bar) syncButtonVisual(bar, bar.getAttribute("data-clip-id"));
+  }
 
   function cleanupInjectedUI() {
     document.querySelectorAll(`[${PICK_BTN_ATTR}]`).forEach((el) => el.remove());
@@ -38,8 +66,24 @@
     }
   }
 
+  function findYoutubeCard(anchor) {
+    return anchor.closest(
+      "ytd-video-renderer, ytd-reel-item-renderer, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, ytd-rich-item-renderer, yt-lockup-view-model, ytd-compact-video-renderer, ytd-grid-video-renderer"
+    );
+  }
+
+  function findYoutubeBadgeHost(card, anchor) {
+    if (!card) return findCardHost(anchor);
+    const thumb = card.querySelector(
+      "ytd-thumbnail, .shortsLockupViewModelHostThumbnailParentContainer, .yt-lockup-view-model__content-image"
+    );
+    if (thumb && thumb.tagName !== "A") return thumb;
+    if (thumb && thumb.parentElement && thumb.parentElement.tagName !== "A") return thumb.parentElement;
+    return card;
+  }
+
   function findCardHost(anchor) {
-    // Never place the button inside an <a> tag, otherwise TikTok/IG router intercepts clicks
+    // Never place the button inside an <a> tag, otherwise TikTok/IG/YT router intercepts clicks
     let cur = anchor.tagName === "A" ? anchor.parentElement : anchor;
     for (let i = 0; i < 6 && cur && cur.parentElement; i++) {
       if (cur.tagName !== "A") {
@@ -62,7 +106,11 @@
       const src = videoEl.currentSrc || videoEl.src || videoEl.querySelector("source")?.src || "";
       if (src && src.startsWith("http")) directMp4 = src;
     }
+    const ytTitleEl = container.querySelector(
+      "#video-title, .shortsLockupViewModelHostMetadataTitle, .yt-lockup-metadata-view-model__title, h3"
+    );
     const rawText =
+      ytTitleEl?.textContent ||
       img?.alt ||
       container.getAttribute("aria-label") ||
       container.innerText ||
@@ -124,6 +172,9 @@
       const mWatch = absUrl.match(/[?&]v=([A-Za-z0-9_-]{11})/);
       const vid = mShort?.[1] || mWatch?.[1];
       if (!vid) return null;
+      const cleanYtUrl = mShort
+        ? `https://www.youtube.com/shorts/${vid}`
+        : `https://www.youtube.com/watch?v=${vid}`;
       return {
         id: `yt:${vid}`,
         source: "youtube",
@@ -131,7 +182,7 @@
         title: media.title || vid,
         duration: null,
         thumbnail: media.thumb || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
-        url: absUrl,
+        url: cleanYtUrl,
         direct_mp4: "",
         embed_url: `${EMBED_BRIDGE}?yt=${vid}`,
       };
@@ -190,7 +241,11 @@
       return [...document.querySelectorAll('a[href*="/reel/"], a[href*="/reels/"], a[href*="/p/"]')];
     }
     if (platform === "youtube") {
-      return [...document.querySelectorAll('a[href*="/shorts/"], a#video-title[href*="v="]')];
+      return [
+        ...document.querySelectorAll(
+          'a[href*="/shorts/"], a#thumbnail[href*="v="], a#video-title[href*="v="], a[href*="/watch?v="]'
+        ),
+      ];
     }
     return [];
   }
@@ -205,10 +260,11 @@
     }
 
     // 2. Visible feed/search cards
+    const isYt = detectPlatform() === "youtube";
     for (const a of getCandidateAnchors()) {
       const href = a.getAttribute("href") || "";
-      const host = findCardHost(a);
-      const clip = buildClipFromUrl(cleanUrl(href), host);
+      const infoHost = isYt ? findYoutubeCard(a) || findCardHost(a) : findCardHost(a);
+      const clip = buildClipFromUrl(cleanUrl(href), infoHost);
       if (clip && !map.has(clip.id)) {
         map.set(clip.id, clip);
       }
@@ -236,9 +292,16 @@
       (e) => {
         swallow(e);
         chrome.runtime.sendMessage({ type: "PICK_SINGLE_VIDEO", clip }, (resp) => {
-          btn.textContent = `✓ Picked (${resp?.count || 1}/5)`;
-          btn.style.background = "#22c55e";
-          btn.style.color = "#08140c";
+          if (resp?.full) {
+            btn.textContent = "⚠️ Full (5/5)";
+            btn.style.background = "#ef4444";
+            btn.style.color = "#fff";
+            setTimeout(() => syncButtonVisual(btn, clip.id), 1500);
+            return;
+          }
+          pickedIds.add(clip.id);
+          pickedCount = resp?.count ?? pickedIds.size;
+          syncAllPickButtons();
         });
       },
       true
@@ -247,21 +310,26 @@
 
   function injectPickBadges() {
     if (!isExtEnabled) return;
+    const isYt = detectPlatform() === "youtube";
     for (const a of getCandidateAnchors()) {
       const href = a.getAttribute("href") || "";
-      const host = findCardHost(a);
-      const clip = buildClipFromUrl(cleanUrl(href), host);
-      if (!clip || !host || host.querySelector(`[${PICK_BTN_ATTR}]`)) continue;
+      const ytCard = isYt ? findYoutubeCard(a) : null;
+      const infoHost = ytCard || findCardHost(a);
+      const badgeHost = isYt ? findYoutubeBadgeHost(ytCard, a) : infoHost;
+      const clip = buildClipFromUrl(cleanUrl(href), infoHost);
+      if (!clip || !badgeHost) continue;
+      if ((ytCard && ytCard.querySelector(`[${PICK_BTN_ATTR}]`)) || badgeHost.querySelector(`[${PICK_BTN_ATTR}]`)) {
+        continue;
+      }
 
-      const style = getComputedStyle(host);
+      const style = getComputedStyle(badgeHost);
       if (style.position === "static") {
-        host.style.position = "relative";
+        badgeHost.style.position = "relative";
       }
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.setAttribute(PICK_BTN_ATTR, clip.id);
-      btn.textContent = "+ Pick";
       Object.assign(btn.style, {
         position: "absolute",
         top: "10px",
@@ -279,8 +347,9 @@
         pointerEvents: "auto",
       });
 
+      syncButtonVisual(btn, clip.id);
       attachStopAndPick(btn, clip);
-      host.appendChild(btn);
+      badgeHost.appendChild(btn);
     }
   }
 
@@ -297,6 +366,7 @@
     }
 
     if (existing && existing.getAttribute("data-clip-id") === currentClip.id) {
+      syncButtonVisual(existing, currentClip.id);
       return;
     }
     if (existing) existing.remove();
@@ -305,7 +375,7 @@
     bar.id = FLOAT_BAR_ID;
     bar.type = "button";
     bar.setAttribute("data-clip-id", currentClip.id);
-    bar.textContent = `+ Pick This ${currentClip.source_label} Video`;
+    bar.setAttribute("data-source-label", `${currentClip.source_label} Video`);
     Object.assign(bar.style, {
       position: "fixed",
       top: "76px",
@@ -322,6 +392,7 @@
       boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
     });
 
+    syncButtonVisual(bar, currentClip.id);
     attachStopAndPick(bar, currentClip);
     document.body.appendChild(bar);
   }
@@ -367,10 +438,21 @@
     }
   });
 
+  function updatePickedCache(pickedList) {
+    const arr = Array.isArray(pickedList) ? pickedList : [];
+    pickedIds = new Set(arr.map((x) => x.id));
+    pickedCount = arr.length;
+    syncAllPickButtons();
+  }
+
   if (chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === "local" && changes.rss_ext_enabled) {
+      if (areaName !== "local") return;
+      if (changes.rss_ext_enabled) {
         applyEnabledState(changes.rss_ext_enabled.newValue);
+      }
+      if (changes.rss_ext_picked) {
+        updatePickedCache(changes.rss_ext_picked.newValue);
       }
     });
   }
@@ -400,8 +482,9 @@
     if (isExtEnabled) scheduleRefresh();
   });
 
-  chrome.storage.local.get(["rss_ext_enabled"], (res) => {
+  chrome.storage.local.get(["rss_ext_enabled", "rss_ext_picked"], (res) => {
     isExtEnabled = res.rss_ext_enabled !== false;
+    updatePickedCache(res.rss_ext_picked);
     observer.observe(document.documentElement, { childList: true, subtree: true });
     if (isExtEnabled) {
       setTimeout(() => {

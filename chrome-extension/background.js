@@ -7,9 +7,9 @@ chrome.sidePanel
 const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
 
 const PLATFORM_SEARCH_URLS = {
+  youtube: (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q + " #shorts")}`,
   tiktok: (q) => `https://www.tiktok.com/search/video?q=${encodeURIComponent(q)}`,
   instagram: (q) => `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(q)}`,
-  youtube: (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q + " #shorts")}`,
 };
 
 function parseDurationSeconds(text) {
@@ -216,13 +216,19 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "PICK_SINGLE_VIDEO" && msg.clip) {
     chrome.storage.local.get(["rss_ext_picked"], (res) => {
       const list = Array.isArray(res.rss_ext_picked) ? res.rss_ext_picked : [];
-      if (!list.some((x) => x.id === msg.clip.id) && list.length < 5) {
+      const already = list.some((x) => x.id === msg.clip.id);
+      const full = !already && list.length >= 5;
+      let added = false;
+      if (!already && !full) {
         list.push(msg.clip);
+        added = true;
         chrome.storage.local.set({ rss_ext_picked: list }, () => {
           chrome.runtime.sendMessage({ type: "PICKED_UPDATED", picked: list }).catch(() => {});
+          sendResponse({ ok: true, added, already, full, count: list.length });
         });
+        return;
       }
-      sendResponse({ ok: true, count: list.length });
+      sendResponse({ ok: true, added, already, full, count: list.length });
     });
     return true;
   }
