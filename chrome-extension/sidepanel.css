@@ -237,6 +237,34 @@ input[type="text"], input[type="password"] {
 .sp-ch-pill .del-ch { color: #f87171; font-weight: 800; cursor: pointer; }
 .sp-ch-input-row { display: flex; gap: 6px; align-items: center; }
 .sp-ch-input-row input { flex: 1; padding: 6px 8px; font-size: 11.5px; }
+.kw-split-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.kw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.kw-chip {
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: #93c5fd;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.kw-chip.meta {
+  background: rgba(255, 159, 10, 0.16);
+  border-color: rgba(255, 159, 10, 0.45);
+  color: #ffcf70;
+}
 .tray-actions { display: flex; gap: 6px; }
 .tray-actions input { flex: 1; }
 .log-box {

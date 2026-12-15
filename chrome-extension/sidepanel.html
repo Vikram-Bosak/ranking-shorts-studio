@@ -46,7 +46,7 @@
     <section class="card">
       <form id="searchForm" class="search-stack">
         <div class="search-row">
-          <input id="searchQuery" type="text" required placeholder="कीवर्ड लिखें (e.g. demolition fail)" />
+          <input id="searchQuery" type="text" required placeholder="कीवर्ड लिखें या 5 कीवर्ड पेस्ट करें (kw1, kw2, ...)" />
           <button id="btnSearch" class="btn btn-accent" type="submit">🔍 Search</button>
         </div>
         <div class="platforms-row">
@@ -54,6 +54,11 @@
           <label><input type="checkbox" class="plat-cb" value="tiktok" checked /> TikTok</label>
           <label><input type="checkbox" class="plat-cb" value="instagram" checked /> Instagram</label>
         </div>
+        <label class="kw-split-opt">
+          <input type="checkbox" id="cbSplitCommas" checked />
+          <span>कॉमा (<code>,</code>) वाले हर कीवर्ड पर अलग-अलग टैब खोलें (Max 5)</span>
+        </label>
+        <div id="keywordChipsPreview" class="kw-chips hidden"></div>
       </form>
       <div class="scan-bar">
         <button id="btnScanTabs" class="btn btn-sm btn-ghost" type="button">🧲 Scan Open Tabs Now</button>

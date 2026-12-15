@@ -12,6 +12,8 @@ const els = {
 
   searchForm: document.getElementById("searchForm"),
   searchQuery: document.getElementById("searchQuery"),
+  cbSplitCommas: document.getElementById("cbSplitCommas"),
+  keywordChipsPreview: document.getElementById("keywordChipsPreview"),
   btnSearch: document.getElementById("btnSearch"),
   btnScanTabs: document.getElementById("btnScanTabs"),
   statusText: document.getElementById("statusText"),
@@ -363,14 +365,55 @@ async function scanOpenTabs() {
   });
 }
 
+function parseSearchKeywords(raw) {
+  const txt = String(raw || "").trim();
+  if (!txt) return [];
+  if (els.cbSplitCommas && !els.cbSplitCommas.checked) {
+    return [txt];
+  }
+  const parts = txt
+    .split(/[,\n]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const unique = [];
+  const seen = new Set();
+  for (const p of parts) {
+    const k = p.toLowerCase();
+    if (!seen.has(k)) {
+      seen.add(k);
+      unique.push(p);
+    }
+    if (unique.length >= 5) break;
+  }
+  return unique;
+}
+
+function renderKeywordChipsPreview() {
+  if (!els.keywordChipsPreview) return;
+  const queries = parseSearchKeywords(els.searchQuery.value);
+  if (queries.length <= 1) {
+    els.keywordChipsPreview.classList.add("hidden");
+    els.keywordChipsPreview.innerHTML = "";
+    return;
+  }
+  const platCount = document.querySelectorAll(".plat-cb:checked").length || 1;
+  const chips = queries
+    .map((q, i) => `<span class="kw-chip">${i + 1}. ${esc(q)}</span>`)
+    .join("");
+  els.keywordChipsPreview.innerHTML = `${chips}<span class="kw-chip meta">→ ${queries.length * platCount} टैब खुलेंगे</span>`;
+  els.keywordChipsPreview.classList.remove("hidden");
+}
+
 async function handleSearch(e) {
   e.preventDefault();
-  const query = els.searchQuery.value.trim();
-  if (!query) return;
+  const rawQuery = els.searchQuery.value.trim();
+  const queries = parseSearchKeywords(rawQuery);
+  if (!queries.length) return;
 
   if (!els.topicTitle.value.trim()) {
-    const cleanQ = query.replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    els.topicTitle.value = `Ranking ${cleanQ} Moments`;
+    const cleanQ = queries[0].replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const hasMoments = /\b(moments|fails|clips|shorts)\b/i.test(cleanQ);
+    els.topicTitle.value = hasMoments ? `Ranking ${cleanQ}` : `Ranking ${cleanQ} Moments`;
     chrome.storage.local.set({ rss_ext_topic: els.topicTitle.value });
   }
 
@@ -382,22 +425,29 @@ async function handleSearch(e) {
 
   allVideos = [];
   updateCounts();
-  els.statusText.textContent = `🔍 "${query}" खोजा जा रहा है...`;
+  const totalTabs = queries.length * selectedPlats.length;
+  els.statusText.textContent =
+    queries.length > 1
+      ? `🔍 ${queries.length} कीवर्ड्स × ${selectedPlats.length} प्लेटफ़ॉर्म (${totalTabs} टैब) खोजे जा रहे हैं...`
+      : `🔍 "${queries[0]}" खोजा जा रहा है...`;
 
   const tabPlats = selectedPlats.filter((p) => ["youtube", "tiktok", "instagram"].includes(p));
   if (tabPlats.length) {
     updatePowerUI(true);
-    els.statusText.textContent = `🌐 ${tabPlats.join(", ")} टैब्स खुल रहे हैं — हर वीडियो पर + Pick दबाएँ!`;
-    chrome.runtime.sendMessage({ type: "OPEN_PLATFORM_TABS", query, platforms: tabPlats }, () => {
+    els.statusText.textContent =
+      queries.length > 1
+        ? `🌐 ${queries.length} कीवर्ड्स के ${tabPlats.join(", ")} (${queries.length * tabPlats.length} टैब) खुल रहे हैं!`
+        : `🌐 ${tabPlats.join(", ")} टैब्स खुल रहे हैं — हर वीडियो पर + Pick दबाएँ!`;
+    chrome.runtime.sendMessage({ type: "OPEN_PLATFORM_TABS", queries, platforms: tabPlats }, () => {
       setTimeout(scanOpenTabs, 2500);
-      setTimeout(scanOpenTabs, 5000);
-      setTimeout(scanOpenTabs, 8500);
-      setTimeout(scanOpenTabs, 12500);
+      setTimeout(scanOpenTabs, 5500);
+      setTimeout(scanOpenTabs, 9000);
+      setTimeout(scanOpenTabs, 13000);
     });
   }
 
   if (selectedPlats.includes("youtube")) {
-    chrome.runtime.sendMessage({ type: "SEARCH_YOUTUBE", query }, (resp) => {
+    chrome.runtime.sendMessage({ type: "SEARCH_YOUTUBE", queries }, (resp) => {
       const items = resp?.videos || [];
       mergeVideos(items);
       if (!tabPlats.length) {
@@ -553,6 +603,9 @@ els.spWatermark.addEventListener("input", () => {
 els.btnToggleSettings.addEventListener("click", () => els.settingsPanel.classList.toggle("hidden"));
 els.btnSaveSettings.addEventListener("click", saveSettings);
 els.searchForm.addEventListener("submit", handleSearch);
+els.searchQuery.addEventListener("input", renderKeywordChipsPreview);
+els.cbSplitCommas?.addEventListener("change", renderKeywordChipsPreview);
+document.querySelectorAll(".plat-cb").forEach((cb) => cb.addEventListener("change", renderKeywordChipsPreview));
 els.btnScanTabs.addEventListener("click", scanOpenTabs);
 els.btnClosePreview.addEventListener("click", () => {
   els.previewBox.classList.add("hidden");

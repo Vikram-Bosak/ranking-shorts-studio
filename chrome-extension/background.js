@@ -209,18 +209,42 @@ async function scanAllPlatformTabs() {
   return all;
 }
 
-async function openAndScanPlatforms(query, platforms) {
+async function openAndScanPlatforms(queriesOrSingle, platforms) {
   await chrome.storage.local.set({ rss_ext_enabled: true });
   await broadcastEnabledState(true);
+  const rawList = Array.isArray(queriesOrSingle) ? queriesOrSingle : [queriesOrSingle];
+  const queries = rawList.map((q) => String(q || "").trim()).filter(Boolean).slice(0, 5);
+
   const createdTabIds = [];
-  for (const p of platforms) {
-    const builder = PLATFORM_SEARCH_URLS[p];
-    if (!builder) continue;
-    const targetUrl = builder(query);
-    const tab = await chrome.tabs.create({ url: targetUrl, active: false });
-    if (tab.id) createdTabIds.push(tab.id);
+  for (let qi = 0; qi < queries.length; qi++) {
+    const q = queries[qi];
+    for (const p of platforms) {
+      const builder = PLATFORM_SEARCH_URLS[p];
+      if (!builder) continue;
+      const targetUrl = builder(q);
+      const tab = await chrome.tabs.create({ url: targetUrl, active: false });
+      if (tab.id) createdTabIds.push(tab.id);
+      if (queries.length > 1) {
+        await new Promise((r) => setTimeout(r, 140));
+      }
+    }
   }
   return createdTabIds;
+}
+
+async function searchYoutubeMulti(queriesOrSingle) {
+  const rawList = Array.isArray(queriesOrSingle) ? queriesOrSingle : [queriesOrSingle];
+  const queries = rawList.map((q) => String(q || "").trim()).filter(Boolean).slice(0, 5);
+  const settled = await Promise.allSettled(queries.map((q) => searchYoutubeHtml(q)));
+  const byId = new Map();
+  for (const r of settled) {
+    if (r.status === "fulfilled") {
+      for (const v of r.value) {
+        if (v?.id && !byId.has(v.id)) byId.set(v.id, v);
+      }
+    }
+  }
+  return [...byId.values()];
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -233,14 +257,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
 
   if (msg.type === "SEARCH_YOUTUBE") {
-    searchYoutubeHtml(msg.query)
+    searchYoutubeMulti(msg.queries || msg.query)
       .then((videos) => sendResponse({ ok: true, videos }))
       .catch((err) => sendResponse({ ok: false, error: err.message, videos: [] }));
     return true;
   }
 
   if (msg.type === "OPEN_PLATFORM_TABS") {
-    openAndScanPlatforms(msg.query, msg.platforms || [])
+    openAndScanPlatforms(msg.queries || msg.query, msg.platforms || [])
       .then((tabIds) => sendResponse({ ok: true, tabIds }))
       .catch((err) => sendResponse({ ok: false, error: err.message }));
     return true;
