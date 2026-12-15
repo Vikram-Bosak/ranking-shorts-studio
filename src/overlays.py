@@ -61,7 +61,7 @@ def _fit_condensed_font(
 
 
 def render_top_banner(cfg: OverlayConfig, out_path: Path) -> Path:
-    """Render top header box shown only during Rank #5 (first 5-6 seconds)."""
+    """Render top header box shown across the entire video (start to finish)."""
     img = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
 
     # Semi-transparent dark banner box near top (x: 28..1052, y: 42..368)
@@ -236,8 +236,8 @@ def render_static_hud(cfg: OverlayConfig, out_path: Path) -> Path:
     return out_path
 
 
-def render_rank_pill(rank: int, label: str, out_path: Path) -> Path:
-    """Render the active dark translucent pill next to the active rank number."""
+def render_rank_pill(rank: int, label: str, out_path: Path, dimmed: bool = False) -> Path:
+    """Render a rank pill next to the rank number; dimmed=True blurs and fades past clips."""
     img = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     clean_label = label.strip()
     if not clean_label:
@@ -292,6 +292,13 @@ def render_rank_pill(rank: int, label: str, out_path: Path) -> Path:
             emoji_scale_factor=1.0,
         )
 
+    if dimmed:
+        # Soft blur + low opacity so finished rank words stay visible faintly in the background
+        img = img.filter(ImageFilter.GaussianBlur(radius=2.2))
+        r_ch, g_ch, b_ch, a_ch = img.split()
+        a_ch = a_ch.point(lambda a: int(a * 0.34))
+        img = Image.merge("RGBA", (r_ch, g_ch, b_ch, a_ch))
+
     img.save(out_path, "PNG")
     return out_path
 
@@ -307,6 +314,8 @@ def generate_all_overlays(cfg: OverlayConfig, work_dir: Path) -> dict[str, Path]
 
     banner_img = Image.open(banner_path).convert("RGBA")
     hud_img = Image.open(hud_path).convert("RGBA")
+    # Header stays visible from start to end of video
+    base_hud = Image.alpha_composite(hud_img, banner_img)
 
     labels = cfg.rank_labels or {}
     default_labels = {
@@ -316,17 +325,26 @@ def generate_all_overlays(cfg: OverlayConfig, work_dir: Path) -> dict[str, Path]
         2: "Pure Chaos 🔥",
         1: "Top Moment 👑",
     }
+
+    active_pills: dict[int, Image.Image] = {}
+    dimmed_pills: dict[int, Image.Image] = {}
     for rank in range(1, 6):
         lbl = labels.get(rank, default_labels[rank])
-        pill_path = render_rank_pill(rank, lbl, work_dir / f"pill_{rank}.png")
+        pill_path = render_rank_pill(rank, lbl, work_dir / f"pill_{rank}.png", dimmed=False)
+        dim_path = render_rank_pill(rank, lbl, work_dir / f"pill_{rank}_dim.png", dimmed=True)
         paths[f"pill_{rank}"] = pill_path
+        paths[f"pill_{rank}_dim"] = dim_path
+        active_pills[rank] = Image.open(pill_path).convert("RGBA")
+        dimmed_pills[rank] = Image.open(dim_path).convert("RGBA")
 
-        pill_img = Image.open(pill_path).convert("RGBA")
-        composed = Image.alpha_composite(hud_img, pill_img)
-        if rank == 5:
-            # Top banner shown only during Rank #5 (first 5-6s)
-            composed = Image.alpha_composite(composed, banner_img)
-        seg_path = work_dir / f"seg_{rank}.png"
+    # Video plays bottom-up: rank 5 -> 4 -> 3 -> 2 -> 1.
+    # For each active rank, all higher-number (previously played) ranks stay dimmed & blurred.
+    for active_rank in range(1, 6):
+        composed = base_hud.copy()
+        for prev_rank in range(5, active_rank, -1):
+            composed = Image.alpha_composite(composed, dimmed_pills[prev_rank])
+        composed = Image.alpha_composite(composed, active_pills[active_rank])
+        seg_path = work_dir / f"seg_{active_rank}.png"
         composed.save(seg_path, "PNG")
-        paths[f"seg_{rank}"] = seg_path
+        paths[f"seg_{active_rank}"] = seg_path
     return paths

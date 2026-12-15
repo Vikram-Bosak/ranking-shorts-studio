@@ -300,8 +300,8 @@ function updatePreview() {
     : topicWords.slice(2).join(" ") || "TOP MOMENTS";
   els.pvWatermark.textContent = els.watermark.value.trim();
 
-  // Top banner visible only on Rank #5
-  els.pvBanner.classList.toggle("hidden", activePreviewRank !== 5);
+  // Top banner stays visible across the entire video (ranks 5 -> 1)
+  els.pvBanner.classList.remove("hidden");
 
   const cfg = getRankConfig();
   els.pvLadder.innerHTML = "";
@@ -316,6 +316,11 @@ function updatePreview() {
     if (r === activePreviewRank) {
       const pill = document.createElement("span");
       pill.className = "pv-pill";
+      pill.textContent = cfg[r]?.label || `Random Word #${r}`;
+      row.appendChild(pill);
+    } else if (r > activePreviewRank) {
+      const pill = document.createElement("span");
+      pill.className = "pv-pill dimmed";
       pill.textContent = cfg[r]?.label || `Random Word #${r}`;
       row.appendChild(pill);
     }

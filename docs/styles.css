@@ -376,6 +376,10 @@ h1 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.pv-pill.dimmed {
+  opacity: 0.36;
+  filter: blur(1.1px);
+}
 
 .pv-watermark {
   position: absolute;
@@ -462,6 +466,10 @@ h1 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.pv-pill.dimmed {
+  opacity: 0.36;
+  filter: blur(1.1px);
 }
 .ext-clip-url {
   background: #090c12;
