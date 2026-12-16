@@ -649,9 +649,19 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
     els.btnGenerate.disabled = false;
 
     if (target.conclusion !== "success") {
+      const failedRanks = [...new Set([...(liveLogs || "").matchAll(/Rank #([1-5]) failed/g)].map((m) => Number(m[1])))];
+      document.querySelectorAll(".ext-clip-row").forEach((row, idx) => {
+        const rank = 5 - idx;
+        row.classList.toggle("clip-err", failedRanks.includes(rank));
+      });
+      const failedHint = failedRanks.length
+        ? `<div class="hint" style="color:#fca5a5;margin:6px 0;font-weight:600;">⚠️ Rank #${failedRanks.join(", #")} वाला वीडियो Instagram पर प्राइवेट/रिस्ट्रिक्टेड है — ऊपर लाल बॉक्स में उसकी जगह कोई पब्लिक TikTok/YouTube/Reel लिंक डालकर दोबारा Start दबाएँ (बाकी सही क्लिप्स वैसे ही रहेंगे)।</div>`
+        : "";
+
       els.activeRunBox.className = "run-box";
       els.activeRunBox.innerHTML = `
         <div><strong>❌ Run #${target.run_number} Failed (${target.conclusion})</strong></div>
+        ${failedHint}
         ${stepsHtml ? `<div class="gh-steps">${stepsHtml}</div>` : ""}
         <div id="liveLogBox" class="log-terminal"></div>
         <div class="output-links">

@@ -485,6 +485,14 @@ h1 {
   gap: 5px;
   align-items: center;
 }
+.ext-clip-row.clip-err {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+}
+.ext-clip-row.clip-err .ext-clip-meta {
+  color: #fca5a5;
+  font-weight: 600;
+}
 
 .preview-caption {
   margin: 10px 0 0;
