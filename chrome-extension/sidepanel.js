@@ -522,10 +522,25 @@ async function sendToRankStudio() {
     return;
   }
 
-  const payloadClips = pickedClips.map((c, idx) => ({
+  let resolvedClips = pickedClips;
+  try {
+    const enrichResp = await new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: "ENRICH_PICKED_CLIPS", clips: pickedClips }, (r) => resolve(r));
+    });
+    if (enrichResp?.ok && Array.isArray(enrichResp.clips) && enrichResp.clips.length === pickedClips.length) {
+      resolvedClips = enrichResp.clips;
+      pickedClips = resolvedClips;
+      persistPicked();
+    }
+  } catch {
+    // Fallback to original clips if background enrichment fails
+  }
+
+  const payloadClips = resolvedClips.map((c, idx) => ({
     rank: 5 - idx,
     url: c.url,
     title: c.title,
+    ...(c.direct_mp4 && String(c.direct_mp4).length < 2500 ? { direct_mp4: c.direct_mp4 } : {}),
   }));
   const topic = els.topicTitle.value.trim() || "Ranking Viral Moments";
   const watermark = (els.spWatermark?.value || "").trim() || "@TheRank_Pulse";

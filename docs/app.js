@@ -151,7 +151,7 @@ function consumeExtensionPayloadFromHash() {
         url: c.url || "",
         title: c.title || `Clip #${5 - idx}`,
         source_label: c.source_label || "",
-        direct_mp4: c.direct_mp4 && String(c.direct_mp4).length < 400 ? c.direct_mp4 : "",
+        direct_mp4: c.direct_mp4 && String(c.direct_mp4).length < 2500 ? c.direct_mp4 : "",
       }));
       saveStudioClips();
     }

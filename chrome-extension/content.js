@@ -279,6 +279,85 @@
     return [...map.values()];
   }
 
+  function igShortcodeToMediaId(shortcode) {
+    const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let id = 0n;
+    for (const ch of shortcode) {
+      const idx = alpha.indexOf(ch);
+      if (idx < 0) return "";
+      id = id * 64n + BigInt(idx);
+    }
+    return id.toString();
+  }
+
+  function pickBestVideoVersion(item) {
+    const versions =
+      item?.video_versions ||
+      item?.carousel_media?.find((m) => Array.isArray(m?.video_versions))?.video_versions ||
+      [];
+    if (!Array.isArray(versions) || !versions.length) return "";
+    const sorted = [...versions].sort((a, b) => (b?.width || 0) - (a?.width || 0));
+    const url = sorted[0]?.url || "";
+    return typeof url === "string" && url.startsWith("http") ? url : "";
+  }
+
+  async function resolveInstagramDirectMp4(igUrl) {
+    try {
+      const m = String(igUrl || "").match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/);
+      if (!m) return "";
+      const shortcode = m[1];
+      const mediaId = igShortcodeToMediaId(shortcode);
+
+      if (mediaId) {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 2400);
+          const resp = await fetch(`/api/v1/media/${mediaId}/info/`, {
+            credentials: "include",
+            signal: ctrl.signal,
+            headers: {
+              "X-IG-App-ID": "936619743392459",
+              "X-Requested-With": "XMLHttpRequest",
+            },
+          });
+          clearTimeout(tid);
+          if (resp.ok) {
+            const json = await resp.json();
+            const mp4 = pickBestVideoVersion(json?.items?.[0]);
+            if (mp4) return mp4;
+          }
+        } catch {
+          // Fall through to webpage HTML fetch
+        }
+      }
+
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 2400);
+        const pageResp = await fetch(`https://www.instagram.com/p/${shortcode}/`, {
+          credentials: "include",
+          signal: ctrl.signal,
+        });
+        clearTimeout(tid);
+        if (pageResp.ok) {
+          const html = await pageResp.text();
+          const vMatch =
+            html.match(/"video_versions":\[\{"[^]]*?"url":"(https:[^"]+)"/) ||
+            html.match(/"video_url":"(https:[^"]+)"/);
+          if (vMatch?.[1]) {
+            const decoded = JSON.parse(`"${vMatch[1]}"`);
+            if (decoded.startsWith("http") && decoded.length < 2500) return decoded;
+          }
+        }
+      } catch {
+        // Ignore fallback failure
+      }
+    } catch {
+      // Ignore outer resolution error
+    }
+    return "";
+  }
+
   function attachStopAndPick(btn, clip) {
     const swallow = (e) => {
       e.preventDefault();
@@ -290,17 +369,23 @@
     btn.addEventListener("mouseup", swallow, true);
     btn.addEventListener(
       "click",
-      (e) => {
+      async (e) => {
         swallow(e);
-        chrome.runtime.sendMessage({ type: "PICK_SINGLE_VIDEO", clip }, (resp) => {
+        const finalClip = { ...clip };
+        if (finalClip.source === "instagram" && !finalClip.direct_mp4) {
+          btn.textContent = "⏳...";
+          const mp4 = await resolveInstagramDirectMp4(finalClip.url);
+          if (mp4) finalClip.direct_mp4 = mp4;
+        }
+        chrome.runtime.sendMessage({ type: "PICK_SINGLE_VIDEO", clip: finalClip }, (resp) => {
           if (resp?.full) {
             btn.textContent = "⚠️ Full (5/5)";
             btn.style.background = "#ef4444";
             btn.style.color = "#fff";
-            setTimeout(() => syncButtonVisual(btn, clip.id), 1500);
+            setTimeout(() => syncButtonVisual(btn, finalClip.id), 1500);
             return;
           }
-          pickedIds.add(clip.id);
+          pickedIds.add(finalClip.id);
           pickedCount = resp?.count ?? pickedIds.size;
           syncAllPickButtons();
         });
@@ -477,6 +562,12 @@
       applyEnabledState(msg.enabled);
       sendResponse({ ok: true, enabled: isExtEnabled });
       return;
+    }
+    if (msg.type === "RESOLVE_IG_DIRECT_MP4" && msg.url) {
+      resolveInstagramDirectMp4(msg.url)
+        .then((directMp4) => sendResponse({ ok: Boolean(directMp4), direct_mp4: directMp4 }))
+        .catch(() => sendResponse({ ok: false, direct_mp4: "" }));
+      return true;
     }
     if (msg.type === "SCAN_PAGE_VIDEOS") {
       if (!isExtEnabled) {

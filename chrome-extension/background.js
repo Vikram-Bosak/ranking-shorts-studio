@@ -14,6 +14,102 @@ function encodeExtPayload(obj) {
   return btoa(bin);
 }
 
+function igShortcodeToMediaId(shortcode) {
+  const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  let id = 0n;
+  for (const ch of shortcode) {
+    const idx = alpha.indexOf(ch);
+    if (idx < 0) return "";
+    id = id * 64n + BigInt(idx);
+  }
+  return id.toString();
+}
+
+async function resolveIgDirectMp4ViaBrowser(igUrl, igTabId = null) {
+  const m = String(igUrl || "").match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/);
+  if (!m) return "";
+  const shortcode = m[1];
+
+  if (igTabId) {
+    try {
+      const resp = await chrome.tabs.sendMessage(igTabId, { type: "RESOLVE_IG_DIRECT_MP4", url: igUrl });
+      if (resp?.direct_mp4) return resp.direct_mp4;
+    } catch {
+      // Fall through to service worker fetch
+    }
+  }
+
+  const mediaId = igShortcodeToMediaId(shortcode);
+  if (mediaId) {
+    try {
+      const resp = await fetch(`https://www.instagram.com/api/v1/media/${mediaId}/info/`, {
+        credentials: "include",
+        headers: {
+          "X-IG-App-ID": "936619743392459",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        const item = json?.items?.[0];
+        const versions =
+          item?.video_versions ||
+          item?.carousel_media?.find((x) => Array.isArray(x?.video_versions))?.video_versions ||
+          [];
+        if (Array.isArray(versions) && versions.length) {
+          const best = [...versions].sort((a, b) => (b?.width || 0) - (a?.width || 0))[0];
+          if (best?.url && best.url.startsWith("http") && best.url.length < 2500) {
+            return best.url;
+          }
+        }
+      }
+    } catch {
+      // Fall through to HTML fetch
+    }
+  }
+
+  try {
+    const resp = await fetch(`https://www.instagram.com/p/${shortcode}/`, { credentials: "include" });
+    if (resp.ok) {
+      const html = await resp.text();
+      const vMatch =
+        html.match(/"video_versions":\[\{"[^]]*?"url":"(https:[^"]+)"/) ||
+        html.match(/"video_url":"(https:[^"]+)"/);
+      if (vMatch?.[1]) {
+        const decoded = JSON.parse(`"${vMatch[1]}"`);
+        if (decoded.startsWith("http") && decoded.length < 2500) return decoded;
+      }
+    }
+  } catch {
+    // Ignore failure
+  }
+  return "";
+}
+
+async function enrichClipsWithDirectMp4(clips) {
+  if (!Array.isArray(clips) || !clips.length) return [];
+  const needIg = clips.some((c) => c?.source === "instagram" && !c?.direct_mp4);
+  if (!needIg) return clips;
+
+  let igTabId = null;
+  try {
+    const igTabs = await chrome.tabs.query({ url: ["https://www.instagram.com/*"] });
+    igTabId = igTabs[0]?.id || null;
+  } catch {
+    igTabId = null;
+  }
+
+  return Promise.all(
+    clips.map(async (c) => {
+      if (c?.source === "instagram" && !c?.direct_mp4 && c?.url) {
+        const mp4 = await resolveIgDirectMp4ViaBrowser(c.url, igTabId);
+        if (mp4) return { ...c, direct_mp4: mp4 };
+      }
+      return c;
+    })
+  );
+}
+
 async function openOrFocusRankStudio(overrides = {}) {
   const res = await chrome.storage.local.get([
     "rss_repo",
@@ -24,6 +120,8 @@ async function openOrFocusRankStudio(overrides = {}) {
     "rss_ext_topic",
     "rss_ext_picked",
   ]);
+  const rawClips = overrides.clips || (Array.isArray(res.rss_ext_picked) ? res.rss_ext_picked : []);
+  const enrichedClips = await enrichClipsWithDirectMp4(rawClips);
   const repo = overrides.repo || res.rss_repo || "Vikram-Bosak/ranking-shorts-studio";
   const payload = {
     repo,
@@ -32,7 +130,7 @@ async function openOrFocusRankStudio(overrides = {}) {
     watermark: overrides.watermark || res.rss_ext_watermark || "@TheRank_Pulse",
     channels: Array.isArray(res.rss_ext_channels) ? res.rss_ext_channels : ["@TheRank_Pulse"],
     topic: overrides.topic || res.rss_ext_topic || "",
-    clips: overrides.clips || (Array.isArray(res.rss_ext_picked) ? res.rss_ext_picked : []),
+    clips: enrichedClips,
     dispatchedAt: overrides.dispatchedAt || 0,
   };
   const owner = (repo.split("/")[0] || "vikram-bosak").toLowerCase();
@@ -302,6 +400,13 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     })
       .then((tabId) => sendResponse({ ok: true, tabId }))
       .catch((err) => sendResponse({ ok: false, error: err.message }));
+    return true;
+  }
+
+  if (msg.type === "ENRICH_PICKED_CLIPS" && Array.isArray(msg.clips)) {
+    enrichClipsWithDirectMp4(msg.clips)
+      .then((clips) => sendResponse({ ok: true, clips }))
+      .catch(() => sendResponse({ ok: false, clips: msg.clips }));
     return true;
   }
 

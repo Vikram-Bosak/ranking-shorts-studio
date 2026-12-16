@@ -75,13 +75,21 @@ def _try_direct_mp4_download(direct_url: str, out_path: Path) -> bool:
         req = urllib.request.Request(
             direct_url,
             headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
                 "Referer": "https://www.instagram.com/",
             },
         )
-        with urllib.request.urlopen(req, timeout=25) as resp, out_path.open("wb") as fh:
-            shutil.copyfileobj(resp, fh)
-        return out_path.exists() and out_path.stat().st_size > 20_000
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if ctype.startswith("text/") or "html" in ctype or "json" in ctype:
+                return False
+            with out_path.open("wb") as fh:
+                shutil.copyfileobj(resp, fh)
+        if out_path.exists() and out_path.stat().st_size > 20_000:
+            return True
+        if out_path.exists():
+            out_path.unlink(missing_ok=True)
+        return False
     except Exception:
         if out_path.exists():
             out_path.unlink(missing_ok=True)
@@ -122,14 +130,19 @@ def _run_ytdlp_attempt(
 
 
 def _friendly_fail_reason(raw_err: str, url: str) -> str:
-    low = raw_err.lower()
-    if "available to everyone" in low or "certain audiences" in low or "login" in low or "cookies" in low:
-        return "Instagram restricted/private/18+ post (needs login — replace this clip with another public Reel/TikTok/YouTube URL)"
+    clean = re.sub(r"^ERROR:\s*\[[^\]]+\]\s*[^:]+:\s*", "", raw_err).strip()
+    low = clean.lower()
+    if "rate-limit" in low or "exceeded" in low or "login page" in low:
+        return f"Instagram cloud IP rate-limit/login wall (pick via Extension v1.0.7 while logged in, or replace with TikTok/YouTube) — {clean[:140]}"
+    if "available to everyone" in low or "certain audiences" in low or "restricted" in low:
+        return f"Instagram 18+/audience-restricted post (pick via Extension v1.0.7 while logged in, or replace clip) — {clean[:140]}"
+    if "login" in low or "cookies" in low or "only available for registered" in low:
+        return f"Instagram login required (pick via Extension v1.0.7 while logged in, or add IG_COOKIES_TXT) — {clean[:140]}"
     if "no video could be found" in low or "there is no video" in low:
-        return "Photo-only post (no video found — pick a Reel/Video instead)"
+        return f"Photo-only post (no video found — pick a Reel/Video instead) — {clean[:120]}"
     if "unavailable" in low or "removed" in low:
-        return "Video removed or unavailable — replace this clip"
-    return raw_err[:180]
+        return f"Video removed or unavailable — {clean[:140]}"
+    return clean[:200]
 
 
 def download_clips_from_urls(
@@ -161,24 +174,38 @@ def download_clips_from_urls(
         if log_fn:
             log_fn(f"⬇️ Downloading Rank #{rank}: {url}")
 
-        out_tmpl = str(dest_dir / f"{rank}_%(title).50s_%(id)s.%(ext)s")
-        ok, err_msg = _run_ytdlp_attempt(base, url, out_tmpl, node_path, cookies_file)
+        direct_mp4 = str(item.get("direct_mp4") or "").strip()
+        is_ig = "instagram.com" in url.lower()
+        ok = False
+        err_msg = ""
 
-        # Fallback 1: Instagram /p/CODE/ -> /reel/CODE/ + mobile User-Agent
-        if not ok and "instagram.com/p/" in url:
-            reel_url = re.sub(r"instagram\.com/p/", "instagram.com/reel/", url)
-            ok, err_msg = _run_ytdlp_attempt(
+        # If Extension already captured a signed CDN MP4 for Instagram, try it first
+        if is_ig and direct_mp4.startswith("http"):
+            direct_path = dest_dir / f"{rank}_direct_clip.mp4"
+            if _try_direct_mp4_download(direct_mp4, direct_path):
+                ok = True
+
+        out_tmpl = str(dest_dir / f"{rank}_%(title).50s_%(id)s.%(ext)s")
+        if not ok:
+            ok, err_msg = _run_ytdlp_attempt(base, url, out_tmpl, node_path, cookies_file)
+
+        # Fallback 1: Instagram /p/ or /reels/ -> /reel/ + explicit Chrome TLS impersonation
+        if not ok and is_ig:
+            reel_url = re.sub(r"instagram\.com/(?:p|reels)/", "instagram.com/reel/", url)
+            ok2, err_msg2 = _run_ytdlp_attempt(
                 base,
                 reel_url,
                 out_tmpl,
                 node_path,
                 cookies_file,
-                extra_args=["--user-agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15"],
+                extra_args=["--impersonate", "chrome"],
             )
+            ok = ok2
+            if not ok2 and not err_msg:
+                err_msg = err_msg2
 
-        # Fallback 2: direct_mp4 URL captured by Chrome Extension (if non-blob)
-        direct_mp4 = str(item.get("direct_mp4") or "").strip()
-        if not ok and direct_mp4:
+        # Fallback 2: non-Instagram direct_mp4 URL captured by Chrome Extension
+        if not ok and not is_ig and direct_mp4.startswith("http"):
             direct_path = dest_dir / f"{rank}_direct_clip.mp4"
             if _try_direct_mp4_download(direct_mp4, direct_path):
                 ok = True
