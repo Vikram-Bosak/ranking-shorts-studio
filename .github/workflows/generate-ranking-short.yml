@@ -71,7 +71,9 @@ jobs:
           sudo apt-get install -y ffmpeg
 
       - name: Install Python dependencies
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          pip install -q --upgrade yt-dlp
 
       - name: Download 5 clips & render Ranking Short
         env:
@@ -81,6 +83,8 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
           CLIP_URLS_JSON: ${{ inputs.clip_urls_json }}
+          YTDLP_COOKIES_TXT: ${{ secrets.YTDLP_COOKIES_TXT }}
+          IG_COOKIES_TXT: ${{ secrets.IG_COOKIES_TXT }}
         run: |
           python3 src/pipeline.py \
             --topic-title "${{ inputs.topic_title }}" \
@@ -91,6 +95,29 @@ jobs:
             --watermark "${{ inputs.watermark }}" \
             --labels-json '${{ inputs.labels_json }}' \
             --output-dir output
+
+      - name: Publish failure logs for Studio UI
+        if: failure() && hashFiles('output/live_logs.txt') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          logs_text = Path("output/live_logs.txt").read_text(encoding="utf-8")
+          notes = (
+              "Failed workflow run ${{ github.run_id }}\n\n"
+              "<!-- LIVE_LOGS_START -->\n"
+              f"{logs_text}\n"
+              "<!-- LIVE_LOGS_END -->\n"
+          )
+          Path("release_notes.md").write_text(notes, encoding="utf-8")
+          EOF
+          TAG="run-${{ github.run_id }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file release_notes.md
+          else
+            gh release create "$TAG" --title "Failed Run #${{ github.run_number }}" --notes-file release_notes.md || true
+          fi
 
       - name: Write Job Summary
         if: always() && hashFiles('output/result.json') != ''

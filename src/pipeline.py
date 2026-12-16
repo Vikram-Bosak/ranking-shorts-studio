@@ -88,7 +88,11 @@ def main() -> int:
             if not isinstance(selected_clips, list) or len(selected_clips) < 5:
                 raise RuntimeError(f"Expected 5 selected clip URLs, got {len(selected_clips) if isinstance(selected_clips, list) else 0}")
             logger.log("🌐 Downloading 5 selected clips from Chrome Extension...", force_flush=True)
-            videos = download_clips_from_urls(selected_clips, input_dir)
+            videos = download_clips_from_urls(
+                selected_clips,
+                input_dir,
+                log_fn=lambda msg: logger.log(msg, force_flush=True),
+            )
             sizes_txt = ", ".join(f"{v.name} ({v.stat().st_size / (1024*1024):.1f} MB)" for v in videos)
             logger.log(f"✅ Downloaded 5/5 selected clips: {sizes_txt}", force_flush=True)
         else:
