@@ -1,13 +1,5 @@
 const WORKFLOW_FILE = "generate-ranking-short.yml";
 
-const DEFAULT_RANKS = [
-  { rank: 5, label: "", placeholder: "Auto from Video #5 filename", start: 0 },
-  { rank: 4, label: "", placeholder: "Auto from Video #4 filename", start: 0 },
-  { rank: 3, label: "", placeholder: "Auto from Video #3 filename", start: 0 },
-  { rank: 2, label: "", placeholder: "Auto from Video #2 filename", start: 0 },
-  { rank: 1, label: "", placeholder: "Auto from Video #1 filename", start: 0 },
-];
-
 const els = {
   setupPanel: document.getElementById("setupPanel"),
   btnToggleSetup: document.getElementById("btnToggleSetup"),
@@ -32,7 +24,6 @@ const els = {
   watermark: document.getElementById("watermark"),
   channelPresets: document.getElementById("channelPresets"),
   btnSaveChannel: document.getElementById("btnSaveChannel"),
-  rankRows: document.getElementById("rankRows"),
 
   btnGenerate: document.getElementById("btnGenerate"),
   btnRefreshRuns: document.getElementById("btnRefreshRuns"),
@@ -251,38 +242,12 @@ function getGhHeaders() {
   return headers;
 }
 
-function renderRankInputs() {
-  els.rankRows.innerHTML = "";
-  for (const item of DEFAULT_RANKS) {
-    const row = document.createElement("div");
-    row.className = "rank-row";
-    row.innerHTML = `
-      <div class="rank-num">${item.rank}.</div>
-      <input type="text" class="rank-label-in" data-rank="${item.rank}" value="${item.label}" placeholder="${item.placeholder || `Rank #${item.rank}`}" />
-      <label class="rank-start-wrap" title="Hook start offset in seconds">
-        <span>Start</span>
-        <input type="number" class="rank-start-in" data-rank="${item.rank}" value="${item.start}" min="0" step="0.5" />
-      </label>
-    `;
-    els.rankRows.appendChild(row);
-  }
-  els.rankRows.querySelectorAll("input").forEach((inp) => {
-    inp.addEventListener("input", updatePreview);
-  });
-}
-
 function getRankConfig() {
   const cfg = {};
   const dur = parseFloat(els.hookDuration.value || "6.0");
-  document.querySelectorAll(".rank-label-in").forEach((el) => {
-    const r = Number(el.dataset.rank);
-    const startEl = document.querySelector(`.rank-start-in[data-rank="${r}"]`);
-    cfg[r] = {
-      label: el.value.trim(),
-      start: parseFloat(startEl?.value || "0") || 0,
-      duration: dur,
-    };
-  });
+  for (let r = 5; r >= 1; r--) {
+    cfg[r] = { label: "", start: 0, duration: dur };
+  }
   return cfg;
 }
 
@@ -852,7 +817,6 @@ els.previewTabs.querySelectorAll(".tab").forEach((btn) => {
 function bootStudio(fromHash = false) {
   const { hasPayload, dispatchedAt } = consumeExtensionPayloadFromHash();
   loadSettings();
-  if (!els.rankRows.children.length) renderRankInputs();
   updatePreview();
 
   const repo = els.ghRepo.value.trim();
