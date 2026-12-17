@@ -425,11 +425,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           if (shouldRedirect) {
             openOrFocusRankStudio({ clips: list }).catch(() => {});
           }
-          sendResponse({ ok: true, added, already, full, count: list.length, redirected: shouldRedirect });
+          sendResponse({ ok: true, added, already, full, count: list.length, picked: list, redirected: shouldRedirect });
         });
         return;
       }
-      sendResponse({ ok: true, added, already, full, count: list.length, redirected: false });
+      sendResponse({ ok: true, added, already, full, count: list.length, picked: list, redirected: false });
     });
     return true;
   }

@@ -13,15 +13,16 @@
   const FLOAT_BAR_ID = "rank-pulse-floating-pick";
   const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
   let isExtEnabled = true;
-  let pickedIds = new Set();
+  let pickedOrderMap = new Map();
   let pickedCount = 0;
 
   function syncButtonVisual(btn, clipId) {
     if (!btn) return;
-    const isPicked = pickedIds.has(clipId);
+    const orderNum = pickedOrderMap.get(clipId) || 0;
+    const isPicked = orderNum > 0;
     if (btn.id === FLOAT_BAR_ID) {
       btn.textContent = isPicked
-        ? `✓ Picked (${pickedCount}/5)`
+        ? `✓ #${orderNum} Picked (${pickedCount}/5)`
         : `+ Pick This ${btn.getAttribute("data-source-label") || "Video"}`;
       btn.style.background = isPicked
         ? "#22c55e"
@@ -29,7 +30,7 @@
       btn.style.color = isPicked ? "#08140c" : "#111";
       return;
     }
-    btn.textContent = isPicked ? `✓ Picked (${pickedCount}/5)` : "+ Pick";
+    btn.textContent = isPicked ? `✓ #${orderNum} Picked` : "+ Pick";
     btn.style.background = isPicked ? "#22c55e" : "#ff9f0a";
     btn.style.color = isPicked ? "#08140c" : "#111";
   }
@@ -244,7 +245,7 @@
     if (platform === "youtube") {
       return [
         ...document.querySelectorAll(
-          'a[href*="/shorts/"], a#thumbnail[href*="v="], a#video-title[href*="v="], a[href*="/watch?v="]'
+          'a[href*="/shorts/"], a#thumbnail[href*="v="], a#video-title[href*="v="], a.yt-lockup-view-model__content-image[href*="v="], a.yt-lockup-metadata-view-model__title[href*="v="]'
         ),
       ];
     }
@@ -385,9 +386,15 @@
             setTimeout(() => syncButtonVisual(btn, finalClip.id), 1500);
             return;
           }
-          pickedIds.add(finalClip.id);
-          pickedCount = resp?.count ?? pickedIds.size;
-          syncAllPickButtons();
+          if (Array.isArray(resp?.picked)) {
+            updatePickedCache(resp.picked);
+          } else {
+            if (!pickedOrderMap.has(finalClip.id)) {
+              pickedOrderMap.set(finalClip.id, pickedOrderMap.size + 1);
+            }
+            pickedCount = resp?.count ?? pickedOrderMap.size;
+            syncAllPickButtons();
+          }
         });
       },
       true
@@ -423,11 +430,16 @@
       const badgeHost = isYt ? findYoutubeBadgeHost(ytCard, a) : infoHost;
       const clip = buildClipFromUrl(cleanUrl(href), infoHost);
       if (!clip || !badgeHost) continue;
-      if (
-        (ytCard && ytCard.querySelector(`[${PICK_BAR_ATTR}], [${PICK_BTN_ATTR}]`)) ||
-        badgeHost.querySelector(`[${PICK_BAR_ATTR}], [${PICK_BTN_ATTR}]`)
-      ) {
+      const existingBars = [
+        ...(ytCard ? ytCard.querySelectorAll(`[${PICK_BAR_ATTR}]`) : []),
+        ...badgeHost.querySelectorAll(`[${PICK_BAR_ATTR}]`),
+      ];
+      if (existingBars.some((el) => el.getAttribute(PICK_BAR_ATTR) === clip.id)) {
         continue;
+      }
+      // Remove stale bars if YouTube SPA recycled this DOM card for a different video
+      for (const stale of existingBars) {
+        stale.remove();
       }
 
       const style = getComputedStyle(badgeHost);
@@ -583,7 +595,12 @@
 
   function updatePickedCache(pickedList) {
     const arr = Array.isArray(pickedList) ? pickedList : [];
-    pickedIds = new Set(arr.map((x) => x.id));
+    pickedOrderMap = new Map();
+    arr.forEach((x, idx) => {
+      if (x?.id && !pickedOrderMap.has(x.id)) {
+        pickedOrderMap.set(x.id, idx + 1);
+      }
+    });
     pickedCount = arr.length;
     syncAllPickButtons();
   }
