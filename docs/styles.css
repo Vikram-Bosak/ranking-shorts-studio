@@ -597,3 +597,128 @@ h1 {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Extension Hub & Changelog Page */
+.ext-hero {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.ext-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ext-tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #1a2233;
+  color: #cbd5e1;
+  border: 1px solid #2b3750;
+}
+.ext-tag.latest { background: rgba(34, 197, 94, 0.18); color: #4ade80; border-color: rgba(34, 197, 94, 0.45); }
+.ext-tag.fix { background: rgba(255, 159, 10, 0.16); color: #fbbf24; border-color: rgba(255, 159, 10, 0.4); }
+.ext-tag.feat { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border-color: rgba(59, 130, 246, 0.4); }
+.ext-hero-main h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  line-height: 1.35;
+}
+.ext-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.ext-install-box {
+  background: #0d121d;
+  border: 1px solid #242f45;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.ext-install-box h3 { margin: 0 0 10px; font-size: 14px; color: var(--accent); }
+.ext-steps {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #cbd5e1;
+}
+.ext-steps li + li { margin-top: 6px; }
+.ext-steps code {
+  background: #182235;
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: #67e8f9;
+  font-size: 11.5px;
+}
+.ext-feat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.ext-feat-card {
+  background: #0d121d;
+  border: 1px solid #222c40;
+  border-radius: 12px;
+  padding: 14px;
+}
+.ext-feat-icon { font-size: 22px; margin-bottom: 6px; }
+.ext-feat-card h3 { margin: 0 0 6px; font-size: 14px; color: #f8fafc; }
+.ext-feat-card p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.ext-feat-card code { color: #67e8f9; }
+.ext-filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ext-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ext-ver-card {
+  background: #0d121d;
+  border: 1px solid #232d42;
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.ext-ver-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ext-ver-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ext-ver-num {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.ext-ver-card ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #cbd5e1;
+}
+.ext-ver-card li + li { margin-top: 4px; }
+.ext-ver-card code {
+  background: #172033;
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #67e8f9;
+  font-size: 11.5px;
+}
+@media (max-width: 860px) {
+  .ext-hero { grid-template-columns: 1fr; }
+}

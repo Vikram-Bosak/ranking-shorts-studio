@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Rank Pulse Extension (v1.0.8) — Features, Download &amp; Version History</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">v1.0.8</span>
+        <div>
+          <h1>The Rank Pulse — Chrome Extension Hub</h1>
+          <p class="subtitle">YouTube Shorts · TikTok · Instagram Reels Picker → Auto 5-Clip Rank Studio</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-secondary" style="text-decoration:none;" href="index.html">🎬 Back to Rank Studio</a>
+        <a class="btn btn-secondary" style="text-decoration:none;" href="https://vikram-bosak.github.io/yt-ranking-tracker/" target="_blank" rel="noopener">📊 YT Tracker ↗</a>
+        <a class="btn btn-accent" style="text-decoration:none;" href="downloads/the-rank-pulse-extension.zip" download>⬇️ Download v1.0.8 (.zip)</a>
+      </div>
+    </header>
+
+    <!-- Download & Install Card -->
+    <section class="card ext-hero">
+      <div class="ext-hero-main">
+        <div class="ext-pill-row">
+          <span class="ext-tag latest">Latest: v1.0.8</span>
+          <span class="ext-tag">Manifest V3</span>
+          <span class="ext-tag">YouTube · TikTok · Instagram</span>
+        </div>
+        <h2>एक ही Chrome Extension से तीनों प्लेटफॉर्म पर वीडियो खोजें और सीधे Rank Studio में एडिट करें</h2>
+        <p class="subtitle">
+          कीवर्ड सर्च करें, कार्ड्स पर <strong>▶ Watch</strong> से प्रीव्यू देखें, <strong>+ Pick</strong> से 5 क्लिप्स चुनें (#1 से #5 तक), और 5/5 होते ही अपने-आप Rank Studio पर रीडायरेक्ट होकर 5–6 सेकंड हुक कट वीडियो रेंडर करें।
+        </p>
+        <div class="ext-cta-row">
+          <a class="btn btn-accent btn-lg" style="text-decoration:none;" href="downloads/the-rank-pulse-extension.zip" download>
+            ⬇️ Download Extension v1.0.8 (.zip)
+          </a>
+          <a class="btn btn-primary" style="text-decoration:none;" href="index.html">
+            🚀 Open Ranking Shorts Studio
+          </a>
+        </div>
+      </div>
+
+      <div class="ext-install-box">
+        <h3>📥 Install / Update कैसे करें?</h3>
+        <ol class="ext-steps">
+          <li>ऊपर <strong>Download Extension v1.0.8 (.zip)</strong> बटन से ZIP फ़ाइल डाउनलोड करें।</li>
+          <li><strong>पहली बार इंस्टॉल:</strong> किसी फ़ोल्डर में Extract करें → Chrome में <code>chrome://extensions</code> खोलें → ऊपर <strong>Developer mode</strong> ON करें → <strong>Load unpacked</strong> से वह फ़ोल्डर चुनें।</li>
+          <li><strong>अपडेट (बिना Token खोए):</strong> नई ZIP की फ़ाइलों को अपने पुराने एक्सटेंशन फ़ोल्डर में Replace करें और <code>chrome://extensions</code> पर एक्सटेंशन कार्ड के <strong>🔄 Reload</strong> आइकन पर क्लिक करें।</li>
+          <li><strong>कनेक्शन:</strong> Side Panel में ⚙️ GitHub खोलकर अपनी Repo (<code>Vikram-Bosak/ranking-shorts-studio</code>) व PAT सेव करें।</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <h2>✨ Extension Features (सभी मुख्य फीचर्स)</h2>
+        <span class="hint">YouTube · TikTok · Instagram · Rank Studio Sync</span>
+      </div>
+      <div class="ext-feat-grid">
+        <div class="ext-feat-card">
+          <div class="ext-feat-icon">🔍</div>
+          <h3>Comma-Split Batch Search (Max 5)</h3>
+          <p>YT Tracker से कॉपी किए गए 5 कॉमा-सेपरेटेड कीवर्ड्स एक साथ पेस्ट करें — YouTube, TikTok और Instagram पर हर कीवर्ड का अलग टैब एक क्लिक में खुल जाता है।</p>
+        </div>
+        <div class="ext-feat-card">
+          <div class="ext-feat-icon">🎯</div>
+          <h3>Unique #1 – #5 Pick Badges + ▶ Watch</h3>
+          <p>हर वीडियो कार्ड के ऊपर <strong>▶ Watch</strong> (नए टैब में खोलें) और <strong>+ Pick</strong> बटन दिखता है। चुनने के बाद हर कार्ड पर उसका अलग नंबर (<code>✓ #1 Picked</code> .. <code>✓ #5 Picked</code>) दिखता है।</p>
+        </div>
+        <div class="ext-feat-card">
+          <div class="ext-feat-icon">📸</div>
+          <h3>Logged-In Instagram CDN Resolver</h3>
+          <p>Instagram क्लिप चुनते समय आपके लॉग-इन ब्राउज़र से सीधे साइन किया हुआ <code>.mp4</code> CDN लिंक निकालकर क्लाउड पाइपलाइन को भेजता है, ताकि 18+/लॉग-इन रील्स भी बिना फेल हुए डाउनलोड हों।</p>
+        </div>
+        <div class="ext-feat-card">
+          <div class="ext-feat-icon">🧲</div>
+          <h3>Floating Video Bar &amp; Live Tab Scan</h3>
+          <p>किसी भी YouTube Short, TikTok या Instagram Reel को सिंगल टैब में देखते समय ऊपर दाईं ओर फ्लोटिंग <strong>+ Pick This Video</strong> बटन मिलता है।</p>
+        </div>
+        <div class="ext-feat-card">
+          <div class="ext-feat-icon">🔘</div>
+          <h3>ON / OFF Power Switch</h3>
+          <p>जब सामान्य ब्राउज़िंग करनी हो तो Side Panel से एक क्लिक में एक्सटेंशन को <strong>OFF</strong> कर दें — पेज के सभी <code>+ Pick</code> ओवरले तुरंत हट जाते हैं।</p>
+        </div>
+        <div class="ext-feat-card">
+          <div class="ext-feat-icon">🚀</div>
+          <h3>Multi-Channel Watermark &amp; 5/5 Auto-Open</h3>
+          <p>अपने कई चैनल हैंडल (जैसे <code>@TheRank_Pulse</code>) सेव करके चुनें। 5वाँ वीडियो चुनते ही एक्सटेंशन अपने-आप Rank Studio टैब खोलकर सभी क्लिप्स लोड कर देता है।</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Version History & Changelog -->
+    <section class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <h2>📜 Version History &amp; Fixes Changelog (v1.0.0 → v1.0.8)</h2>
+        <div class="ext-filter-pills" id="changelogFilters">
+          <button type="button" class="btn btn-sm btn-primary active" data-filter="all">All Versions (9)</button>
+          <button type="button" class="btn btn-sm btn-secondary" data-filter="fix">Bug Fixes</button>
+          <button type="button" class="btn btn-sm btn-secondary" data-filter="feature">New Features</button>
+        </div>
+      </div>
+
+      <div id="changelogList" class="ext-timeline">
+        <article class="ext-ver-card" data-kind="fix">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.8</span>
+              <span class="ext-tag latest">Latest</span>
+              <span class="ext-tag fix">Fix</span>
+              <strong>YouTube Pick Numbering &amp; Recycled Card Fix</strong>
+            </div>
+            <span class="hint">Commit a11d34e · 17 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>Per-Card Unique Number:</strong> सभी चुने हुए वीडियो पर एक जैसा <code>✓ Picked (5/5)</code> दिखने की समस्या हटाकर हर कार्ड पर उसका अलग क्रम (<code>✓ #1 Picked</code> से <code>✓ #5 Picked</code>) दिखाया गया।</li>
+            <li><strong>YouTube SPA Card Recycling Fix:</strong> YouTube द्वारा पुराने DOM कार्ड्स रीयूज़ करने पर पुराना बैज हटाकर नए वीडियो लिंक के लिए फ्रेश बैज इंजेक्ट करने की जाँच जोड़ी गई।</li>
+            <li><strong>Cleaner YouTube Selectors &amp; Fast Sync:</strong> डिस्क्रिप्शन के अंदर के अनचाहे <code>watch?v=</code> लिंक इग्नोर किए गए और <code>PICK_SINGLE_VIDEO</code> रिस्पॉन्स में तुरंत पूरी <code>picked</code> लिस्ट भेजी गई।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card" data-kind="fix feature">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.7</span>
+              <span class="ext-tag fix">Fix</span>
+              <span class="ext-tag feat">Feature</span>
+              <strong>Instagram Logged-In CDN Resolver &amp; Cloud IP Reliability</strong>
+            </div>
+            <span class="hint">Commit 230ea3b · 16 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>Browser-Side Instagram MP4 Resolver:</strong> यूज़र के लॉग-इन Chrome सेशन से <code>/api/v1/media/{id}/info/</code> व पेज HTML के ज़रिए सीधा <code>scontent-*.cdninstagram.com</code> <code>.mp4</code> लिंक निकालने की सुविधा जोड़ी गई।</li>
+            <li><strong>Payload Enrichment:</strong> Rank Studio पर भेजने से पहले <code>ENRICH_PICKED_CLIPS</code> से छूटे हुए Instagram CDN लिंक्स स्वतः जोड़े गए और Studio में <code>direct_mp4</code> लंबाई सीमा 400 से बढ़ाकर 2500 अक्षर की गई।</li>
+            <li><strong>Cloud Pipeline Pairing:</strong> GitHub Actions में <code>yt-dlp[default,curl-cffi]</code> जोड़ा गया और साफ़ एरर रिपोर्टिंग लगाई गई।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card" data-kind="feature">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.6</span>
+              <span class="ext-tag feat">Feature</span>
+              <strong>Comma-Split 5-Keyword Batch Search</strong>
+            </div>
+            <span class="hint">Commit 5b2a985 · 15 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>5 Keywords One-Click Search:</strong> डैशबोर्ड से कॉपी किए गए कॉमा-सेपरेटेड 5 कीवर्ड्स डालने पर एक साथ YouTube, TikTok व Instagram पर अलग-अलग टैब खुलने का सपोर्ट जोड़ा गया।</li>
+            <li><strong>Keyword Preview Chips:</strong> सर्च बॉक्स के नीचे चुने गए कीवर्ड्स चिप्स के रूप में दिखने की सुविधा।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card" data-kind="feature fix">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.5</span>
+              <span class="ext-tag feat">Feature</span>
+              <span class="ext-tag fix">Fix</span>
+              <strong>5/5 Auto-Redirect to Studio &amp; Watch + Pick Buttons</strong>
+            </div>
+            <span class="hint">Commit c06e692 · 15 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>Auto-Redirect to Rank Studio:</strong> 5वाँ वीडियो सेलेक्ट होते ही एक्सटेंशन स्वतः Rank Studio टैब खोलकर/फ़ोकस करके वीडियो लोड करता है (साइडबार बंद होने पर भी डेटा सुरक्षित)।</li>
+            <li><strong>▶ Watch Button:</strong> हर कार्ड पर <code>+ Pick</code> के साथ <code>▶ Watch</code> बटन जोड़ा गया ताकि वीडियो नए टैब में खोलकर देखा जा सके।</li>
+            <li><strong>Drive Cleanup:</strong> अप्रयुक्त Google Drive UI हटाया गया और 394-वर्ड रैंडम बैंक से अनोखे लेबल्स चालू किए गए।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card" data-kind="feature fix">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.4</span>
+              <span class="ext-tag feat">Feature</span>
+              <span class="ext-tag fix">Fix</span>
+              <strong>YouTube Search Tab Auto-Open &amp; Card Badges</strong>
+            </div>
+            <span class="hint">Commit e769f5c · 15 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>3-Platform Parallel Search:</strong> कीवर्ड सर्च करने पर TikTok व Instagram के साथ YouTube का सर्च टैब भी खुलने लगा।</li>
+            <li><strong>YouTube Card Host Refinement:</strong> YouTube के नए <code>yt-lockup-view-model</code> व Shorts lockup कार्ड्स पर सही पोज़िशन पर <code>+ Pick</code> बटन लगाया गया।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card" data-kind="feature">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.3</span>
+              <span class="ext-tag feat">Feature</span>
+              <strong>Extension ON/OFF Switch &amp; Multi-Channel Glass Watermark</strong>
+            </div>
+            <span class="hint">Commit 963fcf8 · 15 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>Power ON/OFF Button:</strong> जब एक्सटेंशन इस्तेमाल न करना हो तब ओवरले बंद करने का ग्लोबल स्विच।</li>
+            <li><strong>Multi-Channel Glass Watermark:</strong> साइड पैनल में कई चैनल हैंडल सेव करने व फ्रॉस्टेड ग्लास वॉटरमार्क के लिए चैनल चुनने की सुविधा।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card" data-kind="fix">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.2</span>
+              <span class="ext-tag fix">Fix</span>
+              <strong>3-Platform Focus &amp; TikTok/IG Click Capture Fix</strong>
+            </div>
+            <span class="hint">Commit 52cefe0 · 14 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>Platform Cleanup:</strong> Dailymotion व Facebook को हटाकर सिर्फ YouTube, TikTok और Instagram पर फोकस किया गया।</li>
+            <li><strong>Click Hijack Fix:</strong> TikTok और Instagram पर <code>&lt;a&gt;</code> टैग के बाहर बटन इंजेक्ट करके और <code>pointerdown/mousedown/click</code> कैप्चर से सेलेक्ट करने की समस्या ठीक की गई।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card" data-kind="fix">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.1</span>
+              <span class="ext-tag fix">Fix</span>
+              <strong>YouTube Error 153 Fix &amp; Instagram Reel Sync</strong>
+            </div>
+            <span class="hint">Commit 5cdfe2c · 14 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>Embed Bridge:</strong> YouTube साइड-पैनल प्लेयर में Error 153 हटाने के लिए <code>embed.html</code> ब्रिज जोड़ा गया।</li>
+            <li><strong>Instagram Reel Patterns &amp; Active Tab:</strong> <code>/p/</code> के साथ <code>/reel/</code> और <code>/reels/</code> URL पैटर्न सपोर्ट व लाइव टैब सिंक जोड़ा गया।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card" data-kind="feature">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.0</span>
+              <span class="ext-tag feat">Initial</span>
+              <strong>Initial Release — Chrome Side Panel Video Picker</strong>
+            </div>
+            <span class="hint">Commit 91e2470 · 14 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>Core Architecture:</strong> Chrome Manifest V3 Side Panel, 5-स्लॉट रैंक ट्रे, लाइव टैब स्कैनर और GitHub Actions रेंडर ट्रिगर की शुरुआत।</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const filterWrap = document.getElementById("changelogFilters");
+    const cards = [...document.querySelectorAll(".ext-ver-card")];
+    filterWrap?.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.filter;
+        filterWrap.querySelectorAll("[data-filter]").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("btn-primary", active);
+          b.classList.toggle("btn-secondary", !active);
+          b.classList.toggle("active", active);
+        });
+        cards.forEach((card) => {
+          const kinds = (card.dataset.kind || "").split(/\s+/);
+          card.style.display = mode === "all" || kinds.includes(mode) ? "" : "none";
+        });
+      });
+    });
+  </script>
+</body>
+</html>
