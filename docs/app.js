@@ -25,6 +25,9 @@ const els = {
   channelPresets: document.getElementById("channelPresets"),
   btnSaveChannel: document.getElementById("btnSaveChannel"),
   chkYoutubeUnlisted: document.getElementById("chkYoutubeUnlisted"),
+  ytTargetChannelLabel: document.getElementById("ytTargetChannelLabel"),
+  ytCustomTitle: document.getElementById("ytCustomTitle"),
+  ytCustomDesc: document.getElementById("ytCustomDesc"),
 
   btnGenerate: document.getElementById("btnGenerate"),
   btnRefreshRuns: document.getElementById("btnRefreshRuns"),
@@ -192,6 +195,7 @@ function renderChannelPresets() {
     pill.addEventListener("click", () => {
       els.watermark.value = ch;
       localStorage.setItem("rss_active_channel", ch);
+      if (els.ytTargetChannelLabel) els.ytTargetChannelLabel.textContent = ch;
       renderChannelPresets();
       updatePreview();
     });
@@ -221,6 +225,9 @@ function loadSettings() {
   els.ghBranch.value = savedBranch;
   els.ghToken.value = savedToken;
   if (savedChannel !== null) els.watermark.value = savedChannel;
+  if (els.ytTargetChannelLabel) {
+    els.ytTargetChannelLabel.textContent = els.watermark.value.trim() || "@TheRank_Pulse";
+  }
   if (els.topicTitle && savedTopic) els.topicTitle.value = savedTopic;
   loadStudioClips();
   renderSelectedClipsBox();
@@ -392,8 +399,9 @@ async function loadVideoIntoPlayer(mp4Url, outName, titleText, waitForPages = fa
     previewPollTimer = null;
   }
   setRightPanelMode("player");
+  const ytLabel = ytUpload?.channel_name ? `YouTube (${esc(ytUpload.channel_name)} · Unlisted)` : "YouTube (Unlisted)";
   const ytLinkHtml = ytUpload?.watch_url
-    ? `<a class="link-mp4" style="background:#dc2626;color:#fff;" href="${esc(ytUpload.watch_url)}" target="_blank" rel="noopener">📺 YouTube (Unlisted) ↗</a>`
+    ? `<a class="link-mp4" style="background:#dc2626;color:#fff;" href="${esc(ytUpload.watch_url)}" target="_blank" rel="noopener">📺 ${ytLabel} ↗</a>`
     : "";
   els.playerActions.innerHTML = `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>${ytLinkHtml}`;
 
@@ -740,6 +748,9 @@ async function triggerGeneration() {
       watermark: els.watermark.value.trim(),
       labels_json: JSON.stringify(getRankConfig()),
       upload_to_youtube: els.chkYoutubeUnlisted ? els.chkYoutubeUnlisted.checked : true,
+      youtube_channel: els.watermark.value.trim(),
+      youtube_title: els.ytCustomTitle ? els.ytCustomTitle.value.trim() : "",
+      youtube_description: els.ytCustomDesc ? els.ytCustomDesc.value.trim() : "",
     },
   };
 
@@ -777,6 +788,11 @@ async function triggerGeneration() {
 // Event Listeners
 els.btnToggleSetup.addEventListener("click", () => {
   els.setupPanel.classList.toggle("hidden");
+});
+els.watermark?.addEventListener("input", () => {
+  if (els.ytTargetChannelLabel) {
+    els.ytTargetChannelLabel.textContent = els.watermark.value.trim() || "@TheRank_Pulse";
+  }
 });
 els.btnVerifyGh.addEventListener("click", () => verifyGithubConnection(false));
 els.btnRefreshRuns.addEventListener("click", fetchRecentRuns);

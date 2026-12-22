@@ -15,7 +15,7 @@ from live_logger import LiveActivityLogger
 from overlays import OverlayConfig
 from short_finder import download_clips_from_urls
 from video_engine import ClipSpec, render_ranking_short
-from youtube_io import is_youtube_configured, upload_video_to_youtube
+from youtube_io import build_youtube_metadata, is_youtube_configured, upload_video_to_youtube
 
 
 def sanitize_filename(name: str) -> str:
@@ -61,6 +61,9 @@ def main() -> int:
     parser.add_argument("--watermark", default="@TheRank_Pulse")
     parser.add_argument("--labels-json", default="{}")
     parser.add_argument("--youtube-unlisted", default="auto", help="Upload output video to YouTube as Unlisted (auto/true/false)")
+    parser.add_argument("--youtube-channel", default="", help="Target YouTube channel name/handle (defaults to --watermark)")
+    parser.add_argument("--youtube-title", default="", help="Optional custom YouTube title")
+    parser.add_argument("--youtube-description", default="", help="Optional custom YouTube description")
     parser.add_argument("--output-dir", default="output")
     args = parser.parse_args()
 
@@ -146,31 +149,41 @@ def main() -> int:
 
         yt_mode = str(args.youtube_unlisted or "auto").strip().lower()
         should_upload_yt = yt_mode not in {"0", "false", "no", "off"}
+        target_yt_channel = (args.youtube_channel or args.watermark or "").strip()
         youtube_upload_info = None
         youtube_error = None
-        if should_upload_yt and is_youtube_configured():
+        if should_upload_yt and is_youtube_configured(target_yt_channel):
             try:
-                logger.log("📺 Uploading video to YouTube as Unlisted...", force_flush=True)
-                yt_desc_lines = [
-                    f"{raw_name} #shorts",
-                    "",
-                    "Top 5→1 Ranking:",
-                    *[f"#{c.rank} {c.label}" for c in clips],
-                ]
+                logger.log(
+                    f"📺 Uploading video to YouTube ({target_yt_channel or 'Default'}) as Unlisted...",
+                    force_flush=True,
+                )
+                yt_title, yt_desc = build_youtube_metadata(
+                    topic_title=raw_name,
+                    clips=clips,
+                    watermark=args.watermark,
+                    custom_title=args.youtube_title,
+                    custom_description=args.youtube_description,
+                )
                 yt_res = upload_video_to_youtube(
                     file_path=out_mp4,
-                    title=f"{raw_name} #shorts",
-                    description="\n".join(yt_desc_lines),
+                    title=yt_title,
+                    description=yt_desc,
                     tags=["shorts", "ranking", "top5"],
+                    channel_name=target_yt_channel,
                 )
                 youtube_upload_info = {
                     "video_id": yt_res.video_id,
                     "title": yt_res.title,
                     "privacy_status": yt_res.privacy_status,
+                    "channel_name": yt_res.channel_name,
                     "watch_url": yt_res.watch_url,
                     "studio_url": yt_res.studio_url,
                 }
-                logger.log(f"✅ Saved to YouTube (Unlisted): {yt_res.watch_url}", force_flush=True)
+                logger.log(
+                    f"✅ Saved to YouTube ({yt_res.channel_name or 'Unlisted'} · Unlisted): {yt_res.watch_url}",
+                    force_flush=True,
+                )
             except Exception as yt_exc:
                 youtube_error = str(yt_exc)
                 logger.log(f"⚠️ YouTube Unlisted upload failed (MP4 download still available): {yt_exc}", force_flush=True)

@@ -118,8 +118,18 @@
           <div class="field" style="margin-top:10px;">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
               <input id="chkYoutubeUnlisted" type="checkbox" checked style="width:16px;height:16px;accent-color:#ef4444;" />
-              <span>📺 <strong>YouTube में Unlisted सेव करें</strong> (वीडियो पब्लिक नहीं होगा, सिर्फ़ Unlisted होकर सेव होगा)</span>
+              <span>📺 <strong>चयनित चैनल (<span id="ytTargetChannelLabel">@TheRank_Pulse</span>) में Unlisted सेव करें</strong> (पब्लिक नहीं होगा, Title &amp; Description के साथ अपलोड होगा)</span>
             </label>
+            <div class="grid-2" style="margin-top:8px;">
+              <label class="field">
+                <span>YouTube Title (Optional · खाली = Auto-generate)</span>
+                <input id="ytCustomTitle" type="text" placeholder="Auto: Topic Title + #shorts" />
+              </label>
+              <label class="field">
+                <span>YouTube Description (Optional · खाली = Auto-generate 5→1 List)</span>
+                <input id="ytCustomDesc" type="text" placeholder="Auto: Top 5→1 Ranking + Hashtags" />
+              </label>
+            </div>
           </div>
 
           <div class="submit-bar">

@@ -27,7 +27,12 @@ from drive_io import (
 from pipeline import sanitize_filename
 from overlays import OverlayConfig
 from video_engine import render_ranking_short
-from youtube_io import is_youtube_configured, upload_video_to_youtube
+from youtube_io import (
+    build_youtube_metadata,
+    is_youtube_configured,
+    list_configured_youtube_channels,
+    upload_video_to_youtube,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 JOBS_DIR = Path(os.getenv("JOBS_DIR", str(BASE_DIR / "jobs_data")))
@@ -51,6 +56,9 @@ class CreateJobRequest(BaseModel):
     watermark: str = "@TheRank_Pulse"
     labels: dict[str, dict[str, Any]] | None = None
     youtube_unlisted: bool = True
+    youtube_channel: str = ""
+    youtube_title: str = ""
+    youtube_description: str = ""
 
 
 def _now_iso() -> str:
@@ -100,12 +108,14 @@ def _set_step(job_id: str, step_key: str, state: str, detail: str = "") -> None:
 
 
 def _upload_job_to_youtube(job_id: str) -> dict[str, Any] | None:
-    """Idempotently upload a job's rendered MP4 to YouTube as Unlisted."""
+    """Idempotently upload a job's rendered MP4 to the target YouTube channel as Unlisted."""
     with _yt_upload_lock:
         job = _read_job(job_id)
         if job.get("youtube_upload"):
             return job["youtube_upload"]
-        if not is_youtube_configured():
+        req = job.get("request") or {}
+        target_channel = (req.get("youtube_channel") or req.get("watermark") or "").strip()
+        if not is_youtube_configured(target_channel):
             return None
 
         out_path_str = job.get("output_path")
@@ -117,29 +127,32 @@ def _upload_job_to_youtube(job_id: str) -> dict[str, Any] | None:
 
         raw_title = (job.get("title") or out_mp4.stem.replace("_", " ")).replace(" / ", " ").strip()
         clips = job.get("clips") or []
-        desc_lines = [
-            f"{raw_title} #shorts",
-            "",
-            "Top 5→1 Ranking:",
-            *[f"#{c.get('rank')} {c.get('label')}" for c in clips],
-        ]
+        yt_title, yt_desc = build_youtube_metadata(
+            topic_title=raw_title,
+            clips=clips,
+            watermark=req.get("watermark", ""),
+            custom_title=req.get("youtube_title", ""),
+            custom_description=req.get("youtube_description", ""),
+        )
         yt_res = upload_video_to_youtube(
             file_path=out_mp4,
-            title=f"{raw_title} #shorts",
-            description="\n".join(desc_lines),
+            title=yt_title,
+            description=yt_desc,
             tags=["shorts", "ranking", "top5"],
+            channel_name=target_channel,
         )
         yt_info = {
             "video_id": yt_res.video_id,
             "title": yt_res.title,
             "privacy_status": yt_res.privacy_status,
+            "channel_name": yt_res.channel_name,
             "watch_url": yt_res.watch_url,
             "studio_url": yt_res.studio_url,
         }
         _update_job(
             job_id,
             youtube_upload=yt_info,
-            log=f"Saved to YouTube (Unlisted): {yt_res.watch_url}",
+            log=f"Saved to YouTube ({yt_res.channel_name or 'Unlisted'} · Unlisted): {yt_res.watch_url}",
         )
         return yt_info
 
@@ -362,6 +375,7 @@ def health() -> dict[str, Any]:
         "ffmpeg_available": shutil.which("ffmpeg") is not None,
         "drive_upload_configured": get_drive_service() is not None,
         "youtube_upload_configured": is_youtube_configured(),
+        "youtube_channels": list_configured_youtube_channels(),
         "default_output_folder_configured": bool(
             os.getenv("GDRIVE_OUTPUT_FOLDER_ID", "").strip()
         ),

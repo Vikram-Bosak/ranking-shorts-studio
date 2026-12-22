@@ -48,6 +48,21 @@ on:
         required: false
         default: true
         type: boolean
+      youtube_channel:
+        description: "Target YouTube channel name/handle (blank = use watermark)"
+        required: false
+        default: ""
+        type: string
+      youtube_title:
+        description: "Optional custom YouTube title (blank = auto-generated)"
+        required: false
+        default: ""
+        type: string
+      youtube_description:
+        description: "Optional custom YouTube description (blank = auto-generated)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -93,6 +108,13 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNELS_JSON: ${{ secrets.YOUTUBE_CHANNELS_JSON }}
+          YOUTUBE_CHANNEL_1_NAME: ${{ secrets.YOUTUBE_CHANNEL_1_NAME }}
+          YOUTUBE_CHANNEL_1_TOKEN: ${{ secrets.YOUTUBE_CHANNEL_1_TOKEN }}
+          YOUTUBE_CHANNEL_2_NAME: ${{ secrets.YOUTUBE_CHANNEL_2_NAME }}
+          YOUTUBE_CHANNEL_2_TOKEN: ${{ secrets.YOUTUBE_CHANNEL_2_TOKEN }}
+          YOUTUBE_CHANNEL_3_NAME: ${{ secrets.YOUTUBE_CHANNEL_3_NAME }}
+          YOUTUBE_CHANNEL_3_TOKEN: ${{ secrets.YOUTUBE_CHANNEL_3_TOKEN }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
         run: |
@@ -105,6 +127,9 @@ jobs:
             --watermark "${{ inputs.watermark }}" \
             --labels-json '${{ inputs.labels_json }}' \
             --youtube-unlisted "${{ inputs.upload_to_youtube }}" \
+            --youtube-channel "${{ inputs.youtube_channel }}" \
+            --youtube-title "${{ inputs.youtube_title }}" \
+            --youtube-description "${{ inputs.youtube_description }}" \
             --output-dir output
 
       - name: Publish failure logs for Studio UI
@@ -146,7 +171,8 @@ jobs:
           ]
           yt = data.get("youtube_upload") or {}
           if yt.get("watch_url"):
-              lines.append(f"- **YouTube (Unlisted):** {yt['watch_url']}")
+              ch = yt.get("channel_name") or "Unlisted"
+              lines.append(f"- **YouTube ({ch} · Unlisted):** {yt['watch_url']}")
           with open(Path.cwd() / "summary.md", "w") as f:
               f.write("\n".join(lines) + "\n")
           EOF
