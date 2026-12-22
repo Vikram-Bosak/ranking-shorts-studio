@@ -173,6 +173,7 @@
       <div class="health-pills">
         <span id="pillFfmpeg" class="pill">FFmpeg: Checking...</span>
         <span id="pillDrive" class="pill">Drive Output: Checking...</span>
+        <span id="pillYoutube" class="pill">YouTube (Unlisted): Checking...</span>
       </div>
     </header>
 
@@ -259,6 +260,7 @@
     const els = {
       pillFfmpeg: document.getElementById("pillFfmpeg"),
       pillDrive: document.getElementById("pillDrive"),
+      pillYoutube: document.getElementById("pillYoutube"),
       jobForm: document.getElementById("jobForm"),
       driveUrl: document.getElementById("driveUrl"),
       hookDur: document.getElementById("hookDur"),
@@ -302,6 +304,10 @@
         els.pillFfmpeg.className = `pill ${d.ffmpeg_available ? "ok" : "warn"}`;
         els.pillDrive.textContent = d.drive_upload_configured ? "Drive Output: Connected" : "Drive Output: Local Only";
         els.pillDrive.className = `pill ${d.drive_upload_configured ? "ok" : "warn"}`;
+        if (els.pillYoutube) {
+          els.pillYoutube.textContent = d.youtube_upload_configured ? "YouTube (Unlisted): Connected" : "YouTube (Unlisted): Not Set";
+          els.pillYoutube.className = `pill ${d.youtube_upload_configured ? "ok" : "warn"}`;
+        }
       } catch {}
     }
 
@@ -309,6 +315,9 @@
       if (job.status !== "completed") return;
       els.videoPlayer.src = `/api/jobs/${job.job_id}/video?t=${Date.now()}`;
       let html = `<a class="a-dl" href="/api/jobs/${job.job_id}/download">⬇️ Download MP4</a>`;
+      if (job.youtube_upload?.watch_url) {
+        html = `<a class="a-drive" style="background:#ef4444;" href="${job.youtube_upload.watch_url}" target="_blank" rel="noopener">📺 YouTube (Unlisted)</a>` + html;
+      }
       if (job.drive_upload?.web_view_link) {
         html = `<a class="a-drive" href="${job.drive_upload.web_view_link}" target="_blank" rel="noopener">📁 Open in Google Drive</a>` + html;
       }
@@ -377,6 +386,7 @@
           </div>
           <div class="hist-actions">
             ${j.status === "completed" ? `<button class="btn btn-ghost btn-sm" data-play="${j.job_id}">▶ Play</button>` : ""}
+            ${j.youtube_upload?.watch_url ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none;color:#fca5a5;" href="${j.youtube_upload.watch_url}" target="_blank">YouTube (Unlisted) ↗</a>` : ""}
             ${j.drive_upload?.web_view_link ? `<a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="${j.drive_upload.web_view_link}" target="_blank">Drive ↗</a>` : ""}
             <button class="btn btn-danger btn-sm" data-del="${j.job_id}">✕</button>
           </div>

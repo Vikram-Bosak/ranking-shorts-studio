@@ -24,6 +24,7 @@ const els = {
   watermark: document.getElementById("watermark"),
   channelPresets: document.getElementById("channelPresets"),
   btnSaveChannel: document.getElementById("btnSaveChannel"),
+  chkYoutubeUnlisted: document.getElementById("chkYoutubeUnlisted"),
 
   btnGenerate: document.getElementById("btnGenerate"),
   btnRefreshRuns: document.getElementById("btnRefreshRuns"),
@@ -384,14 +385,17 @@ async function resolvePlayablePreviewUrl(outName) {
   return null;
 }
 
-async function loadVideoIntoPlayer(mp4Url, outName, titleText, waitForPages = false) {
+async function loadVideoIntoPlayer(mp4Url, outName, titleText, waitForPages = false, ytUpload = null) {
   if (!mp4Url) return;
   if (previewPollTimer) {
     clearInterval(previewPollTimer);
     previewPollTimer = null;
   }
   setRightPanelMode("player");
-  els.playerActions.innerHTML = `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>`;
+  const ytLinkHtml = ytUpload?.watch_url
+    ? `<a class="link-mp4" style="background:#dc2626;color:#fff;" href="${esc(ytUpload.watch_url)}" target="_blank" rel="noopener">📺 YouTube (Unlisted) ↗</a>`
+    : "";
+  els.playerActions.innerHTML = `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>${ytLinkHtml}`;
 
   const setPlayerSrc = (srcUrl, labelPrefix = "") => {
     if (els.outputVideoPlayer.src !== srcUrl) {
@@ -489,15 +493,26 @@ async function fetchRecentRuns() {
           if (relInfo.mp4Url) {
             const outName = relInfo.resultJson?.output_filename || "ranking_short.mp4";
             const titleText = relInfo.resultJson?.title || "";
+            const ytUpload = relInfo.resultJson?.youtube_upload || null;
 
             const playBtn = document.createElement("button");
             playBtn.type = "button";
             playBtn.className = "btn-play";
             playBtn.textContent = "▶ Play";
             playBtn.addEventListener("click", () => {
-              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText);
+              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, ytUpload);
               els.outputVideoPlayer.play().catch(() => {});
             });
+
+            if (ytUpload?.watch_url) {
+              const ytA = document.createElement("a");
+              ytA.href = ytUpload.watch_url;
+              ytA.target = "_blank";
+              ytA.rel = "noopener";
+              ytA.style.color = "#fca5a5";
+              ytA.textContent = "📺 Unlisted ↗";
+              linkBox.prepend(ytA);
+            }
 
             const a = document.createElement("a");
             a.href = relInfo.mp4Url;
@@ -510,7 +525,7 @@ async function fetchRecentRuns() {
 
             if (!autoLoadedLatest && !els.outputVideoPlayer.src) {
               autoLoadedLatest = true;
-              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText);
+              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, ytUpload);
             }
           }
         });
@@ -641,6 +656,7 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
     const mp4Url = relInfo?.mp4Url;
     const outName = relInfo?.resultJson?.output_filename || "ranking_short.mp4";
     const titleText = relInfo?.resultJson?.title || "";
+    const ytUpload = relInfo?.resultJson?.youtube_upload || null;
     const clipsUsed = (relInfo?.resultJson?.clips_used || [])
       .map((c) => `<div class="gh-step completed"><span><strong>#${c.rank}</strong> ${c.label}</span><span class="hint">${c.filename}</span></div>`)
       .join("");
@@ -658,14 +674,15 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
       <div class="output-links">
         ${mp4Url ? `<button type="button" id="btnPlayLatest" class="btn btn-primary btn-sm">▶ Player में देखें</button>` : ""}
         ${mp4Url ? `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>` : ""}
+        ${ytUpload?.watch_url ? `<a class="link-mp4" style="background:#dc2626;color:#fff;" href="${esc(ytUpload.watch_url)}" target="_blank" rel="noopener">📺 YouTube (Unlisted) ↗</a>` : ""}
         <a class="link-gh" href="${target.html_url}" target="_blank" rel="noopener">GitHub Run ↗</a>
       </div>
     `;
     renderLogTerminal(liveLogs || "✅ Video ready!");
     if (mp4Url) {
-      loadVideoIntoPlayer(mp4Url, outName, titleText, true);
+      loadVideoIntoPlayer(mp4Url, outName, titleText, true, ytUpload);
       document.getElementById("btnPlayLatest")?.addEventListener("click", () => {
-        loadVideoIntoPlayer(mp4Url, outName, titleText, true);
+        loadVideoIntoPlayer(mp4Url, outName, titleText, true, ytUpload);
         els.outputVideoPlayer.play().catch(() => {});
       });
     }
@@ -722,6 +739,7 @@ async function triggerGeneration() {
       title_cyan: els.titleCyan.value.trim(),
       watermark: els.watermark.value.trim(),
       labels_json: JSON.stringify(getRankConfig()),
+      upload_to_youtube: els.chkYoutubeUnlisted ? els.chkYoutubeUnlisted.checked : true,
     },
   };
 
