@@ -271,19 +271,35 @@ function getRankConfig() {
   return cfg;
 }
 
+/** Mirror auto_ranker.split_folder_title() so preview matches the rendered header exactly. */
+function splitTitleForPreview(raw) {
+  const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!cleaned) return ["RANKING", "VIRAL", "CRAZY MOMENTS"];
+  if (/[|/]/.test(cleaned)) {
+    const parts = cleaned.split(/\s*[|/]\s*/);
+    const l1 = parts[0].split(" ");
+    const l2 = (parts[1] || "MOMENTS").toUpperCase();
+    return l1.length >= 2 ? [l1[0].toUpperCase(), l1.slice(1).join(" ").toUpperCase(), l2] : ["RANKING", parts[0].toUpperCase(), l2];
+  }
+  const w = cleaned.toUpperCase().split(" ");
+  if (w.length === 1) return ["RANKING", w[0], "TOP MOMENTS"];
+  if (w.length === 2) return ["RANKING", w[0], w[1]];
+  if (w.length === 3) return [w[0], w[1], w[2]];
+  if (["RANKING", "TOP", "BEST"].includes(w[0])) {
+    const splitIdx = w.length >= 5 ? 3 : Math.max(2, Math.floor(w.length / 2) + 1);
+    return [w[0], w.slice(1, splitIdx).join(" "), w.slice(splitIdx).join(" ")];
+  }
+  const mid = Math.floor(w.length / 2);
+  return [w[0], w.slice(1, mid).join(" ") || w[0], w.slice(mid).join(" ")];
+}
+
 function updatePreview() {
   const hasCustomTitle =
     els.titleWhite.value.trim() || els.titleAccent.value.trim() || els.titleCyan.value.trim();
-  const topicWords = (els.topicTitle?.value || "").trim().toUpperCase().split(/\s+/).filter(Boolean);
-  els.pvWhite.textContent = hasCustomTitle
-    ? (els.titleWhite.value || "").toUpperCase()
-    : topicWords[0] || "RANKING";
-  els.pvRed.textContent = hasCustomTitle
-    ? (els.titleAccent.value || "").toUpperCase()
-    : topicWords[1] || "VIRAL";
-  els.pvCyan.textContent = hasCustomTitle
-    ? (els.titleCyan.value || "").toUpperCase()
-    : topicWords.slice(2).join(" ") || "TOP MOMENTS";
+  const [white, accent, cyan] = splitTitleForPreview(els.topicTitle?.value || "");
+  els.pvWhite.textContent = hasCustomTitle ? (els.titleWhite.value || "").toUpperCase() : white;
+  els.pvRed.textContent = hasCustomTitle ? (els.titleAccent.value || "").toUpperCase() : accent;
+  els.pvCyan.textContent = hasCustomTitle ? (els.titleCyan.value || "").toUpperCase() : cyan;
   els.pvWatermark.textContent = els.watermark.value.trim();
 
   // Top banner stays visible across the entire video (ranks 5 -> 1)

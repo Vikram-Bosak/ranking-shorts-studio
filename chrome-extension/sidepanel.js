@@ -42,6 +42,8 @@ let activeSource = "all";
 let pollTimer = null;
 let isExtEnabled = true;
 let savedChannels = ["@TheRank_Pulse"];
+let topicManuallyEdited = false;
+let lastAutoTopic = "";
 
 function esc(str) {
   return String(str || "")
@@ -139,6 +141,9 @@ function loadSettings() {
       if (els.topicTitle && res.rss_ext_topic) {
         els.topicTitle.value = res.rss_ext_topic;
       }
+      lastAutoTopic = "";
+      topicManuallyEdited = false;
+      syncTopicFromKeyword(true);
       updatePowerUI(res.rss_ext_enabled !== false);
       renderSpChannelPresets();
       renderTray();
@@ -404,18 +409,32 @@ function renderKeywordChipsPreview() {
   els.keywordChipsPreview.classList.remove("hidden");
 }
 
+function titleFromKeyword(rawQuery) {
+  const queries = parseSearchKeywords(rawQuery);
+  if (!queries.length) return "";
+  const cleanQ = queries[0].replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const hasMoments = /\b(moments|fails|clips|shorts)\b/i.test(cleanQ);
+  return hasMoments ? `Ranking ${cleanQ}` : `Ranking ${cleanQ} Moments`;
+}
+
+/** Keep the video header title in sync with the keyword being searched. */
+function syncTopicFromKeyword(force = false) {
+  if (topicManuallyEdited) return;
+  const generated = titleFromKeyword(els.searchQuery.value);
+  if (!generated) return;
+  if (!force && generated === lastAutoTopic && els.topicTitle.value.trim()) return;
+  lastAutoTopic = generated;
+  els.topicTitle.value = generated;
+  chrome.storage.local.set({ rss_ext_topic: generated });
+}
+
 async function handleSearch(e) {
   e.preventDefault();
   const rawQuery = els.searchQuery.value.trim();
   const queries = parseSearchKeywords(rawQuery);
   if (!queries.length) return;
 
-  if (!els.topicTitle.value.trim()) {
-    const cleanQ = queries[0].replace(/\s+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    const hasMoments = /\b(moments|fails|clips|shorts)\b/i.test(cleanQ);
-    els.topicTitle.value = hasMoments ? `Ranking ${cleanQ}` : `Ranking ${cleanQ} Moments`;
-    chrome.storage.local.set({ rss_ext_topic: els.topicTitle.value });
-  }
+  syncTopicFromKeyword(true);
 
   const selectedPlats = [...document.querySelectorAll(".plat-cb:checked")].map((c) => c.value);
   if (!selectedPlats.length) {
@@ -609,6 +628,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 els.btnPowerToggle.addEventListener("click", toggleExtensionPower);
 els.btnSaveSpChannel.addEventListener("click", saveSpChannel);
 els.topicTitle.addEventListener("input", () => {
+  topicManuallyEdited = els.topicTitle.value.trim() !== lastAutoTopic;
   chrome.storage.local.set({ rss_ext_topic: els.topicTitle.value });
 });
 els.spWatermark.addEventListener("input", () => {
@@ -618,8 +638,16 @@ els.spWatermark.addEventListener("input", () => {
 els.btnToggleSettings.addEventListener("click", () => els.settingsPanel.classList.toggle("hidden"));
 els.btnSaveSettings.addEventListener("click", saveSettings);
 els.searchForm.addEventListener("submit", handleSearch);
-els.searchQuery.addEventListener("input", renderKeywordChipsPreview);
-els.cbSplitCommas?.addEventListener("change", renderKeywordChipsPreview);
+els.searchQuery.addEventListener("input", () => {
+  renderKeywordChipsPreview();
+  topicManuallyEdited = false;
+  syncTopicFromKeyword(true);
+});
+els.cbSplitCommas?.addEventListener("change", () => {
+  renderKeywordChipsPreview();
+  topicManuallyEdited = false;
+  syncTopicFromKeyword(true);
+});
 document.querySelectorAll(".plat-cb").forEach((cb) => cb.addEventListener("change", renderKeywordChipsPreview));
 els.btnScanTabs.addEventListener("click", scanOpenTabs);
 els.btnClosePreview.addEventListener("click", () => {
