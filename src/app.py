@@ -27,12 +27,6 @@ from drive_io import (
 from pipeline import sanitize_filename
 from overlays import OverlayConfig
 from video_engine import render_ranking_short
-from youtube_io import (
-    build_youtube_metadata,
-    is_youtube_configured,
-    list_configured_youtube_channels,
-    upload_video_to_youtube,
-)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 JOBS_DIR = Path(os.getenv("JOBS_DIR", str(BASE_DIR / "jobs_data")))
@@ -43,7 +37,6 @@ app = FastAPI(title="Ranking Shorts Studio API", version="0.2.0")
 _job_queue: queue.Queue[str] = queue.Queue()
 _worker_started = False
 _worker_lock = threading.Lock()
-_yt_upload_lock = threading.Lock()
 
 
 class CreateJobRequest(BaseModel):
@@ -55,16 +48,6 @@ class CreateJobRequest(BaseModel):
     title_cyan: str = ""
     watermark: str = "@TheRank_Pulse"
     labels: dict[str, dict[str, Any]] | None = None
-    youtube_unlisted: bool = False
-    youtube_channel: str = ""
-    youtube_title: str = ""
-    youtube_description: str = ""
-
-
-class YoutubeUploadRequest(BaseModel):
-    youtube_channel: str = ""
-    youtube_title: str = ""
-    youtube_description: str = ""
 
 
 def _now_iso() -> str:
@@ -111,67 +94,6 @@ def _set_step(job_id: str, step_key: str, state: str, detail: str = "") -> None:
             if detail:
                 st["detail"] = detail
     _write_job(job_id, data)
-
-
-def _upload_job_to_youtube(
-    job_id: str,
-    channel_name: str = "",
-    custom_title: str = "",
-    custom_description: str = "",
-    force: bool = False,
-) -> dict[str, Any] | None:
-    """Upload a job's rendered MP4 to the target YouTube channel as Unlisted."""
-    with _yt_upload_lock:
-        job = _read_job(job_id)
-        if not force and job.get("youtube_upload"):
-            return job["youtube_upload"]
-        req = job.get("request") or {}
-        target_channel = (
-            channel_name
-            or req.get("youtube_channel")
-            or req.get("watermark")
-            or ""
-        ).strip()
-        if not is_youtube_configured(target_channel):
-            return None
-
-        out_path_str = job.get("output_path")
-        if not out_path_str:
-            raise RuntimeError("Rendered video path missing")
-        out_mp4 = Path(out_path_str)
-        if not out_mp4.exists():
-            raise FileNotFoundError(f"Rendered video not found: {out_mp4}")
-
-        raw_title = (job.get("title") or out_mp4.stem.replace("_", " ")).replace(" / ", " ").strip()
-        clips = job.get("clips") or []
-        yt_title, yt_desc = build_youtube_metadata(
-            topic_title=raw_title,
-            clips=clips,
-            watermark=req.get("watermark", ""),
-            custom_title=custom_title or req.get("youtube_title", ""),
-            custom_description=custom_description or req.get("youtube_description", ""),
-        )
-        yt_res = upload_video_to_youtube(
-            file_path=out_mp4,
-            title=yt_title,
-            description=yt_desc,
-            tags=["shorts", "ranking", "top5"],
-            channel_name=target_channel,
-        )
-        yt_info = {
-            "video_id": yt_res.video_id,
-            "title": yt_res.title,
-            "privacy_status": yt_res.privacy_status,
-            "channel_name": yt_res.channel_name,
-            "watch_url": yt_res.watch_url,
-            "studio_url": yt_res.studio_url,
-        }
-        _update_job(
-            job_id,
-            youtube_upload=yt_info,
-            log=f"Saved to YouTube ({yt_res.channel_name or 'Unlisted'} · Unlisted): {yt_res.watch_url}",
-        )
-        return yt_info
 
 
 def _process_job(job_id: str) -> None:
@@ -312,26 +234,6 @@ def _process_job(job_id: str) -> None:
 
         _update_job(job_id, output_filename=out_mp4.name, output_path=str(out_mp4))
 
-        youtube_upload_info = None
-        if req.get("youtube_unlisted", True) and is_youtube_configured():
-            _set_step(job_id, "youtube", "running", "YouTube पर Unlisted सेव हो रहा है...")
-            _update_job(
-                job_id,
-                status="uploading",
-                progress=95,
-                message="YouTube में Unlisted वीडियो सेव हो रहा है (पब्लिक नहीं होगा)...",
-                log=f"Uploading {out_mp4.name} to YouTube as Unlisted...",
-            )
-            try:
-                youtube_upload_info = _upload_job_to_youtube(job_id)
-                _set_step(job_id, "youtube", "done", "YouTube Unlisted सेव हुआ")
-            except Exception as yt_exc:
-                _set_step(job_id, "youtube", "skipped", f"YouTube त्रुटि: {yt_exc}")
-                _update_job(job_id, log=f"YouTube Unlisted upload failed (MP4 download still ready): {yt_exc}")
-        else:
-            _set_step(job_id, "youtube", "skipped", "YouTube क्रेडेंशियल सेट नहीं हैं")
-            _update_job(job_id, log="Skipped YouTube Unlisted upload (not configured).")
-
         _set_step(job_id, "done", "done", "प्ले व डाउनलोड के लिए तैयार")
         _update_job(
             job_id,
@@ -341,7 +243,6 @@ def _process_job(job_id: str) -> None:
             output_filename=out_mp4.name,
             output_path=str(out_mp4),
             drive_upload=drive_upload_info,
-            youtube_upload=youtube_upload_info,
             log=f"Completed: {out_mp4.name}",
         )
     except Exception as exc:
@@ -391,8 +292,6 @@ def health() -> dict[str, Any]:
         "ok": True,
         "ffmpeg_available": shutil.which("ffmpeg") is not None,
         "drive_upload_configured": get_drive_service() is not None,
-        "youtube_upload_configured": is_youtube_configured(),
-        "youtube_channels": list_configured_youtube_channels(),
         "default_output_folder_configured": bool(
             os.getenv("GDRIVE_OUTPUT_FOLDER_ID", "").strip()
         ),
@@ -423,15 +322,13 @@ def create_job(payload: CreateJobRequest) -> dict[str, Any]:
             {"key": "rank", "title": "2. Auto-Rank (5→1)", "state": "pending", "detail": ""},
             {"key": "render", "title": "3. Hook Cut & Render", "state": "pending", "detail": ""},
             {"key": "upload", "title": "4. Drive Upload", "state": "pending", "detail": ""},
-            {"key": "youtube", "title": "5. YouTube (Unlisted)", "state": "pending", "detail": ""},
-            {"key": "done", "title": "6. Video Ready", "state": "pending", "detail": ""},
+            {"key": "done", "title": "5. Video Ready", "state": "pending", "detail": ""},
         ],
         "logs": [f"[{datetime.now(timezone.utc).strftime('%H:%M:%S')}] Job {job_id} queued for folder {folder_id}"],
         "clips": [],
         "output_filename": None,
         "output_path": None,
         "drive_upload": None,
-        "youtube_upload": None,
         "error": None,
     }
     _write_job(job_id, job_data)
@@ -478,28 +375,6 @@ def download_job_video(job_id: str) -> FileResponse:
         media_type="video/mp4",
         filename=job.get("output_filename") or f"ranking_short_{job_id}.mp4",
     )
-
-
-@app.post("/api/jobs/{job_id}/youtube")
-def upload_job_youtube_unlisted(
-    job_id: str,
-    payload: YoutubeUploadRequest | None = None,
-) -> dict[str, Any]:
-    """Upload a completed job's video to a selected YouTube channel as Unlisted."""
-    target_channel = (payload.youtube_channel if payload else "").strip()
-    if not is_youtube_configured(target_channel):
-        raise HTTPException(
-            status_code=400,
-            detail="YouTube credentials not configured (YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_CHANNEL_1..3_TOKEN)",
-        )
-    yt_info = _upload_job_to_youtube(
-        job_id,
-        channel_name=target_channel,
-        custom_title=(payload.youtube_title if payload else ""),
-        custom_description=(payload.youtube_description if payload else ""),
-        force=True,
-    )
-    return {"job_id": job_id, "youtube_upload": yt_info}
 
 
 @app.delete("/api/jobs/{job_id}")

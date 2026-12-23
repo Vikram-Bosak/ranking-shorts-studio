@@ -11,11 +11,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from auto_ranker import build_auto_plan
+from drive_io import extract_folder_id, get_drive_service, upload_video_to_drive
 from live_logger import LiveActivityLogger
 from overlays import OverlayConfig
 from short_finder import download_clips_from_urls
 from video_engine import ClipSpec, render_ranking_short
-from youtube_io import build_youtube_metadata, is_youtube_configured, upload_video_to_youtube
 
 
 def sanitize_filename(name: str) -> str:
@@ -60,10 +60,8 @@ def main() -> int:
     parser.add_argument("--title-cyan", default="")
     parser.add_argument("--watermark", default="@TheRank_Pulse")
     parser.add_argument("--labels-json", default="{}")
-    parser.add_argument("--youtube-unlisted", default="auto", help="Upload output video to YouTube as Unlisted (auto/true/false)")
-    parser.add_argument("--youtube-channel", default="", help="Target YouTube channel name/handle (defaults to --watermark)")
-    parser.add_argument("--youtube-title", default="", help="Optional custom YouTube title")
-    parser.add_argument("--youtube-description", default="", help="Optional custom YouTube description")
+    parser.add_argument("--output-folder-id", default="", help="Target Google Drive folder URL or ID for the rendered MP4")
+    parser.add_argument("--output-folder-name", default="", help="Display name of the target Drive folder (usually channel name)")
     parser.add_argument("--output-dir", default="output")
     args = parser.parse_args()
 
@@ -147,48 +145,37 @@ def main() -> int:
         mb_size = out_mp4.stat().st_size / (1024 * 1024)
         logger.log(f"✅ Render complete! {out_mp4.name} ({mb_size:.1f} MB)", force_flush=True)
 
-        yt_mode = str(args.youtube_unlisted or "auto").strip().lower()
-        should_upload_yt = yt_mode not in {"0", "false", "no", "off"}
-        target_yt_channel = (args.youtube_channel or args.watermark or "").strip()
-        youtube_upload_info = None
-        youtube_error = None
-        if should_upload_yt and is_youtube_configured(target_yt_channel):
+        drive_upload_info: dict | None = None
+        target_folder = (args.output_folder_id or os.getenv("GDRIVE_OUTPUT_FOLDER_ID", "")).strip()
+        folder_name = (args.output_folder_name or "").strip()
+        if target_folder and get_drive_service() is not None:
             try:
+                folder_id = extract_folder_id(target_folder)
+                folder_url = f"https://drive.google.com/drive/folders/{folder_id}"
                 logger.log(
-                    f"📺 Uploading video to YouTube ({target_yt_channel or 'Default'}) as Unlisted...",
+                    f"📁 Uploading rendered MP4 to Google Drive folder ({folder_name or folder_id})...",
                     force_flush=True,
                 )
-                yt_title, yt_desc = build_youtube_metadata(
-                    topic_title=raw_name,
-                    clips=clips,
-                    watermark=args.watermark,
-                    custom_title=args.youtube_title,
-                    custom_description=args.youtube_description,
-                )
-                yt_res = upload_video_to_youtube(
-                    file_path=out_mp4,
-                    title=yt_title,
-                    description=yt_desc,
-                    tags=["shorts", "ranking", "top5"],
-                    channel_name=target_yt_channel,
-                )
-                youtube_upload_info = {
-                    "video_id": yt_res.video_id,
-                    "title": yt_res.title,
-                    "privacy_status": yt_res.privacy_status,
-                    "channel_name": yt_res.channel_name,
-                    "watch_url": yt_res.watch_url,
-                    "studio_url": yt_res.studio_url,
+                up = upload_video_to_drive(out_mp4, target_folder)
+                drive_upload_info = {
+                    "folder_id": folder_id,
+                    "folder_name": folder_name,
+                    "folder_url": folder_url,
+                    "file_id": up.file_id,
+                    "name": up.name,
+                    "web_view_link": up.web_view_link,
+                    "web_content_link": up.web_content_link,
                 }
-                logger.log(
-                    f"✅ Saved to YouTube ({yt_res.channel_name or 'Unlisted'} · Unlisted): {yt_res.watch_url}",
-                    force_flush=True,
-                )
-            except Exception as yt_exc:
-                youtube_error = str(yt_exc)
-                logger.log(f"⚠️ YouTube Unlisted upload failed (MP4 download still available): {yt_exc}", force_flush=True)
-        elif should_upload_yt:
-            logger.log("⏭️ YouTube Unlisted upload skipped (YOUTUBE_* secrets not configured).", force_flush=True)
+                logger.log(f"✅ Saved to Google Drive: {up.web_view_link}", force_flush=True)
+            except Exception as dr_exc:
+                drive_upload_info = {
+                    "folder_name": folder_name,
+                    "folder_url": f"https://drive.google.com/drive/folders/{extract_folder_id(target_folder)}",
+                    "error": str(dr_exc),
+                }
+                logger.log(f"⚠️ Google Drive upload failed (MP4 download still available): {dr_exc}", force_flush=True)
+        else:
+            logger.log("⏭️ Google Drive auto-save skipped (folder or Drive credentials not configured).", force_flush=True)
 
         result: dict = {
             "status": "rendered",
@@ -198,8 +185,7 @@ def main() -> int:
             "preview_path": f"previews/{out_mp4.name}",
             "hook_duration": hook_dur,
             "title": f"{plan.title_white} {plan.title_accent} / {plan.title_cyan}".strip(),
-            "youtube_upload": youtube_upload_info,
-            "youtube_error": youtube_error,
+            "drive_upload": drive_upload_info,
             "clips_used": [
                 {
                     "rank": c.rank,

@@ -37,6 +37,18 @@ In your Hugging Face Space → **Settings → Variables and secrets**, add:
 - `GDRIVE_CLIENT_SECRET` = `<from scripts/get_drive_token.py>`
 - `GDRIVE_REFRESH_TOKEN` = `<from scripts/get_drive_token.py>`
 
+### Studio: 3 Channel-wise Google Drive Folders (no YouTube upload code)
+The Studio UI (`docs/`) shows **3 separate Google Drive folders named after your 3 channels**.
+- Click **✏️ Edit 3 Folders** and paste each channel's Google Drive folder link + name.
+- Click any folder card to open that Drive folder directly and pick its video for manual YouTube upload.
+- Select **✓ Target** on the folder where the rendered MP4 should be auto-saved.
+
+For auto-save from GitHub Actions, add these **GitHub Repo → Settings → Secrets and variables → Actions** secrets
+(generated once with `python3 scripts/get_drive_token.py --client-secrets client_secret_*.json`):
+- `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN`
+- `GDRIVE_SERVICE_ACCOUNT_JSON` (alternative to OAuth refresh token)
+- `GDRIVE_OUTPUT_FOLDER_ID` (fallback folder)
+
 ---
 
 ## Run Locally

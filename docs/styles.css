@@ -774,123 +774,7 @@ h1 {
   .ext-cta-row .btn { width: 100%; }
 }
 
-/* Download 2-Option Menu & 3-Channel YouTube Picker */
-.dl-menu-wrap {
-  position: relative;
-  display: inline-block;
-}
-.dl-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--green);
-  color: #07140b;
-  border: none;
-  border-radius: 9px;
-  padding: 8px 13px;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.dl-trigger:hover { opacity: 0.92; }
-.dl-dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 40;
-  min-width: 270px;
-  background: #101624;
-  border: 1px solid #2e3b55;
-  border-radius: 12px;
-  padding: 8px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.dl-dropdown.hidden { display: none; }
-.dl-opt-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  text-decoration: none;
-  background: #182133;
-  color: #f3f6fc;
-  border: 1px solid #2a3752;
-  border-radius: 9px;
-  padding: 9px 11px;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
-}
-.dl-opt-btn:hover { border-color: var(--accent); background: #1e2940; }
-.dl-opt-btn.direct { border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
-.dl-opt-btn.yt { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-.yt-channel-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding-top: 6px;
-  border-top: 1px solid #243047;
-}
-.yt-channel-picker.hidden { display: none; }
-.yt-picker-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 11px;
-  color: var(--muted);
-  padding: 0 2px;
-}
-.yt-ch-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  background: #0b101b;
-  color: #f8fafc;
-  border: 1px solid #2b3750;
-  border-radius: 8px;
-  padding: 7px 10px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
-}
-.yt-ch-btn:hover { border-color: #ef4444; background: rgba(239, 68, 68, 0.12); }
-.yt-ch-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.yt-ch-badge {
-  font-size: 10px;
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.16);
-  padding: 2px 6px;
-  border-radius: 999px;
-}
-.yt-upload-status {
-  font-size: 11.5px;
-  color: #fcd34d;
-  padding: 4px 2px 0;
-  line-height: 1.4;
-}
-.yt-edit-box {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 4px;
-}
-.yt-edit-box.hidden { display: none; }
-.yt-edit-box input {
-  padding: 6px 8px;
-  font-size: 11.5px;
-}
-
+/* Direct Download / Google Drive output actions */
 .direct-upload-bar {
   display: flex;
   flex-direction: column;
@@ -905,29 +789,89 @@ h1 {
   align-items: center;
   justify-content: center;
 }
-.yt-direct-box {
+
+/* 3 Google Drive Folders (Channel-wise) */
+.drive-folders-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.drive-folder-card {
+  background: #0e1421;
+  border: 1px solid #2b3750;
+  border-radius: 12px;
+  padding: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.drive-folder-card:hover {
+  border-color: var(--accent);
+  background: #141d2e;
+}
+.drive-folder-card.active {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+}
+.drive-folder-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+.drive-folder-icon { font-size: 18px; }
+.drive-folder-badge {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.drive-folder-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.drive-folder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+.drive-folders-edit {
   background: #0d1320;
   border: 1px solid #28344d;
   border-radius: 11px;
-  padding: 9px 10px;
-  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
 }
-.yt-direct-head {
+.drive-folders-edit.hidden { display: none; }
+.drive-folders-edit-rows {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 11.5px;
-  color: #cbd5e1;
-  margin-bottom: 7px;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 8px;
 }
-.yt-direct-channels {
+.drive-folders-edit-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 26px 1fr 1.6fr;
   gap: 6px;
+  align-items: center;
 }
-@media (max-width: 680px) {
-  .yt-direct-channels { grid-template-columns: 1fr; }
+.drive-folders-edit-row input {
+  padding: 7px 9px;
+  font-size: 12px;
+}
+@media (max-width: 780px) {
+  .drive-folders-grid { grid-template-columns: 1fr; }
+  .drive-folders-edit-row { grid-template-columns: 24px 1fr; }
+  .drive-folders-edit-row input:last-child { grid-column: 1 / -1; }
 }
 
 /* Light Mode Theme (High-Contrast Clear UI) */
@@ -993,7 +937,8 @@ h1 {
 [data-theme="light"] .run-box,
 [data-theme="light"] .history-item,
 [data-theme="light"] .gh-step,
-[data-theme="light"] .yt-direct-box,
+[data-theme="light"] .drive-folder-card,
+[data-theme="light"] .drive-folders-edit,
 [data-theme="light"] .ext-feat-card,
 [data-theme="light"] .ext-ver-card {
   background: #f8fafc;
@@ -1001,26 +946,18 @@ h1 {
   color: #0f172a;
 }
 [data-theme="light"] .ext-clip-meta,
-[data-theme="light"] .yt-direct-head,
+[data-theme="light"] .drive-folder-sub,
 [data-theme="light"] .ext-ver-card ul {
   color: #1e293b;
 }
-[data-theme="light"] .yt-ch-btn {
+[data-theme="light"] .drive-folder-card.active {
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+[data-theme="light"] .drive-folders-edit-row input {
   background: #ffffff;
   color: #0f172a;
   border-color: #94a3b8;
-}
-[data-theme="light"] .yt-ch-btn:hover {
-  background: #fef2f2;
-  border-color: #dc2626;
-}
-[data-theme="light"] .yt-ch-badge {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-[data-theme="light"] .yt-upload-status {
-  color: #b45309;
-  font-weight: 600;
 }
 [data-theme="light"] .link-mp4 {
   background: #16a34a;

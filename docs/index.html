@@ -117,29 +117,23 @@
             </div>
           </div>
 
-          <div class="field" style="margin-top:10px;">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
-              <input id="chkYoutubeUnlisted" type="checkbox" style="width:16px;height:16px;accent-color:#ef4444;" />
-              <span>📺 <strong>रेंडर के साथ ऑटो-अपलोड करें (<span id="ytTargetChannelLabel">@TheRank_Pulse</span> · Unlisted)</strong> (या रेंडर के बाद Download बटन से 3 में से किसी भी चैनल पर अपलोड करें)</span>
-            </label>
-            <div class="grid-2" style="margin-top:8px;">
-              <label class="field">
-                <span>YouTube Title (Optional · खाली = Auto-generate)</span>
-                <input id="ytCustomTitle" type="text" placeholder="Auto: Topic Title + #shorts" />
-              </label>
-              <label class="field">
-                <span>YouTube Description (Optional · खाली = Auto-generate 5→1 List)</span>
-                <input id="ytCustomDesc" type="text" placeholder="Auto: Top 5→1 Ranking + Hashtags" />
-              </label>
-            </div>
-          </div>
-
           <div class="submit-bar">
             <button id="btnGenerate" class="btn btn-accent btn-lg" type="button">
               🚀 Start Cloud Machine &amp; Auto-Edit Video
             </button>
-            <p class="submit-note">क्लिक करते ही GitHub क्लाउड मशीन ऑन होगी → 5 क्लिप्स डाउनलोड करेगी → 5→1 रैंडम रैंकिंग व 5–6s हुक एडिट करेगी</p>
+            <p class="submit-note">क्लिक करते ही GitHub क्लाउड मशीन ऑन होगी → 5 क्लिप्स डाउनलोड करेगी → 5→1 रैंडम रैंकिंग व 5–6s हुक एडिट करेगी → वीडियो चुने Google Drive फ़ोल्डर में सेव होगा</p>
           </div>
+        </div>
+
+        <!-- 3 Google Drive Folders (one per channel) -->
+        <div class="card">
+          <div class="card-header">
+            <h2>📁 3 Google Drive Folders (3 चैनल के नाम से)</h2>
+            <button id="btnEditDriveFolders" class="btn btn-secondary btn-sm" type="button">✏️ Edit 3 Folders</button>
+          </div>
+          <div id="driveFoldersEditBox" class="drive-folders-edit hidden"></div>
+          <div id="driveFoldersGrid" class="drive-folders-grid"></div>
+          <p class="hint" style="margin-top:8px;">फ़ोल्डर पर क्लिक करते ही उस Google Drive फ़ोल्डर में जाएँगे और वीडियो देख/अपलोड कर सकेंगे। जिस फ़ोल्डर पर <strong>✓ Target</strong> है, रेंडर होने पर वीडियो उसी में auto-save होगा।</p>
         </div>
 
         <!-- Live Run Tracker + History -->
@@ -220,8 +214,23 @@
         <article class="ext-ver-card">
           <div class="ext-ver-head">
             <div class="ext-ver-title">
-              <span class="ext-ver-num">Studio v2.2</span>
+              <span class="ext-ver-num">Studio v2.3</span>
               <span class="ext-tag latest">Latest</span>
+              <span class="ext-tag fix">Change</span>
+              <strong>3 Google Drive Folders (Channel-wise) · YouTube Upload Code Removed</strong>
+            </div>
+            <span class="hint">23 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>YouTube अपलोड कोड पूरी तरह हटाया गया:</strong> 3-चैनल YouTube Unlisted पिकर, ऑटो-अपलोड चेकबॉक्स, <code>upload-youtube.yml</code> और YouTube API वाला सारा कोड हटा दिया गया है।</li>
+            <li><strong>3 अलग Google Drive फ़ोल्डर:</strong> तीनों चैनल के नाम से 3 अलग Drive फ़ोल्डर सेट करें। रेंडर के बाद वीडियो चुने TARGET फ़ोल्डर में auto-save होगा; फ़ोल्डर पर क्लिक करके सीधे उस Drive फ़ोल्डर में जाकर वीडियो चुनें और YouTube पर अपलोड करें।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">Studio v2.2</span>
               <span class="ext-tag feat">Feature</span>
               <strong>Download 2-Option Menu: Direct Download &amp; 3-Channel YouTube Unlisted Upload</strong>
             </div>

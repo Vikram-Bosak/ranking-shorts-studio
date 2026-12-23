@@ -43,23 +43,13 @@ on:
         required: false
         default: "{}"
         type: string
-      upload_to_youtube:
-        description: "Automatically save rendered video to YouTube as Unlisted"
-        required: false
-        default: true
-        type: boolean
-      youtube_channel:
-        description: "Target YouTube channel name/handle (blank = use watermark)"
+      drive_folder_id:
+        description: "Target Google Drive folder URL or ID where the rendered MP4 will be auto-saved"
         required: false
         default: ""
         type: string
-      youtube_title:
-        description: "Optional custom YouTube title (blank = auto-generated)"
-        required: false
-        default: ""
-        type: string
-      youtube_description:
-        description: "Optional custom YouTube description (blank = auto-generated)"
+      drive_folder_name:
+        description: "Display name of the selected Drive folder (channel name)"
         required: false
         default: ""
         type: string
@@ -105,18 +95,11 @@ jobs:
           CLIP_URLS_JSON: ${{ inputs.clip_urls_json }}
           YTDLP_COOKIES_TXT: ${{ secrets.YTDLP_COOKIES_TXT }}
           IG_COOKIES_TXT: ${{ secrets.IG_COOKIES_TXT }}
-          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          YOUTUBE_CHANNELS_JSON: ${{ secrets.YOUTUBE_CHANNELS_JSON }}
-          YOUTUBE_CHANNEL_1_NAME: ${{ secrets.YOUTUBE_CHANNEL_1_NAME }}
-          YOUTUBE_CHANNEL_1_TOKEN: ${{ secrets.YOUTUBE_CHANNEL_1_TOKEN }}
-          YOUTUBE_CHANNEL_2_NAME: ${{ secrets.YOUTUBE_CHANNEL_2_NAME }}
-          YOUTUBE_CHANNEL_2_TOKEN: ${{ secrets.YOUTUBE_CHANNEL_2_TOKEN }}
-          YOUTUBE_CHANNEL_3_NAME: ${{ secrets.YOUTUBE_CHANNEL_3_NAME }}
-          YOUTUBE_CHANNEL_3_TOKEN: ${{ secrets.YOUTUBE_CHANNEL_3_TOKEN }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
+          GDRIVE_OUTPUT_FOLDER_ID: ${{ secrets.GDRIVE_OUTPUT_FOLDER_ID }}
         run: |
           python3 src/pipeline.py \
             --topic-title "${{ inputs.topic_title }}" \
@@ -126,10 +109,8 @@ jobs:
             --title-cyan "${{ inputs.title_cyan }}" \
             --watermark "${{ inputs.watermark }}" \
             --labels-json '${{ inputs.labels_json }}' \
-            --youtube-unlisted "${{ inputs.upload_to_youtube }}" \
-            --youtube-channel "${{ inputs.youtube_channel }}" \
-            --youtube-title "${{ inputs.youtube_title }}" \
-            --youtube-description "${{ inputs.youtube_description }}" \
+            --output-folder-id "${{ inputs.drive_folder_id }}" \
+            --output-folder-name "${{ inputs.drive_folder_name }}" \
             --output-dir output
 
       - name: Publish failure logs for Studio UI
@@ -169,10 +150,10 @@ jobs:
               f"- **Output File:** `{data.get('output_filename')}`",
               f"- **Hook Duration:** `{data.get('hook_duration')}s` per clip",
           ]
-          yt = data.get("youtube_upload") or {}
-          if yt.get("watch_url"):
-              ch = yt.get("channel_name") or "Unlisted"
-              lines.append(f"- **YouTube ({ch} · Unlisted):** {yt['watch_url']}")
+          drive = data.get("drive_upload") or {}
+          if drive.get("web_view_link"):
+              lines.append(f"- **Google Drive Folder:** {drive.get('folder_name') or drive.get('folder_id')}")
+              lines.append(f"- **Video in Drive:** {drive['web_view_link']}")
           with open(Path.cwd() / "summary.md", "w") as f:
               f.write("\n".join(lines) + "\n")
           EOF

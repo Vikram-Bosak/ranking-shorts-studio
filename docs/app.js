@@ -1,5 +1,4 @@
 const WORKFLOW_FILE = "generate-ranking-short.yml";
-const UPLOAD_WORKFLOW_FILE = "upload-youtube.yml";
 
 const els = {
   btnThemeToggle: document.getElementById("btnThemeToggle"),
@@ -26,10 +25,9 @@ const els = {
   watermark: document.getElementById("watermark"),
   channelPresets: document.getElementById("channelPresets"),
   btnSaveChannel: document.getElementById("btnSaveChannel"),
-  chkYoutubeUnlisted: document.getElementById("chkYoutubeUnlisted"),
-  ytTargetChannelLabel: document.getElementById("ytTargetChannelLabel"),
-  ytCustomTitle: document.getElementById("ytCustomTitle"),
-  ytCustomDesc: document.getElementById("ytCustomDesc"),
+  btnEditDriveFolders: document.getElementById("btnEditDriveFolders"),
+  driveFoldersEditBox: document.getElementById("driveFoldersEditBox"),
+  driveFoldersGrid: document.getElementById("driveFoldersGrid"),
 
   btnGenerate: document.getElementById("btnGenerate"),
   btnRefreshRuns: document.getElementById("btnRefreshRuns"),
@@ -136,6 +134,16 @@ function consumeExtensionPayloadFromHash() {
     if (Array.isArray(payload.channels) && payload.channels.length) {
       saveChannelsList(payload.channels);
     }
+    if (Array.isArray(payload.drive_folders) && payload.drive_folders.length) {
+      saveDriveFolders([0, 1, 2].map((i) => ({
+        name: String(payload.drive_folders[i]?.name || payload.channels?.[i] || `Channel ${i + 1}`),
+        folder_url: extractDriveFolderUrl(
+          payload.drive_folders[i]?.folder_url ||
+          payload.drive_folders[i]?.url ||
+          payload.drive_folders[i]?.folder_id || ""
+        ),
+      })));
+    }
     if (payload.watermark) {
       localStorage.setItem("rss_active_channel", String(payload.watermark).trim());
     }
@@ -197,7 +205,6 @@ function renderChannelPresets() {
     pill.addEventListener("click", () => {
       els.watermark.value = ch;
       localStorage.setItem("rss_active_channel", ch);
-      if (els.ytTargetChannelLabel) els.ytTargetChannelLabel.textContent = ch;
       renderChannelPresets();
       updatePreview();
     });
@@ -227,13 +234,11 @@ function loadSettings() {
   els.ghBranch.value = savedBranch;
   els.ghToken.value = savedToken;
   if (savedChannel !== null) els.watermark.value = savedChannel;
-  if (els.ytTargetChannelLabel) {
-    els.ytTargetChannelLabel.textContent = els.watermark.value.trim() || "@TheRank_Pulse";
-  }
   if (els.topicTitle && savedTopic) els.topicTitle.value = savedTopic;
   loadStudioClips();
   renderSelectedClipsBox();
   renderChannelPresets();
+  renderDriveFolders();
   if (savedRepo && savedToken) {
     els.setupPanel.classList.add("hidden");
   }
@@ -394,103 +399,122 @@ async function resolvePlayablePreviewUrl(outName) {
   return null;
 }
 
-function getThreeYouTubeChannels() {
+function getThreeChannelNames() {
   const saved = loadSavedChannels().filter((c) => c && c.trim());
   const defaults = ["@TheRank_Pulse", "@ViralVibeShorts-f4d", "@Channel3"];
-  const out = [];
-  for (let i = 0; i < 3; i += 1) {
-    out.push(saved[i] || defaults[i] || `@Channel${i + 1}`);
-  }
-  return out;
+  return [0, 1, 2].map((i) => saved[i] || defaults[i] || `@Channel${i + 1}`);
 }
 
-async function triggerYoutubeUploadForRun(runId, channelName, statusEl, onSuccess) {
-  const repo = els.ghRepo.value.trim();
-  const branch = els.ghBranch.value.trim() || "main";
-  const token = els.ghToken.value.trim();
-  if (!repo || !token) {
-    els.setupPanel.classList.remove("hidden");
-    alert("पहले GitHub Repository और PAT कनेक्ट करें।");
-    return;
-  }
-  if (!runId) {
-    if (statusEl) statusEl.textContent = "❌ Run ID नहीं मिला।";
-    return;
-  }
+function extractDriveFolderUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  let m = s.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+  if (!m) m = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+  if (!m && /^[a-zA-Z0-9_-]{15,}$/.test(s)) m = [s, s];
+  return m ? `https://drive.google.com/drive/folders/${m[1]}` : "";
+}
 
-  const dispatchedAt = Date.now();
-  if (statusEl) {
-    statusEl.textContent = `⏳ '${channelName}' पर Unlisted अपलोड शुरू हो रहा है...`;
-  }
-
+function loadDriveFolders() {
+  let saved = [];
   try {
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/${UPLOAD_WORKFLOW_FILE}/dispatches`,
-      {
-        method: "POST",
-        headers: {
-          ...getGhHeaders(),
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ref: branch,
-          inputs: {
-            run_id: String(runId),
-            youtube_channel: channelName,
-            youtube_title: els.ytCustomTitle ? els.ytCustomTitle.value.trim() : "",
-            youtube_description: els.ytCustomDesc ? els.ytCustomDesc.value.trim() : "",
-          },
-        }),
-      }
-    );
-    if (!res.ok) {
-      const txt = await res.text();
-      throw new Error(`HTTP ${res.status}: ${txt}`);
-    }
-
-    const startedAt = Date.now();
-    const poll = async () => {
-      if (Date.now() - startedAt > 8 * 60 * 1000) {
-        if (statusEl) statusEl.textContent = "⚠️ Upload timeout — GitHub Actions में चेक करें।";
-        return;
-      }
-      const rRes = await fetch(
-        `https://api.github.com/repos/${repo}/actions/workflows/${UPLOAD_WORKFLOW_FILE}/runs?per_page=5&_=${Date.now()}`,
-        { headers: getGhHeaders(), cache: "no-store" }
-      );
-      if (rRes.ok) {
-        const rData = await rRes.json();
-        const target = (rData.workflow_runs || []).find(
-          (r) => new Date(r.created_at).getTime() >= dispatchedAt - 15000
-        );
-        if (target) {
-          if (target.status !== "completed") {
-            if (statusEl) statusEl.textContent = `⏳ YouTube (${channelName} · Unlisted) अपलोड हो रहा है... (${target.status})`;
-          } else if (target.conclusion !== "success") {
-            if (statusEl) statusEl.innerHTML = `❌ Upload failed (${esc(target.conclusion)}) · <a href="${esc(target.html_url)}" target="_blank" style="color:#fca5a5;">Log ↗</a>`;
-            return;
-          } else {
-            const relInfo = await fetchReleaseForRun(repo, runId);
-            const ytUpload = relInfo?.resultJson?.youtube_upload || {
-              channel_name: channelName,
-              privacy_status: "unlisted",
-              watch_url: target.html_url,
-            };
-            if (statusEl) statusEl.textContent = `✅ YouTube (${ytUpload.channel_name || channelName} · Unlisted) पर सेव हो गया!`;
-            if (onSuccess) onSuccess(ytUpload);
-            return;
-          }
-        }
-      }
-      setTimeout(poll, 3500);
+    const raw = JSON.parse(localStorage.getItem("rss_drive_folders") || "[]");
+    if (Array.isArray(raw)) saved = raw;
+  } catch {}
+  const names = getThreeChannelNames();
+  return [0, 1, 2].map((i) => {
+    const item = saved[i] || {};
+    return {
+      name: String(item.name || names[i] || `Channel ${i + 1}`),
+      folder_url: extractDriveFolderUrl(item.folder_url || item.url || item.folder_id || ""),
     };
-    setTimeout(poll, 2500);
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `❌ Upload failed: ${err.message}`;
-  }
+  });
 }
 
-function createDownloadMenuElement({ mp4Url, outName, runId, onUploaded }) {
+function saveDriveFolders(list) {
+  localStorage.setItem("rss_drive_folders", JSON.stringify(list));
+}
+
+function getActiveDriveFolderIndex() {
+  const idx = Number(localStorage.getItem("rss_active_drive_folder_idx"));
+  return Number.isInteger(idx) && idx >= 0 && idx < 3 ? idx : 0;
+}
+
+function getTargetDriveFolder() {
+  const list = loadDriveFolders();
+  return { index: getActiveDriveFolderIndex(), ...list[getActiveDriveFolderIndex()] };
+}
+
+function renderDriveFolders() {
+  if (!els.driveFoldersGrid) return;
+  const list = loadDriveFolders();
+  const activeIdx = getActiveDriveFolderIndex();
+  els.driveFoldersGrid.innerHTML = "";
+
+  list.forEach((folder, idx) => {
+    const card = document.createElement("div");
+    card.className = `drive-folder-card ${idx === activeIdx ? "active" : ""}`;
+    card.innerHTML = `
+      <div class="drive-folder-head">
+        <span class="drive-folder-icon">📁</span>
+        <strong>${esc(folder.name)}</strong>
+        ${idx === activeIdx ? `<span class="drive-folder-badge">✓ Target</span>` : ""}
+      </div>
+      <div class="drive-folder-sub">${folder.folder_url ? "Google Drive फ़ोल्डर सेट है — क्लिक करके वीडियो देखें" : "Drive लिंक सेट नहीं — ✏️ Edit 3 Folders से जोड़ें"}</div>
+      <div class="drive-folder-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-select-folder="${idx}">${idx === activeIdx ? "✓ Selected" : "Select Target"}</button>
+        ${folder.folder_url ? `<a class="btn btn-primary btn-sm" style="text-decoration:none;" href="${esc(folder.folder_url)}" target="_blank" rel="noopener">📂 Open Folder ↗</a>` : ""}
+      </div>
+    `;
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("[data-select-folder]") || e.target.closest("a")) return;
+      localStorage.setItem("rss_active_drive_folder_idx", String(idx));
+      renderDriveFolders();
+      if (folder.folder_url) {
+        window.open(folder.folder_url, "_blank", "noopener");
+      } else {
+        els.driveFoldersEditBox?.classList.remove("hidden");
+        renderDriveFoldersEditBox();
+      }
+    });
+    card.querySelector("[data-select-folder]")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      localStorage.setItem("rss_active_drive_folder_idx", String(idx));
+      renderDriveFolders();
+    });
+    els.driveFoldersGrid.appendChild(card);
+  });
+}
+
+function renderDriveFoldersEditBox() {
+  const box = els.driveFoldersEditBox;
+  if (!box) return;
+  const list = loadDriveFolders();
+  box.innerHTML = `
+    <div class="drive-folders-edit-rows">
+      ${list.map((folder, i) => `
+        <div class="drive-folders-edit-row">
+          <span class="hint">#${i + 1}</span>
+          <input type="text" data-folder-name="${i}" value="${esc(folder.name)}" placeholder="Channel / Folder name" />
+          <input type="url" data-folder-url="${i}" value="${esc(folder.folder_url)}" placeholder="https://drive.google.com/drive/folders/..." />
+        </div>
+      `).join("")}
+    </div>
+    <button type="button" id="btnSaveDriveFolders" class="btn btn-primary btn-sm">Save 3 Folders</button>
+  `;
+  box.querySelector("#btnSaveDriveFolders")?.addEventListener("click", () => {
+    const updated = list.map((_, i) => ({
+      name: (box.querySelector(`input[data-folder-name="${i}"]`)?.value || "").trim() || `Channel ${i + 1}`,
+      folder_url: extractDriveFolderUrl(box.querySelector(`input[data-folder-url="${i}"]`)?.value || ""),
+    }));
+    saveDriveFolders(updated);
+    saveChannelsList(updated.map((f) => f.name));
+    loadSettings();
+    box.classList.add("hidden");
+    renderDriveFolders();
+  });
+}
+
+function createDownloadMenuElement({ mp4Url, outName, driveInfo = null }) {
   const wrap = document.createElement("div");
   wrap.className = "direct-upload-bar";
 
@@ -503,121 +527,47 @@ function createDownloadMenuElement({ mp4Url, outName, runId, onUploaded }) {
   directLink.download = outName || "ranking_short.mp4";
   directLink.target = "_blank";
   directLink.rel = "noopener";
-  directLink.textContent = `⬇️ Direct Download MP4`;
+  directLink.textContent = "⬇️ Direct Download MP4";
   topRow.appendChild(directLink);
 
-  const ytBox = document.createElement("div");
-  ytBox.className = "yt-direct-box";
+  const videoDriveUrl = driveInfo?.web_view_link || "";
+  if (videoDriveUrl) {
+    const driveLink = document.createElement("a");
+    driveLink.className = "link-gh";
+    driveLink.href = videoDriveUrl;
+    driveLink.target = "_blank";
+    driveLink.rel = "noopener";
+    driveLink.textContent = "📁 Open Video in Google Drive ↗";
+    topRow.appendChild(driveLink);
+  }
 
-  const statusEl = document.createElement("div");
-  statusEl.className = "yt-upload-status";
+  const targetFolder = getTargetDriveFolder();
+  const folderUrl = driveInfo?.folder_url || targetFolder.folder_url;
+  if (folderUrl) {
+    const folderLink = document.createElement("a");
+    folderLink.className = "link-gh";
+    folderLink.href = folderUrl;
+    folderLink.target = "_blank";
+    folderLink.rel = "noopener";
+    folderLink.textContent = `📂 ${driveInfo?.folder_name || targetFolder.name} Folder ↗`;
+    topRow.appendChild(folderLink);
+  }
 
-  const renderChannels = () => {
-    const channels = getThreeYouTubeChannels();
-    ytBox.innerHTML = `
-      <div class="yt-direct-head">
-        <span>📺 <strong>YouTube Unlisted Upload</strong> (1 Email · 3 Channels):</span>
-        <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" data-edit-ch="1">✏️ Edit 3 Channels</button>
-      </div>
-      <div class="yt-edit-box hidden" style="margin-bottom:8px;">
-        <input type="text" data-ch-idx="0" value="${esc(channels[0])}" placeholder="Channel 1 (@handle)" />
-        <input type="text" data-ch-idx="1" value="${esc(channels[1])}" placeholder="Channel 2 (@handle)" />
-        <input type="text" data-ch-idx="2" value="${esc(channels[2])}" placeholder="Channel 3 (@handle)" />
-        <button type="button" class="btn btn-primary btn-sm" data-save-ch="1">Save 3 Channels</button>
-      </div>
-      <div class="yt-direct-channels"></div>
-    `;
-
-    const grid = ytBox.querySelector(".yt-direct-channels");
-    channels.forEach((ch, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "yt-ch-btn";
-      btn.innerHTML = `<span>${idx + 1}. ${esc(ch)}</span><span class="yt-ch-badge">Unlisted</span>`;
-      btn.addEventListener("click", () => {
-        if (!runId) {
-          statusEl.textContent = "❌ Run ID नहीं मिला — History से ▶ Play दबाएँ।";
-          return;
-        }
-        grid.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = true; });
-        triggerYoutubeUploadForRun(runId, ch, statusEl, (ytUpload) => {
-          grid.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = false; });
-          if (onUploaded) onUploaded(ytUpload);
-        });
-      });
-      grid.appendChild(btn);
-    });
-
-    ytBox.appendChild(statusEl);
-
-    const editBtn = ytBox.querySelector("[data-edit-ch]");
-    const editBox = ytBox.querySelector(".yt-edit-box");
-    const saveBtn = ytBox.querySelector("[data-save-ch]");
-    editBtn?.addEventListener("click", () => editBox?.classList.toggle("hidden"));
-    saveBtn?.addEventListener("click", () => {
-      const updated = [0, 1, 2].map((i) => {
-        const val = ytBox.querySelector(`input[data-ch-idx="${i}"]`)?.value.trim();
-        return val || `@Channel${i + 1}`;
-      });
-      saveChannelsList(updated);
-      renderChannelPresets();
-      renderChannels();
-    });
-  };
-
-  renderChannels();
   wrap.appendChild(topRow);
-  wrap.appendChild(ytBox);
   return wrap;
 }
 
-document.addEventListener("click", () => {
-  document.querySelectorAll(".dl-dropdown").forEach((d) => d.classList.add("hidden"));
-});
-
-async function loadVideoIntoPlayer(mp4Url, outName, titleText, waitForPages = false, ytUpload = null, runId = null) {
+async function loadVideoIntoPlayer(mp4Url, outName, titleText, waitForPages = false, driveInfo = null) {
   if (!mp4Url) return;
   if (previewPollTimer) {
     clearInterval(previewPollTimer);
     previewPollTimer = null;
   }
   setRightPanelMode("player");
-  const renderActions = (ytInfo) => {
-    els.playerActions.innerHTML = "";
-    const dlMenu = createDownloadMenuElement({
-      mp4Url,
-      outName,
-      runId,
-      onUploaded: (newYt) => {
-        renderActions(newYt);
-        fetchRecentRuns();
-      },
-    });
-    els.playerActions.appendChild(dlMenu);
-
-    if (ytInfo?.watch_url) {
-      const ytLabel = ytInfo.channel_name ? `YouTube (${ytInfo.channel_name} · Unlisted)` : "YouTube (Unlisted)";
-      const a = document.createElement("a");
-      a.className = "link-mp4";
-      a.style.background = "#dc2626";
-      a.style.color = "#fff";
-      a.href = ytInfo.watch_url;
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.textContent = `📺 ${ytLabel} ↗`;
-      els.playerActions.appendChild(a);
-    }
-    if (ytInfo?.studio_url) {
-      const s = document.createElement("a");
-      s.className = "link-gh";
-      s.href = ytInfo.studio_url;
-      s.target = "_blank";
-      s.rel = "noopener";
-      s.textContent = "✏️ Edit in Studio ↗";
-      els.playerActions.appendChild(s);
-    }
-  };
-  renderActions(ytUpload);
+  els.playerActions.innerHTML = "";
+  els.playerActions.appendChild(
+    createDownloadMenuElement({ mp4Url, outName, driveInfo })
+  );
 
   const setPlayerSrc = (srcUrl, labelPrefix = "") => {
     if (els.outputVideoPlayer.src !== srcUrl) {
@@ -715,25 +665,25 @@ async function fetchRecentRuns() {
           if (relInfo.mp4Url) {
             const outName = relInfo.resultJson?.output_filename || "ranking_short.mp4";
             const titleText = relInfo.resultJson?.title || "";
-            const ytUpload = relInfo.resultJson?.youtube_upload || null;
+            const driveInfo = relInfo.resultJson?.drive_upload || null;
 
             const playBtn = document.createElement("button");
             playBtn.type = "button";
             playBtn.className = "btn-play";
             playBtn.textContent = "▶ Play";
             playBtn.addEventListener("click", () => {
-              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, ytUpload, run.id);
+              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, driveInfo);
               els.outputVideoPlayer.play().catch(() => {});
             });
 
-            if (ytUpload?.watch_url) {
-              const ytA = document.createElement("a");
-              ytA.href = ytUpload.watch_url;
-              ytA.target = "_blank";
-              ytA.rel = "noopener";
-              ytA.style.color = "#fca5a5";
-              ytA.textContent = "📺 Unlisted ↗";
-              linkBox.prepend(ytA);
+            if (driveInfo?.web_view_link) {
+              const driveA = document.createElement("a");
+              driveA.href = driveInfo.web_view_link;
+              driveA.target = "_blank";
+              driveA.rel = "noopener";
+              driveA.style.color = "#86efac";
+              driveA.textContent = "📁 Drive ↗";
+              linkBox.prepend(driveA);
             }
 
             const dlA = document.createElement("a");
@@ -750,7 +700,7 @@ async function fetchRecentRuns() {
 
             if (!autoLoadedLatest && !els.outputVideoPlayer.src) {
               autoLoadedLatest = true;
-              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, ytUpload, run.id);
+              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, driveInfo);
             }
           }
         });
@@ -881,7 +831,10 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
     const mp4Url = relInfo?.mp4Url;
     const outName = relInfo?.resultJson?.output_filename || "ranking_short.mp4";
     const titleText = relInfo?.resultJson?.title || "";
-    const ytUpload = relInfo?.resultJson?.youtube_upload || null;
+    const driveInfo = relInfo?.resultJson?.drive_upload || null;
+    const targetFolder = getTargetDriveFolder();
+    const driveFolderUrl = driveInfo?.folder_url || targetFolder.folder_url;
+    const driveFolderName = driveInfo?.folder_name || targetFolder.name;
     const clipsUsed = (relInfo?.resultJson?.clips_used || [])
       .map((c) => `<div class="gh-step completed"><span><strong>#${c.rank}</strong> ${c.label}</span><span class="hint">${c.filename}</span></div>`)
       .join("");
@@ -893,12 +846,16 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
         <span><strong>100%</strong></span>
       </div>
       <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
-      <div class="hint" style="margin-top:4px;">फ़ाइल नाम: <code>${outName}</code></div>
+      <div class="hint" style="margin-top:4px;">
+        फ़ाइल नाम: <code>${outName}</code>
+        ${driveInfo?.web_view_link ? ` · 📁 <strong>${esc(driveFolderName)}</strong> Drive फ़ोल्डर में सेव हो गया` : (driveInfo?.error ? ` · ⚠️ Drive अपलोड: ${esc(driveInfo.error)}` : "")}
+      </div>
       ${clipsUsed ? `<div class="gh-steps">${clipsUsed}</div>` : ""}
       <div id="liveLogBox" class="log-terminal"></div>
       <div id="activeOutputLinks" class="output-links">
         ${mp4Url ? `<button type="button" id="btnPlayLatest" class="btn btn-primary btn-sm">▶ Player में देखें</button>` : ""}
-        ${ytUpload?.watch_url ? `<a class="link-mp4" style="background:#dc2626;color:#fff;" href="${esc(ytUpload.watch_url)}" target="_blank" rel="noopener">📺 YouTube (Unlisted) ↗</a>` : ""}
+        ${driveInfo?.web_view_link ? `<a class="link-mp4" style="background:#16a34a;color:#fff;" href="${esc(driveInfo.web_view_link)}" target="_blank" rel="noopener">📁 Video in Google Drive ↗</a>` : ""}
+        ${driveFolderUrl ? `<a class="link-gh" href="${esc(driveFolderUrl)}" target="_blank" rel="noopener">📂 ${esc(driveFolderName)} Folder ↗</a>` : ""}
         <a class="link-gh" href="${target.html_url}" target="_blank" rel="noopener">GitHub Run ↗</a>
       </div>
     `;
@@ -906,20 +863,14 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
     if (mp4Url) {
       const activeLinksBox = document.getElementById("activeOutputLinks");
       if (activeLinksBox) {
-        const dlMenu = createDownloadMenuElement({
-          mp4Url,
-          outName,
-          runId: target.id,
-          onUploaded: (newYt) => {
-            loadVideoIntoPlayer(mp4Url, outName, titleText, false, newYt, target.id);
-            fetchRecentRuns();
-          },
-        });
-        activeLinksBox.insertBefore(dlMenu, activeLinksBox.children[1] || null);
+        activeLinksBox.insertBefore(
+          createDownloadMenuElement({ mp4Url, outName, driveInfo }),
+          activeLinksBox.children[1] || null
+        );
       }
-      loadVideoIntoPlayer(mp4Url, outName, titleText, true, ytUpload, target.id);
+      loadVideoIntoPlayer(mp4Url, outName, titleText, true, driveInfo);
       document.getElementById("btnPlayLatest")?.addEventListener("click", () => {
-        loadVideoIntoPlayer(mp4Url, outName, titleText, true, ytUpload, target.id);
+        loadVideoIntoPlayer(mp4Url, outName, titleText, true, driveInfo);
         els.outputVideoPlayer.play().catch(() => {});
       });
     }
@@ -963,6 +914,7 @@ async function triggerGeneration() {
   }
 
   const topic = els.topicTitle.value.trim() || "Ranking Viral Moments";
+  const targetFolder = getTargetDriveFolder();
   localStorage.setItem("rss_studio_topic", topic);
 
   const payload = {
@@ -976,10 +928,8 @@ async function triggerGeneration() {
       title_cyan: els.titleCyan.value.trim(),
       watermark: els.watermark.value.trim(),
       labels_json: JSON.stringify(getRankConfig()),
-      upload_to_youtube: els.chkYoutubeUnlisted ? els.chkYoutubeUnlisted.checked : true,
-      youtube_channel: els.watermark.value.trim(),
-      youtube_title: els.ytCustomTitle ? els.ytCustomTitle.value.trim() : "",
-      youtube_description: els.ytCustomDesc ? els.ytCustomDesc.value.trim() : "",
+      drive_folder_id: targetFolder.folder_url || "",
+      drive_folder_name: targetFolder.name,
     },
   };
 
@@ -1018,10 +968,9 @@ async function triggerGeneration() {
 els.btnToggleSetup.addEventListener("click", () => {
   els.setupPanel.classList.toggle("hidden");
 });
-els.watermark?.addEventListener("input", () => {
-  if (els.ytTargetChannelLabel) {
-    els.ytTargetChannelLabel.textContent = els.watermark.value.trim() || "@TheRank_Pulse";
-  }
+els.btnEditDriveFolders?.addEventListener("click", () => {
+  renderDriveFoldersEditBox();
+  els.driveFoldersEditBox?.classList.toggle("hidden");
 });
 els.btnVerifyGh.addEventListener("click", () => verifyGithubConnection(false));
 els.btnRefreshRuns.addEventListener("click", fetchRecentRuns);
