@@ -33,6 +33,7 @@ const els = {
   spWatermark: document.getElementById("spWatermark"),
   btnSaveSpChannel: document.getElementById("btnSaveSpChannel"),
   topicTitle: document.getElementById("topicTitle"),
+  btnCopyTopicTitle: document.getElementById("btnCopyTopicTitle"),
   btnSendStudio: document.getElementById("btnSendStudio"),
 };
 
@@ -277,6 +278,7 @@ function renderTray() {
         <div class="slot-pill" title="${esc(c.title)}">
           <strong style="color:var(--accent);">#${rank}</strong>
           <span>${esc(c.title)}</span>
+          <button type="button" data-title-idx="${idx}" title="इस वीडियो का टाइटल हेडर व MP4 नाम के लिए चुनें">📋</button>
           <button type="button" data-rm="${esc(c.id)}">✕</button>
         </div>
       `;
@@ -295,6 +297,12 @@ function renderTray() {
     savePicked();
     renderTray();
     renderGrid();
+  });
+  els.traySlots.querySelectorAll("[data-title-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const clip = pickedClips[Number(btn.dataset.titleIdx)];
+      if (clip) applyClipTitleAsVideoTitle(clip.title);
+    });
   });
   els.traySlots.querySelectorAll("[data-rm]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -331,6 +339,7 @@ function renderGrid() {
         <div class="vtitle">${esc(clip.title)}</div>
         <div class="vactions">
           <button type="button" class="btn btn-ghost btn-play">▶</button>
+          <button type="button" class="btn btn-ghost btn-title" title="इस वीडियो का टाइटल हेडर व MP4 नाम के लिए चुनें">📋</button>
           <button type="button" class="btn ${picked ? "btn-accent" : "btn-primary"} btn-pick">
             ${picked ? `✓ #${5 - pIdx}` : "+ Pick"}
           </button>
@@ -345,6 +354,7 @@ function renderGrid() {
 
     card.querySelector(".vthumb").addEventListener("click", () => openPreview(clip));
     card.querySelector(".btn-play").addEventListener("click", () => openPreview(clip));
+    card.querySelector(".btn-title").addEventListener("click", () => applyClipTitleAsVideoTitle(clip.title));
     card.querySelector(".btn-pick").addEventListener("click", () => togglePick(clip));
     card.querySelector(".btn-dl")?.addEventListener("click", () => {
       chrome.runtime.sendMessage({
@@ -426,6 +436,17 @@ function syncTopicFromKeyword(force = false) {
   lastAutoTopic = generated;
   els.topicTitle.value = generated;
   chrome.storage.local.set({ rss_ext_topic: generated });
+}
+
+/** Use a copied/picked clip's title as the final video header & MP4 filename. */
+function applyClipTitleAsVideoTitle(rawTitle) {
+  const clean = String(rawTitle || "").trim();
+  if (!clean) return;
+  topicManuallyEdited = false;
+  lastAutoTopic = clean;
+  els.topicTitle.value = clean;
+  chrome.storage.local.set({ rss_ext_topic: clean });
+  els.statusText.textContent = `🏷️ वीडियो टाइटल सेट: "${clean}" — यही हेडर और MP4 नाम में आएगा`;
 }
 
 async function handleSearch(e) {

@@ -50,14 +50,46 @@ def _fit_condensed_font(
 ) -> ImageFont.FreeTypeFont:
     size = start_size
     dummy = Image.new("RGBA", (10, 10))
-    draw = ImageDraw.Draw(dummy)
     while size >= min_size:
         font = _load_font(filename, size)
-        bbox = draw.textbbox((0, 0), text, font=font, stroke_width=5)
-        if (bbox[2] - bbox[0]) <= max_width:
+        if _banner_text_width(text, font) <= max_width:
             return font
         size -= 4
     return _load_font(filename, min_size)
+
+
+def _banner_text_width(text: str, font) -> int:
+    """Measure text width with emoji support (falls back to PIL textbbox)."""
+    probe = Image.new("RGBA", (10, 10))
+    try:
+        with Pilmoji(probe) as p:
+            return int(p.getsize(text, font=font)[0])
+    except Exception:
+        bbox = ImageDraw.Draw(probe).textbbox((0, 0), text, font=font, stroke_width=5)
+        return bbox[2] - bbox[0]
+
+
+def _draw_banner_text(img: Image.Image, x: int, y: int, text: str, font, fill: tuple) -> None:
+    """Draw header text with color emoji support and black outline."""
+    try:
+        with Pilmoji(img) as p:
+            p.text(
+                (x, y),
+                text,
+                font=font,
+                fill=fill,
+                stroke_width=5,
+                stroke_fill=(0, 0, 0, 255),
+            )
+    except Exception:
+        ImageDraw.Draw(img).text(
+            (x, y),
+            text,
+            font=font,
+            fill=fill,
+            stroke_width=5,
+            stroke_fill=(0, 0, 0, 255),
+        )
 
 
 def render_top_banner(cfg: OverlayConfig, out_path: Path) -> Path:
@@ -82,57 +114,25 @@ def render_top_banner(cfg: OverlayConfig, out_path: Path) -> Path:
     line1_full = f"{w_word} {a_word}".strip()
     font1 = _fit_condensed_font(line1_full, "Anton-Regular.ttf", 84, WIDTH - 110)
 
-    # Measure widths to center the two-color line
+    # Measure widths to center the two-color line (emoji-aware)
     if w_word and a_word:
-        space_w = draw.textbbox((0, 0), " ", font=font1)[2]
-        w_box = draw.textbbox((0, 0), w_word, font=font1, stroke_width=5)
-        a_box = draw.textbbox((0, 0), a_word, font=font1, stroke_width=5)
-        w_w = w_box[2] - w_box[0]
-        a_w = a_box[2] - a_box[0]
+        space_w = _banner_text_width(" ", font1)
+        w_w = _banner_text_width(w_word, font1)
+        a_w = _banner_text_width(a_word, font1)
         total_w = w_w + space_w + a_w
         start_x = (WIDTH - total_w) // 2
         y1 = 76
-        draw.text(
-            (start_x, y1),
-            w_word,
-            font=font1,
-            fill=(255, 255, 255, 255),
-            stroke_width=5,
-            stroke_fill=(0, 0, 0, 255),
-        )
-        draw.text(
-            (start_x + w_w + space_w, y1),
-            a_word,
-            font=font1,
-            fill=(255, 42, 42, 255),
-            stroke_width=5,
-            stroke_fill=(0, 0, 0, 255),
-        )
+        _draw_banner_text(img, start_x, y1, w_word, font1, (255, 255, 255, 255))
+        _draw_banner_text(img, start_x + w_w + space_w, y1, a_word, font1, (255, 42, 42, 255))
     elif line1_full:
-        bbox = draw.textbbox((0, 0), line1_full, font=font1, stroke_width=5)
-        x1 = (WIDTH - (bbox[2] - bbox[0])) // 2
-        draw.text(
-            (x1, 76),
-            line1_full,
-            font=font1,
-            fill=(255, 255, 255, 255),
-            stroke_width=5,
-            stroke_fill=(0, 0, 0, 255),
-        )
+        x1 = (WIDTH - _banner_text_width(line1_full, font1)) // 2
+        _draw_banner_text(img, x1, 76, line1_full, font1, (255, 255, 255, 255))
 
     line2 = cfg.title_line2_cyan.strip().upper()
     if line2:
         font2 = _fit_condensed_font(line2, "Anton-Regular.ttf", 84, WIDTH - 110)
-        bbox2 = draw.textbbox((0, 0), line2, font=font2, stroke_width=5)
-        x2 = (WIDTH - (bbox2[2] - bbox2[0])) // 2
-        draw.text(
-            (x2, 206),
-            line2,
-            font=font2,
-            fill=(38, 224, 255, 255),
-            stroke_width=5,
-            stroke_fill=(0, 0, 0, 255),
-        )
+        x2 = (WIDTH - _banner_text_width(line2, font2)) // 2
+        _draw_banner_text(img, x2, 206, line2, font2, (38, 224, 255, 255))
 
     img.save(out_path, "PNG")
     return out_path

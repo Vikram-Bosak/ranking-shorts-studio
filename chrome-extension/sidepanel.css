@@ -265,6 +265,13 @@ input[type="text"], input[type="password"] {
   border-color: rgba(255, 159, 10, 0.45);
   color: #ffcf70;
 }
+.tray-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
 .tray-actions { display: flex; gap: 6px; }
 .tray-actions input { flex: 1; }
 .log-box {

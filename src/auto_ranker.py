@@ -55,42 +55,38 @@ def _base_word(tag: str) -> str:
 
 
 def split_folder_title(folder_title: str) -> tuple[str, str, str]:
-    """Split a Google Drive folder name into (Line1 White, Line1 Red, Line2 Cyan)."""
+    """Split the exact given title into (Line1 White, Line1 Red, Line2 Cyan) without adding/removing words.
+
+    Use '|' or '/' to force an exact line break, e.g. 'RANKING CHRISTMAS | CRAZY MOMENTS'.
+    Emoji and Unicode characters are preserved as-is.
+    """
     cleaned = re.sub(r"\s+", " ", folder_title.strip())
     if not cleaned:
         return ("RANKING", "VIRAL", "CRAZY MOMENTS")
 
     if "|" in cleaned or "/" in cleaned:
         parts = re.split(r"\s*[|/]\s*", cleaned, maxsplit=1)
-        l1_words = parts[0].split()
-        l2 = parts[1].upper() if len(parts) > 1 else "MOMENTS"
-        if len(l1_words) >= 2:
-            return (l1_words[0].upper(), " ".join(l1_words[1:]).upper(), l2)
-        return ("RANKING", parts[0].upper(), l2)
+        left_words = parts[0].split()
+        l2 = parts[1].upper() if len(parts) > 1 else ""
+        if not l2:
+            return (left_words[0].upper() if left_words else "", " ".join(left_words[1:]).upper(), "")
+        if len(left_words) >= 2:
+            return (left_words[0].upper(), " ".join(left_words[1:]).upper(), l2)
+        return (parts[0].upper(), "", l2)
 
-    words = cleaned.split()
-    upper_words = [w.upper() for w in words]
+    words = [w.upper() for w in cleaned.split()]
+    if len(words) == 1:
+        return (words[0], "", "")
+    if len(words) == 2:
+        return (words[0], words[1], "")
+    if len(words) == 3:
+        return (words[0], words[1], words[2])
 
-    if len(upper_words) == 1:
-        return ("RANKING", upper_words[0], "TOP MOMENTS")
-    if len(upper_words) == 2:
-        return ("RANKING", upper_words[0], upper_words[1])
-    if len(upper_words) == 3:
-        return (upper_words[0], upper_words[1], upper_words[2])
-
-    if upper_words[0] in {"RANKING", "TOP", "BEST"}:
-        split_idx = 3 if len(upper_words) >= 5 else max(2, len(upper_words) // 2 + 1)
-        return (
-            upper_words[0],
-            " ".join(upper_words[1:split_idx]),
-            " ".join(upper_words[split_idx:]),
-        )
-
-    mid = len(upper_words) // 2
+    split_idx = 2 if len(words) == 4 else (len(words) + 1) // 2
     return (
-        upper_words[0],
-        " ".join(upper_words[1:mid]) or upper_words[0],
-        " ".join(upper_words[mid:]),
+        words[0],
+        " ".join(words[1:split_idx]),
+        " ".join(words[split_idx:]),
     )
 
 
