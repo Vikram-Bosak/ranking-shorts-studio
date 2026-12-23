@@ -178,7 +178,7 @@ function loadSavedChannels() {
     const raw = JSON.parse(localStorage.getItem("rss_channels") || "[]");
     if (Array.isArray(raw) && raw.length) return raw;
   } catch {}
-  return ["@TheRank_Pulse"];
+  return ["@TheRank_Pulse", "@ViralVibeShorts-f4d"];
 }
 
 function saveChannelsList(list) {
@@ -395,7 +395,7 @@ async function resolvePlayablePreviewUrl(outName) {
 
 function getThreeYouTubeChannels() {
   const saved = loadSavedChannels().filter((c) => c && c.trim());
-  const defaults = ["@TheRank_Pulse", "@Channel2", "@Channel3"];
+  const defaults = ["@TheRank_Pulse", "@ViralVibeShorts-f4d", "@Channel3"];
   const out = [];
   for (let i = 0; i < 3; i += 1) {
     out.push(saved[i] || defaults[i] || `@Channel${i + 1}`);
