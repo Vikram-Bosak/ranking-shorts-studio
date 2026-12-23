@@ -487,8 +487,23 @@ h1 {
   font-size: 12.5px;
 }
 .link-primary { background: #1a73e8; color: #fff; }
-.link-mp4 { background: #22c55e; color: #09130c; }
-.link-gh { background: #242f44; color: #e2e8f0; }
+.link-mp4,
+.history-item a.link-mp4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #16a34a;
+  color: #ffffff !important;
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 12.5px;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.link-mp4:hover { background: #15803d; }
+.link-gh,
+.history-item a.link-gh { background: #242f44; color: #e2e8f0; }
 
 .runs-history {
   margin-top: 12px;

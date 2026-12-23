@@ -736,13 +736,16 @@ async function fetchRecentRuns() {
               linkBox.prepend(ytA);
             }
 
-            const dlMenu = createDownloadMenuElement({
-              mp4Url: relInfo.mp4Url,
-              outName,
-              runId: run.id,
-              onUploaded: () => fetchRecentRuns(),
-            });
-            linkBox.prepend(dlMenu);
+            const dlA = document.createElement("a");
+            dlA.className = "link-mp4";
+            dlA.style.padding = "5px 10px";
+            dlA.style.fontSize = "12px";
+            dlA.href = relInfo.mp4Url;
+            dlA.download = outName;
+            dlA.target = "_blank";
+            dlA.rel = "noopener";
+            dlA.textContent = "⬇️ MP4";
+            linkBox.prepend(dlA);
             linkBox.prepend(playBtn);
 
             if (!autoLoadedLatest && !els.outputVideoPlayer.src) {
