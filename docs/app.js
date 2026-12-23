@@ -1,4 +1,9 @@
 const WORKFLOW_FILE = "generate-ranking-short.yml";
+const DEFAULT_DRIVE_FOLDERS = [
+  { name: "@TheRank_Pulse", folder_url: "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9" },
+  { name: "@ViralVibeShorts-f4d", folder_url: "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX" },
+  { name: "@Channel3", folder_url: "https://drive.google.com/drive/folders/1AmOTjpcobp4MkzknPkQVYQ82PKmAfSiV" },
+];
 
 const els = {
   btnThemeToggle: document.getElementById("btnThemeToggle"),
@@ -423,9 +428,10 @@ function loadDriveFolders() {
   const names = getThreeChannelNames();
   return [0, 1, 2].map((i) => {
     const item = saved[i] || {};
+    const def = DEFAULT_DRIVE_FOLDERS[i] || {};
     return {
-      name: String(item.name || names[i] || `Channel ${i + 1}`),
-      folder_url: extractDriveFolderUrl(item.folder_url || item.url || item.folder_id || ""),
+      name: String(item.name || def.name || names[i] || `Channel ${i + 1}`),
+      folder_url: extractDriveFolderUrl(item.folder_url || item.url || item.folder_id || def.folder_url || ""),
     };
   });
 }
