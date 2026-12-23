@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261217b" />
+  <link rel="stylesheet" href="styles.css?v=20261223d" />
 </head>
 <body>
   <div class="app-shell">
@@ -20,6 +20,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btnThemeToggle" class="btn btn-secondary" type="button" title="Switch Light / Dark Mode">🌙 Dark</button>
         <a class="btn btn-secondary" style="text-decoration:none;" href="index.html">🎬 Back to Rank Studio</a>
         <a class="btn btn-secondary" style="text-decoration:none;" href="https://vikram-bosak.github.io/yt-ranking-tracker/" target="_blank" rel="noopener">📊 YT Tracker ↗</a>
         <a class="btn btn-accent" style="text-decoration:none;" href="downloads/the-rank-pulse-extension.zip" download>⬇️ Download v1.0.8 (.zip)</a>
@@ -271,6 +272,19 @@
   </div>
 
   <script>
+    const btnThemeToggle = document.getElementById("btnThemeToggle");
+    function applyExtTheme(theme) {
+      const mode = theme === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", mode);
+      localStorage.setItem("rss_theme", mode);
+      if (btnThemeToggle) btnThemeToggle.textContent = mode === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+    btnThemeToggle?.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyExtTheme(cur === "dark" ? "light" : "dark");
+    });
+    applyExtTheme(localStorage.getItem("rss_theme") || "light");
+
     const filterWrap = document.getElementById("changelogFilters");
     const cards = [...document.querySelectorAll(".ext-ver-card")];
     filterWrap?.querySelectorAll("[data-filter]").forEach((btn) => {

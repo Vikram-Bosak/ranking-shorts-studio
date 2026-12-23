@@ -914,3 +914,129 @@ h1 {
 @media (max-width: 680px) {
   .yt-direct-channels { grid-template-columns: 1fr; }
 }
+
+/* Light Mode Theme (High-Contrast Clear UI) */
+[data-theme="light"] {
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --card-border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --primary: #2563eb;
+  --accent: #ea580c;
+  --green: #16a34a;
+  --danger: #dc2626;
+}
+[data-theme="light"] body {
+  background: linear-gradient(180deg, #e2e8f0 0%, #f8fafc 40%, #f1f5f9 100%);
+  color: var(--text);
+}
+[data-theme="light"] .card {
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+[data-theme="light"] .field span {
+  color: #1e293b;
+}
+[data-theme="light"] .field input[type="text"],
+[data-theme="light"] .field input[type="url"],
+[data-theme="light"] .field input[type="password"],
+[data-theme="light"] .field input[type="number"],
+[data-theme="light"] .ext-clip-url {
+  background: #ffffff;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+[data-theme="light"] .btn-secondary {
+  background: #e2e8f0;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+[data-theme="light"] .btn-secondary:hover {
+  background: #cbd5e1;
+}
+[data-theme="light"] .pill-status.online {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+[data-theme="light"] .pill-status.offline {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+[data-theme="light"] .ch-pill {
+  background: #e2e8f0;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+[data-theme="light"] .ch-pill.active {
+  background: #ffedd5;
+  color: #c2410c;
+  border-color: #fb923c;
+}
+[data-theme="light"] .ext-clip-row,
+[data-theme="light"] .run-box,
+[data-theme="light"] .history-item,
+[data-theme="light"] .gh-step,
+[data-theme="light"] .yt-direct-box,
+[data-theme="light"] .ext-feat-card,
+[data-theme="light"] .ext-ver-card {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+[data-theme="light"] .ext-clip-meta,
+[data-theme="light"] .yt-direct-head,
+[data-theme="light"] .ext-ver-card ul {
+  color: #1e293b;
+}
+[data-theme="light"] .yt-ch-btn {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+[data-theme="light"] .yt-ch-btn:hover {
+  background: #fef2f2;
+  border-color: #dc2626;
+}
+[data-theme="light"] .yt-ch-badge {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+[data-theme="light"] .yt-upload-status {
+  color: #b45309;
+  font-weight: 600;
+}
+[data-theme="light"] .link-mp4 {
+  background: #16a34a;
+  color: #ffffff;
+}
+[data-theme="light"] .link-gh {
+  background: #e2e8f0;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+[data-theme="light"] .preview-tabs .tab {
+  background: #e2e8f0;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+[data-theme="light"] .preview-tabs .tab.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+[data-theme="light"] .mode-btn {
+  background: #e2e8f0;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+[data-theme="light"] .mode-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+[data-theme="light"] .ext-ver-card code,
+[data-theme="light"] .ext-feat-card code {
+  background: #e2e8f0;
+  color: #0369a1;
+}

@@ -2,6 +2,7 @@ const WORKFLOW_FILE = "generate-ranking-short.yml";
 const UPLOAD_WORKFLOW_FILE = "upload-youtube.yml";
 
 const els = {
+  btnThemeToggle: document.getElementById("btnThemeToggle"),
   setupPanel: document.getElementById("setupPanel"),
   btnToggleSetup: document.getElementById("btnToggleSetup"),
   connBadge: document.getElementById("connBadge"),
@@ -1097,5 +1098,20 @@ function bootStudio(fromHash = false) {
   }
 }
 
+function applyTheme(theme) {
+  const mode = theme === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", mode);
+  localStorage.setItem("rss_theme", mode);
+  if (els.btnThemeToggle) {
+    els.btnThemeToggle.textContent = mode === "dark" ? "☀️ Light" : "🌙 Dark";
+  }
+}
+
+els.btnThemeToggle?.addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") || "light";
+  applyTheme(cur === "dark" ? "light" : "dark");
+});
+
 window.addEventListener("hashchange", () => bootStudio(true));
+applyTheme(localStorage.getItem("rss_theme") || "light");
 bootStudio(true);
