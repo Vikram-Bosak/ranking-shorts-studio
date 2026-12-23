@@ -32,7 +32,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    print(f"\n👉 Browser खुलने पर कृपया '{args.channel_name}' वाले Google/YouTube अकाउंट से Sign in करें...")
+    print(f"\n👉 Browser खुलने पर कृपया अपने Google Email से Sign in करें और '{args.channel_name}' चैनल चुनें (एक ही Email से तीनों चैनल बारी-बारी --slot 1, 2, 3 में लिंक हो जाते हैं)...")
     flow = InstalledAppFlow.from_client_secrets_file(args.client_secrets, SCOPES)
     creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")
 

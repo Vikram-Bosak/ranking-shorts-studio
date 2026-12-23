@@ -491,53 +491,43 @@ async function triggerYoutubeUploadForRun(runId, channelName, statusEl, onSucces
 
 function createDownloadMenuElement({ mp4Url, outName, runId, onUploaded }) {
   const wrap = document.createElement("div");
-  wrap.className = "dl-menu-wrap";
+  wrap.className = "direct-upload-bar";
 
-  const trigger = document.createElement("button");
-  trigger.type = "button";
-  trigger.className = "dl-trigger";
-  trigger.innerHTML = `⬇️ Download ▾`;
-
-  const dropdown = document.createElement("div");
-  dropdown.className = "dl-dropdown hidden";
+  const topRow = document.createElement("div");
+  topRow.className = "direct-actions-row";
 
   const directLink = document.createElement("a");
-  directLink.className = "dl-opt-btn direct";
+  directLink.className = "link-mp4";
   directLink.href = mp4Url;
   directLink.download = outName || "ranking_short.mp4";
   directLink.target = "_blank";
   directLink.rel = "noopener";
-  directLink.innerHTML = `<span>⬇️ Direct Download</span><span class="hint">MP4</span>`;
-  directLink.addEventListener("click", () => {
-    dropdown.classList.add("hidden");
-  });
+  directLink.textContent = `⬇️ Direct Download MP4`;
+  topRow.appendChild(directLink);
 
-  const uploadOptBtn = document.createElement("button");
-  uploadOptBtn.type = "button";
-  uploadOptBtn.className = "dl-opt-btn yt";
-  uploadOptBtn.innerHTML = `<span>📺 Upload to YouTube</span><span class="hint">Unlisted ▾</span>`;
-
-  const picker = document.createElement("div");
-  picker.className = "yt-channel-picker hidden";
+  const ytBox = document.createElement("div");
+  ytBox.className = "yt-direct-box";
 
   const statusEl = document.createElement("div");
   statusEl.className = "yt-upload-status";
 
-  const renderChannelsInPicker = () => {
+  const renderChannels = () => {
     const channels = getThreeYouTubeChannels();
-    picker.innerHTML = `
-      <div class="yt-picker-head">
-        <span>चैनल चुनें (Unlisted सेव होगा):</span>
-        <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 6px;font-size:10.5px;" data-edit-ch="1">✏️ Edit</button>
+    ytBox.innerHTML = `
+      <div class="yt-direct-head">
+        <span>📺 <strong>YouTube Unlisted Upload</strong> (1 Email · 3 Channels):</span>
+        <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" data-edit-ch="1">✏️ Edit 3 Channels</button>
       </div>
-      <div class="yt-edit-box hidden">
+      <div class="yt-edit-box hidden" style="margin-bottom:8px;">
         <input type="text" data-ch-idx="0" value="${esc(channels[0])}" placeholder="Channel 1 (@handle)" />
         <input type="text" data-ch-idx="1" value="${esc(channels[1])}" placeholder="Channel 2 (@handle)" />
         <input type="text" data-ch-idx="2" value="${esc(channels[2])}" placeholder="Channel 3 (@handle)" />
         <button type="button" class="btn btn-primary btn-sm" data-save-ch="1">Save 3 Channels</button>
       </div>
+      <div class="yt-direct-channels"></div>
     `;
 
+    const grid = ytBox.querySelector(".yt-direct-channels");
     channels.forEach((ch, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -545,60 +535,38 @@ function createDownloadMenuElement({ mp4Url, outName, runId, onUploaded }) {
       btn.innerHTML = `<span>${idx + 1}. ${esc(ch)}</span><span class="yt-ch-badge">Unlisted</span>`;
       btn.addEventListener("click", () => {
         if (!runId) {
-          statusEl.textContent = "❌ Run ID नहीं मिला — History से प्ले करें।";
+          statusEl.textContent = "❌ Run ID नहीं मिला — History से ▶ Play दबाएँ।";
           return;
         }
-        picker.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = true; });
+        grid.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = true; });
         triggerYoutubeUploadForRun(runId, ch, statusEl, (ytUpload) => {
-          picker.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = false; });
+          grid.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = false; });
           if (onUploaded) onUploaded(ytUpload);
         });
       });
-      picker.appendChild(btn);
+      grid.appendChild(btn);
     });
 
-    picker.appendChild(statusEl);
+    ytBox.appendChild(statusEl);
 
-    const editBtn = picker.querySelector("[data-edit-ch]");
-    const editBox = picker.querySelector(".yt-edit-box");
-    const saveBtn = picker.querySelector("[data-save-ch]");
-    editBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      editBox?.classList.toggle("hidden");
-    });
-    saveBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
+    const editBtn = ytBox.querySelector("[data-edit-ch]");
+    const editBox = ytBox.querySelector(".yt-edit-box");
+    const saveBtn = ytBox.querySelector("[data-save-ch]");
+    editBtn?.addEventListener("click", () => editBox?.classList.toggle("hidden"));
+    saveBtn?.addEventListener("click", () => {
       const updated = [0, 1, 2].map((i) => {
-        const val = picker.querySelector(`input[data-ch-idx="${i}"]`)?.value.trim();
+        const val = ytBox.querySelector(`input[data-ch-idx="${i}"]`)?.value.trim();
         return val || `@Channel${i + 1}`;
       });
       saveChannelsList(updated);
       renderChannelPresets();
-      renderChannelsInPicker();
+      renderChannels();
     });
   };
 
-  renderChannelsInPicker();
-
-  uploadOptBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    picker.classList.toggle("hidden");
-  });
-
-  trigger.addEventListener("click", (e) => {
-    e.stopPropagation();
-    document.querySelectorAll(".dl-dropdown").forEach((d) => {
-      if (d !== dropdown) d.classList.add("hidden");
-    });
-    dropdown.classList.toggle("hidden");
-  });
-
-  dropdown.addEventListener("click", (e) => e.stopPropagation());
-  dropdown.appendChild(directLink);
-  dropdown.appendChild(uploadOptBtn);
-  dropdown.appendChild(picker);
-  wrap.appendChild(trigger);
-  wrap.appendChild(dropdown);
+  renderChannels();
+  wrap.appendChild(topRow);
+  wrap.appendChild(ytBox);
   return wrap;
 }
 

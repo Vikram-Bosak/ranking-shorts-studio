@@ -356,40 +356,25 @@
       els.videoPlayer.src = `/api/jobs/${job.job_id}/video?t=${Date.now()}`;
       els.videoActions.innerHTML = "";
 
-      const wrap = document.createElement("div");
-      wrap.className = "dl-menu-wrap";
       const channels = getThreeChannels();
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%;align-items:center;";
       wrap.innerHTML = `
-        <button type="button" class="dl-trigger">⬇️ Download ▾</button>
-        <div class="dl-dropdown hidden">
-          <a class="dl-opt" style="color:#86efac;" href="/api/jobs/${job.job_id}/download">
-            <span>⬇️ Direct Download</span><span>MP4</span>
-          </a>
-          <button type="button" class="dl-opt" data-yt-toggle="1" style="color:#fca5a5;">
-            <span>📺 Upload to YouTube</span><span>Unlisted ▾</span>
-          </button>
-          <div class="yt-ch-list hidden">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <a class="a-dl" href="/api/jobs/${job.job_id}/download">⬇️ Direct Download MP4</a>
+          ${job.drive_upload?.web_view_link ? `<a class="a-drive" href="${job.drive_upload.web_view_link}" target="_blank" rel="noopener">📁 Open in Google Drive</a>` : ""}
+          ${job.youtube_upload?.watch_url ? `<a class="a-drive" style="background:#ef4444;" href="${job.youtube_upload.watch_url}" target="_blank" rel="noopener">📺 ${job.youtube_upload.channel_name || "YouTube"} (Unlisted)</a>` : ""}
+        </div>
+        <div style="width:100%;background:#0d1320;border:1px solid #28344d;border-radius:11px;padding:9px 10px;">
+          <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:7px;">📺 <strong>YouTube Unlisted Upload</strong> (1 Email · 3 Channels):</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
             ${channels.map((ch, i) => `<button type="button" class="yt-ch-btn" data-ch="${ch}"><span>${i + 1}. ${ch}</span><span style="font-size:10px;color:#fca5a5;">Unlisted</span></button>`).join("")}
-            <div class="sub" data-yt-status="1" style="font-size:11px;color:#fcd34d;"></div>
           </div>
+          <div class="sub" data-yt-status="1" style="font-size:11px;color:#fcd34d;margin-top:6px;"></div>
         </div>
       `;
 
-      const trigger = wrap.querySelector(".dl-trigger");
-      const dropdown = wrap.querySelector(".dl-dropdown");
-      const chList = wrap.querySelector(".yt-ch-list");
       const statusEl = wrap.querySelector("[data-yt-status]");
-
-      trigger.addEventListener("click", (e) => {
-        e.stopPropagation();
-        dropdown.classList.toggle("hidden");
-      });
-      wrap.querySelector("[data-yt-toggle]").addEventListener("click", (e) => {
-        e.stopPropagation();
-        chList.classList.toggle("hidden");
-      });
-      dropdown.addEventListener("click", (e) => e.stopPropagation());
-
       wrap.querySelectorAll(".yt-ch-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const ch = btn.dataset.ch;
@@ -414,26 +399,6 @@
       });
 
       els.videoActions.appendChild(wrap);
-
-      if (job.drive_upload?.web_view_link) {
-        const a = document.createElement("a");
-        a.className = "a-drive";
-        a.href = job.drive_upload.web_view_link;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = "📁 Open in Google Drive";
-        els.videoActions.appendChild(a);
-      }
-      if (job.youtube_upload?.watch_url) {
-        const y = document.createElement("a");
-        y.className = "a-drive";
-        y.style.background = "#ef4444";
-        y.href = job.youtube_upload.watch_url;
-        y.target = "_blank";
-        y.rel = "noopener";
-        y.textContent = `📺 ${job.youtube_upload.channel_name || "YouTube"} (Unlisted)`;
-        els.videoActions.appendChild(y);
-      }
     }
 
     function renderActiveJob(job) {
