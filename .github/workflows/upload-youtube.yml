@@ -1,0 +1,107 @@
+name: Upload Short to YouTube (Unlisted)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "GitHub Actions run ID of the rendered video release (tag: run-<run_id>)"
+        required: true
+        type: string
+      youtube_channel:
+        description: "Target YouTube channel name/handle (Channel 1, 2, or 3)"
+        required: true
+        type: string
+      youtube_title:
+        description: "Optional custom YouTube title (blank = auto-generated)"
+        required: false
+        default: ""
+        type: string
+      youtube_description:
+        description: "Optional custom YouTube description (blank = auto-generated)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  upload-youtube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install YouTube API dependencies
+        run: |
+          pip install -q google-api-python-client google-auth google-auth-oauthlib
+
+      - name: Download rendered MP4 from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release_assets
+          gh release download "run-${{ inputs.run_id }}" --dir release_assets --pattern "*.mp4" --pattern "result.json"
+          ls -lh release_assets
+
+      - name: Upload MP4 to YouTube as Unlisted
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNELS_JSON: ${{ secrets.YOUTUBE_CHANNELS_JSON }}
+          YOUTUBE_CHANNEL_1_NAME: ${{ secrets.YOUTUBE_CHANNEL_1_NAME }}
+          YOUTUBE_CHANNEL_1_TOKEN: ${{ secrets.YOUTUBE_CHANNEL_1_TOKEN }}
+          YOUTUBE_CHANNEL_2_NAME: ${{ secrets.YOUTUBE_CHANNEL_2_NAME }}
+          YOUTUBE_CHANNEL_2_TOKEN: ${{ secrets.YOUTUBE_CHANNEL_2_TOKEN }}
+          YOUTUBE_CHANNEL_3_NAME: ${{ secrets.YOUTUBE_CHANNEL_3_NAME }}
+          YOUTUBE_CHANNEL_3_TOKEN: ${{ secrets.YOUTUBE_CHANNEL_3_TOKEN }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+        run: |
+          MP4_FILE=$(ls release_assets/*.mp4 | head -n 1)
+          RESULT_FILE="release_assets/result.json"
+          if [ ! -f "$RESULT_FILE" ]; then RESULT_FILE=""; fi
+          python3 scripts/upload_release_youtube.py \
+            --mp4 "$MP4_FILE" \
+            --result-json "$RESULT_FILE" \
+            --channel "${{ inputs.youtube_channel }}" \
+            --title "${{ inputs.youtube_title }}" \
+            --description "${{ inputs.youtube_description }}"
+
+      - name: Update Release result.json & notes with YouTube Unlisted link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="run-${{ inputs.run_id }}"
+          if [ -f release_assets/result.json ]; then
+            gh release upload "$TAG" release_assets/result.json --clobber
+            gh release view "$TAG" --json body -q .body > old_notes.md || true
+            python3 - <<'EOF'
+          import re
+          from pathlib import Path
+
+          result_text = Path("release_assets/result.json").read_text(encoding="utf-8")
+          old_notes = Path("old_notes.md").read_text(encoding="utf-8") if Path("old_notes.md").exists() else ""
+          block = f"<!-- RESULT_JSON_START -->\n{result_text}\n<!-- RESULT_JSON_END -->"
+          if "<!-- RESULT_JSON_START -->" in old_notes:
+              new_notes = re.sub(
+                  r"<!-- RESULT_JSON_START -->[\s\S]*?<!-- RESULT_JSON_END -->",
+                  lambda _: block,
+                  old_notes,
+              )
+          else:
+              new_notes = (old_notes.rstrip() + "\n\n" + block + "\n").lstrip()
+          Path("new_notes.md").write_text(new_notes, encoding="utf-8")
+          EOF
+            gh release edit "$TAG" --notes-file new_notes.md
+          fi

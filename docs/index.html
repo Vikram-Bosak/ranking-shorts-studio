@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261217b" />
+  <link rel="stylesheet" href="styles.css?v=20261223a" />
 </head>
 <body>
   <div class="app-shell">
@@ -20,6 +20,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <a class="btn btn-secondary" style="text-decoration:none;" href="#studioChangelog">📜 Changelog</a>
         <a class="btn btn-secondary" style="text-decoration:none;" href="extension.html">🧩 Extension Hub (v1.0.8)</a>
         <a class="btn btn-secondary" style="text-decoration:none;" href="downloads/the-rank-pulse-extension.zip" download>⬇️ Extension (.zip)</a>
         <a class="btn btn-secondary" style="text-decoration:none;" href="finder.html">🔍 Short Video Finder</a>
@@ -117,8 +118,8 @@
 
           <div class="field" style="margin-top:10px;">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
-              <input id="chkYoutubeUnlisted" type="checkbox" checked style="width:16px;height:16px;accent-color:#ef4444;" />
-              <span>📺 <strong>चयनित चैनल (<span id="ytTargetChannelLabel">@TheRank_Pulse</span>) में Unlisted सेव करें</strong> (पब्लिक नहीं होगा, Title &amp; Description के साथ अपलोड होगा)</span>
+              <input id="chkYoutubeUnlisted" type="checkbox" style="width:16px;height:16px;accent-color:#ef4444;" />
+              <span>📺 <strong>रेंडर के साथ ऑटो-अपलोड करें (<span id="ytTargetChannelLabel">@TheRank_Pulse</span> · Unlisted)</strong> (या रेंडर के बाद Download बटन से 3 में से किसी भी चैनल पर अपलोड करें)</span>
             </label>
             <div class="grid-2" style="margin-top:8px;">
               <label class="field">
@@ -206,8 +207,65 @@
         </div>
       </aside>
     </main>
+
+    <!-- Project Changelog Section on Landing Page -->
+    <section id="studioChangelog" class="card" style="margin-top:18px;">
+      <div class="card-header">
+        <h2>📜 Project Changelog &amp; Recent Updates</h2>
+        <a class="btn btn-secondary btn-sm" style="text-decoration:none;" href="extension.html">🧩 Full Extension Changelog (v1.0.0 → v1.0.8) ↗</a>
+      </div>
+
+      <div class="ext-timeline">
+        <article class="ext-ver-card">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">Studio v2.2</span>
+              <span class="ext-tag latest">Latest</span>
+              <span class="ext-tag feat">Feature</span>
+              <strong>Download 2-Option Menu: Direct Download &amp; 3-Channel YouTube Unlisted Upload</strong>
+            </div>
+            <span class="hint">23 Dec 2026</span>
+          </div>
+          <ul>
+            <li><strong>2-Option Download Button:</strong> वीडियो रेंडर होने के बाद <code>⬇️ Download ▾</code> बटन पर क्लिक करने पर अब दो विकल्प मिलते हैं — <strong>⬇️ Direct Download (MP4)</strong> और <strong>📺 Upload to YouTube (Unlisted)</strong>।</li>
+            <li><strong>3-Channel YouTube Picker:</strong> Upload चुनने पर <strong>3 YouTube चैनल्स</strong> की लिस्ट खुलती है (जिसे <code>✏️ Edit</code> से कस्टमाइज़ भी किया जा सकता है)। चुने गए चैनल पर वीडियो सीधे <strong>Unlisted</strong> सेव होता है ताकि आप बाद में YouTube Studio में एडिट करके पब्लिश कर सकें।</li>
+            <li><strong>On-Demand Upload Workflow:</strong> GitHub Actions में नया <code>upload-youtube.yml</code> वर्कफ़्लो और FastAPI में मल्टी-चैनल <code>POST /api/jobs/{id}/youtube</code> सपोर्ट जोड़ा गया।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">Studio v2.1</span>
+              <span class="ext-tag feat">Feature</span>
+              <strong>3-Channel YouTube Unlisted Support &amp; Auto Title/Description</strong>
+            </div>
+            <span class="hint">Commit 4b95da2</span>
+          </div>
+          <ul>
+            <li><strong>Multi-Channel OAuth2:</strong> 3 YouTube चैनल्स (<code>YOUTUBE_CHANNEL_1..3_NAME/TOKEN</code> व <code>YOUTUBE_CHANNELS_JSON</code>) का बैकएंड सपोर्ट और 5→1 रैंकिंग के आधार पर ऑटो YouTube Title + Description जेनरेशन।</li>
+            <li><strong>Responsive Studio &amp; Extension Hub:</strong> मोबाइल, टैबलेट और डेस्कटॉप के लिए पूरा Rank Studio व <code>extension.html</code> रिस्पॉन्सिव बनाया गया।</li>
+          </ul>
+        </article>
+
+        <article class="ext-ver-card">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">Extension v1.0.8</span>
+              <span class="ext-tag fix">Fix</span>
+              <strong>YouTube Pick Numbering &amp; Instagram Logged-In CDN Resolver (v1.0.7)</strong>
+            </div>
+            <span class="hint">Commits a11d34e · 230ea3b</span>
+          </div>
+          <ul>
+            <li><strong>Unique #1–#5 Pick Badges:</strong> हर चुने गए वीडियो कार्ड पर अलग क्रम (<code>✓ #1 Picked</code> से <code>✓ #5 Picked</code>) और YouTube SPA कार्ड रीसाइक्लिंग फिक्स।</li>
+            <li><strong>Instagram CDN Resolver:</strong> लॉग-इन Chrome सेशन से सीधे <code>.mp4</code> CDN लिंक निकालकर क्लाउड रेंडरिंग को फेल-सेफ़ बनाया गया।</li>
+          </ul>
+        </article>
+      </div>
+    </section>
   </div>
 
-  <script src="app.js?v=20261217b"></script>
+  <script src="app.js?v=20261223a"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 const WORKFLOW_FILE = "generate-ranking-short.yml";
+const UPLOAD_WORKFLOW_FILE = "upload-youtube.yml";
 
 const els = {
   setupPanel: document.getElementById("setupPanel"),
@@ -392,18 +393,262 @@ async function resolvePlayablePreviewUrl(outName) {
   return null;
 }
 
-async function loadVideoIntoPlayer(mp4Url, outName, titleText, waitForPages = false, ytUpload = null) {
+function getThreeYouTubeChannels() {
+  const saved = loadSavedChannels().filter((c) => c && c.trim());
+  const defaults = ["@TheRank_Pulse", "@Channel2", "@Channel3"];
+  const out = [];
+  for (let i = 0; i < 3; i += 1) {
+    out.push(saved[i] || defaults[i] || `@Channel${i + 1}`);
+  }
+  return out;
+}
+
+async function triggerYoutubeUploadForRun(runId, channelName, statusEl, onSuccess) {
+  const repo = els.ghRepo.value.trim();
+  const branch = els.ghBranch.value.trim() || "main";
+  const token = els.ghToken.value.trim();
+  if (!repo || !token) {
+    els.setupPanel.classList.remove("hidden");
+    alert("पहले GitHub Repository और PAT कनेक्ट करें।");
+    return;
+  }
+  if (!runId) {
+    if (statusEl) statusEl.textContent = "❌ Run ID नहीं मिला।";
+    return;
+  }
+
+  const dispatchedAt = Date.now();
+  if (statusEl) {
+    statusEl.textContent = `⏳ '${channelName}' पर Unlisted अपलोड शुरू हो रहा है...`;
+  }
+
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/${UPLOAD_WORKFLOW_FILE}/dispatches`,
+      {
+        method: "POST",
+        headers: {
+          ...getGhHeaders(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ref: branch,
+          inputs: {
+            run_id: String(runId),
+            youtube_channel: channelName,
+            youtube_title: els.ytCustomTitle ? els.ytCustomTitle.value.trim() : "",
+            youtube_description: els.ytCustomDesc ? els.ytCustomDesc.value.trim() : "",
+          },
+        }),
+      }
+    );
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`HTTP ${res.status}: ${txt}`);
+    }
+
+    const startedAt = Date.now();
+    const poll = async () => {
+      if (Date.now() - startedAt > 8 * 60 * 1000) {
+        if (statusEl) statusEl.textContent = "⚠️ Upload timeout — GitHub Actions में चेक करें।";
+        return;
+      }
+      const rRes = await fetch(
+        `https://api.github.com/repos/${repo}/actions/workflows/${UPLOAD_WORKFLOW_FILE}/runs?per_page=5&_=${Date.now()}`,
+        { headers: getGhHeaders(), cache: "no-store" }
+      );
+      if (rRes.ok) {
+        const rData = await rRes.json();
+        const target = (rData.workflow_runs || []).find(
+          (r) => new Date(r.created_at).getTime() >= dispatchedAt - 15000
+        );
+        if (target) {
+          if (target.status !== "completed") {
+            if (statusEl) statusEl.textContent = `⏳ YouTube (${channelName} · Unlisted) अपलोड हो रहा है... (${target.status})`;
+          } else if (target.conclusion !== "success") {
+            if (statusEl) statusEl.innerHTML = `❌ Upload failed (${esc(target.conclusion)}) · <a href="${esc(target.html_url)}" target="_blank" style="color:#fca5a5;">Log ↗</a>`;
+            return;
+          } else {
+            const relInfo = await fetchReleaseForRun(repo, runId);
+            const ytUpload = relInfo?.resultJson?.youtube_upload || {
+              channel_name: channelName,
+              privacy_status: "unlisted",
+              watch_url: target.html_url,
+            };
+            if (statusEl) statusEl.textContent = `✅ YouTube (${ytUpload.channel_name || channelName} · Unlisted) पर सेव हो गया!`;
+            if (onSuccess) onSuccess(ytUpload);
+            return;
+          }
+        }
+      }
+      setTimeout(poll, 3500);
+    };
+    setTimeout(poll, 2500);
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `❌ Upload failed: ${err.message}`;
+  }
+}
+
+function createDownloadMenuElement({ mp4Url, outName, runId, onUploaded }) {
+  const wrap = document.createElement("div");
+  wrap.className = "dl-menu-wrap";
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "dl-trigger";
+  trigger.innerHTML = `⬇️ Download ▾`;
+
+  const dropdown = document.createElement("div");
+  dropdown.className = "dl-dropdown hidden";
+
+  const directLink = document.createElement("a");
+  directLink.className = "dl-opt-btn direct";
+  directLink.href = mp4Url;
+  directLink.download = outName || "ranking_short.mp4";
+  directLink.target = "_blank";
+  directLink.rel = "noopener";
+  directLink.innerHTML = `<span>⬇️ Direct Download</span><span class="hint">MP4</span>`;
+  directLink.addEventListener("click", () => {
+    dropdown.classList.add("hidden");
+  });
+
+  const uploadOptBtn = document.createElement("button");
+  uploadOptBtn.type = "button";
+  uploadOptBtn.className = "dl-opt-btn yt";
+  uploadOptBtn.innerHTML = `<span>📺 Upload to YouTube</span><span class="hint">Unlisted ▾</span>`;
+
+  const picker = document.createElement("div");
+  picker.className = "yt-channel-picker hidden";
+
+  const statusEl = document.createElement("div");
+  statusEl.className = "yt-upload-status";
+
+  const renderChannelsInPicker = () => {
+    const channels = getThreeYouTubeChannels();
+    picker.innerHTML = `
+      <div class="yt-picker-head">
+        <span>चैनल चुनें (Unlisted सेव होगा):</span>
+        <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 6px;font-size:10.5px;" data-edit-ch="1">✏️ Edit</button>
+      </div>
+      <div class="yt-edit-box hidden">
+        <input type="text" data-ch-idx="0" value="${esc(channels[0])}" placeholder="Channel 1 (@handle)" />
+        <input type="text" data-ch-idx="1" value="${esc(channels[1])}" placeholder="Channel 2 (@handle)" />
+        <input type="text" data-ch-idx="2" value="${esc(channels[2])}" placeholder="Channel 3 (@handle)" />
+        <button type="button" class="btn btn-primary btn-sm" data-save-ch="1">Save 3 Channels</button>
+      </div>
+    `;
+
+    channels.forEach((ch, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "yt-ch-btn";
+      btn.innerHTML = `<span>${idx + 1}. ${esc(ch)}</span><span class="yt-ch-badge">Unlisted</span>`;
+      btn.addEventListener("click", () => {
+        if (!runId) {
+          statusEl.textContent = "❌ Run ID नहीं मिला — History से प्ले करें।";
+          return;
+        }
+        picker.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = true; });
+        triggerYoutubeUploadForRun(runId, ch, statusEl, (ytUpload) => {
+          picker.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = false; });
+          if (onUploaded) onUploaded(ytUpload);
+        });
+      });
+      picker.appendChild(btn);
+    });
+
+    picker.appendChild(statusEl);
+
+    const editBtn = picker.querySelector("[data-edit-ch]");
+    const editBox = picker.querySelector(".yt-edit-box");
+    const saveBtn = picker.querySelector("[data-save-ch]");
+    editBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      editBox?.classList.toggle("hidden");
+    });
+    saveBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const updated = [0, 1, 2].map((i) => {
+        const val = picker.querySelector(`input[data-ch-idx="${i}"]`)?.value.trim();
+        return val || `@Channel${i + 1}`;
+      });
+      saveChannelsList(updated);
+      renderChannelPresets();
+      renderChannelsInPicker();
+    });
+  };
+
+  renderChannelsInPicker();
+
+  uploadOptBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    picker.classList.toggle("hidden");
+  });
+
+  trigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    document.querySelectorAll(".dl-dropdown").forEach((d) => {
+      if (d !== dropdown) d.classList.add("hidden");
+    });
+    dropdown.classList.toggle("hidden");
+  });
+
+  dropdown.addEventListener("click", (e) => e.stopPropagation());
+  dropdown.appendChild(directLink);
+  dropdown.appendChild(uploadOptBtn);
+  dropdown.appendChild(picker);
+  wrap.appendChild(trigger);
+  wrap.appendChild(dropdown);
+  return wrap;
+}
+
+document.addEventListener("click", () => {
+  document.querySelectorAll(".dl-dropdown").forEach((d) => d.classList.add("hidden"));
+});
+
+async function loadVideoIntoPlayer(mp4Url, outName, titleText, waitForPages = false, ytUpload = null, runId = null) {
   if (!mp4Url) return;
   if (previewPollTimer) {
     clearInterval(previewPollTimer);
     previewPollTimer = null;
   }
   setRightPanelMode("player");
-  const ytLabel = ytUpload?.channel_name ? `YouTube (${esc(ytUpload.channel_name)} · Unlisted)` : "YouTube (Unlisted)";
-  const ytLinkHtml = ytUpload?.watch_url
-    ? `<a class="link-mp4" style="background:#dc2626;color:#fff;" href="${esc(ytUpload.watch_url)}" target="_blank" rel="noopener">📺 ${ytLabel} ↗</a>`
-    : "";
-  els.playerActions.innerHTML = `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>${ytLinkHtml}`;
+  const renderActions = (ytInfo) => {
+    els.playerActions.innerHTML = "";
+    const dlMenu = createDownloadMenuElement({
+      mp4Url,
+      outName,
+      runId,
+      onUploaded: (newYt) => {
+        renderActions(newYt);
+        fetchRecentRuns();
+      },
+    });
+    els.playerActions.appendChild(dlMenu);
+
+    if (ytInfo?.watch_url) {
+      const ytLabel = ytInfo.channel_name ? `YouTube (${ytInfo.channel_name} · Unlisted)` : "YouTube (Unlisted)";
+      const a = document.createElement("a");
+      a.className = "link-mp4";
+      a.style.background = "#dc2626";
+      a.style.color = "#fff";
+      a.href = ytInfo.watch_url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = `📺 ${ytLabel} ↗`;
+      els.playerActions.appendChild(a);
+    }
+    if (ytInfo?.studio_url) {
+      const s = document.createElement("a");
+      s.className = "link-gh";
+      s.href = ytInfo.studio_url;
+      s.target = "_blank";
+      s.rel = "noopener";
+      s.textContent = "✏️ Edit in Studio ↗";
+      els.playerActions.appendChild(s);
+    }
+  };
+  renderActions(ytUpload);
 
   const setPlayerSrc = (srcUrl, labelPrefix = "") => {
     if (els.outputVideoPlayer.src !== srcUrl) {
@@ -508,7 +753,7 @@ async function fetchRecentRuns() {
             playBtn.className = "btn-play";
             playBtn.textContent = "▶ Play";
             playBtn.addEventListener("click", () => {
-              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, ytUpload);
+              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, ytUpload, run.id);
               els.outputVideoPlayer.play().catch(() => {});
             });
 
@@ -522,18 +767,18 @@ async function fetchRecentRuns() {
               linkBox.prepend(ytA);
             }
 
-            const a = document.createElement("a");
-            a.href = relInfo.mp4Url;
-            a.download = outName;
-            a.target = "_blank";
-            a.rel = "noopener";
-            a.textContent = `⬇️ ${outName}`;
-            linkBox.prepend(a);
+            const dlMenu = createDownloadMenuElement({
+              mp4Url: relInfo.mp4Url,
+              outName,
+              runId: run.id,
+              onUploaded: () => fetchRecentRuns(),
+            });
+            linkBox.prepend(dlMenu);
             linkBox.prepend(playBtn);
 
             if (!autoLoadedLatest && !els.outputVideoPlayer.src) {
               autoLoadedLatest = true;
-              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, ytUpload);
+              loadVideoIntoPlayer(relInfo.mp4Url, outName, titleText, false, ytUpload, run.id);
             }
           }
         });
@@ -679,18 +924,30 @@ async function pollRunUntilDone(repo, dispatchedAtMs) {
       <div class="hint" style="margin-top:4px;">फ़ाइल नाम: <code>${outName}</code></div>
       ${clipsUsed ? `<div class="gh-steps">${clipsUsed}</div>` : ""}
       <div id="liveLogBox" class="log-terminal"></div>
-      <div class="output-links">
+      <div id="activeOutputLinks" class="output-links">
         ${mp4Url ? `<button type="button" id="btnPlayLatest" class="btn btn-primary btn-sm">▶ Player में देखें</button>` : ""}
-        ${mp4Url ? `<a class="link-mp4" href="${mp4Url}" download="${outName}" target="_blank" rel="noopener">⬇️ Download ${outName}</a>` : ""}
         ${ytUpload?.watch_url ? `<a class="link-mp4" style="background:#dc2626;color:#fff;" href="${esc(ytUpload.watch_url)}" target="_blank" rel="noopener">📺 YouTube (Unlisted) ↗</a>` : ""}
         <a class="link-gh" href="${target.html_url}" target="_blank" rel="noopener">GitHub Run ↗</a>
       </div>
     `;
     renderLogTerminal(liveLogs || "✅ Video ready!");
     if (mp4Url) {
-      loadVideoIntoPlayer(mp4Url, outName, titleText, true, ytUpload);
+      const activeLinksBox = document.getElementById("activeOutputLinks");
+      if (activeLinksBox) {
+        const dlMenu = createDownloadMenuElement({
+          mp4Url,
+          outName,
+          runId: target.id,
+          onUploaded: (newYt) => {
+            loadVideoIntoPlayer(mp4Url, outName, titleText, false, newYt, target.id);
+            fetchRecentRuns();
+          },
+        });
+        activeLinksBox.insertBefore(dlMenu, activeLinksBox.children[1] || null);
+      }
+      loadVideoIntoPlayer(mp4Url, outName, titleText, true, ytUpload, target.id);
       document.getElementById("btnPlayLatest")?.addEventListener("click", () => {
-        loadVideoIntoPlayer(mp4Url, outName, titleText, true, ytUpload);
+        loadVideoIntoPlayer(mp4Url, outName, titleText, true, ytUpload, target.id);
         els.outputVideoPlayer.play().catch(() => {});
       });
     }

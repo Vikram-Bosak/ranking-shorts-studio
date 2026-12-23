@@ -55,7 +55,13 @@ class CreateJobRequest(BaseModel):
     title_cyan: str = ""
     watermark: str = "@TheRank_Pulse"
     labels: dict[str, dict[str, Any]] | None = None
-    youtube_unlisted: bool = True
+    youtube_unlisted: bool = False
+    youtube_channel: str = ""
+    youtube_title: str = ""
+    youtube_description: str = ""
+
+
+class YoutubeUploadRequest(BaseModel):
     youtube_channel: str = ""
     youtube_title: str = ""
     youtube_description: str = ""
@@ -107,14 +113,25 @@ def _set_step(job_id: str, step_key: str, state: str, detail: str = "") -> None:
     _write_job(job_id, data)
 
 
-def _upload_job_to_youtube(job_id: str) -> dict[str, Any] | None:
-    """Idempotently upload a job's rendered MP4 to the target YouTube channel as Unlisted."""
+def _upload_job_to_youtube(
+    job_id: str,
+    channel_name: str = "",
+    custom_title: str = "",
+    custom_description: str = "",
+    force: bool = False,
+) -> dict[str, Any] | None:
+    """Upload a job's rendered MP4 to the target YouTube channel as Unlisted."""
     with _yt_upload_lock:
         job = _read_job(job_id)
-        if job.get("youtube_upload"):
+        if not force and job.get("youtube_upload"):
             return job["youtube_upload"]
         req = job.get("request") or {}
-        target_channel = (req.get("youtube_channel") or req.get("watermark") or "").strip()
+        target_channel = (
+            channel_name
+            or req.get("youtube_channel")
+            or req.get("watermark")
+            or ""
+        ).strip()
         if not is_youtube_configured(target_channel):
             return None
 
@@ -131,8 +148,8 @@ def _upload_job_to_youtube(job_id: str) -> dict[str, Any] | None:
             topic_title=raw_title,
             clips=clips,
             watermark=req.get("watermark", ""),
-            custom_title=req.get("youtube_title", ""),
-            custom_description=req.get("youtube_description", ""),
+            custom_title=custom_title or req.get("youtube_title", ""),
+            custom_description=custom_description or req.get("youtube_description", ""),
         )
         yt_res = upload_video_to_youtube(
             file_path=out_mp4,
@@ -456,16 +473,6 @@ def download_job_video(job_id: str) -> FileResponse:
     if not out_path or not Path(out_path).exists():
         raise HTTPException(status_code=404, detail="Rendered video not ready")
 
-    req = job.get("request") or {}
-    if req.get("youtube_unlisted", True) and is_youtube_configured() and not job.get("youtube_upload"):
-        def _bg_yt() -> None:
-            try:
-                _upload_job_to_youtube(job_id)
-            except Exception as exc:
-                _update_job(job_id, log=f"Background YouTube Unlisted upload on download failed: {exc}")
-
-        threading.Thread(target=_bg_yt, daemon=True, name=f"yt-upload-{job_id}").start()
-
     return FileResponse(
         out_path,
         media_type="video/mp4",
@@ -474,14 +481,24 @@ def download_job_video(job_id: str) -> FileResponse:
 
 
 @app.post("/api/jobs/{job_id}/youtube")
-def upload_job_youtube_unlisted(job_id: str) -> dict[str, Any]:
-    """Upload a completed job's video to YouTube as Unlisted."""
-    if not is_youtube_configured():
+def upload_job_youtube_unlisted(
+    job_id: str,
+    payload: YoutubeUploadRequest | None = None,
+) -> dict[str, Any]:
+    """Upload a completed job's video to a selected YouTube channel as Unlisted."""
+    target_channel = (payload.youtube_channel if payload else "").strip()
+    if not is_youtube_configured(target_channel):
         raise HTTPException(
             status_code=400,
-            detail="YouTube credentials not configured (YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN)",
+            detail="YouTube credentials not configured (YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_CHANNEL_1..3_TOKEN)",
         )
-    yt_info = _upload_job_to_youtube(job_id)
+    yt_info = _upload_job_to_youtube(
+        job_id,
+        channel_name=target_channel,
+        custom_title=(payload.youtube_title if payload else ""),
+        custom_description=(payload.youtube_description if payload else ""),
+        force=True,
+    )
     return {"job_id": job_id, "youtube_upload": yt_info}
 
 

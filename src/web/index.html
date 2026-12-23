@@ -151,6 +151,33 @@
     .a-drive { background: #1a73e8; color: #fff; }
     .a-dl { background: #22c55e; color: #07140b; }
 
+    .dl-menu-wrap { position: relative; display: inline-block; }
+    .dl-trigger {
+      background: #22c55e; color: #07140b; border: none; border-radius: 9px;
+      padding: 9px 14px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .dl-dropdown {
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; min-width: 255px;
+      background: #101624; border: 1px solid #2e3b55; border-radius: 12px; padding: 8px;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 6px;
+    }
+    .dl-dropdown.hidden, .yt-ch-list.hidden { display: none; }
+    .dl-opt {
+      display: flex; justify-content: space-between; align-items: center; width: 100%;
+      background: #182133; color: #f3f6fc; border: 1px solid #2a3752; border-radius: 8px;
+      padding: 8px 10px; font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-decoration: none; text-align: left;
+    }
+    .dl-opt:hover { border-color: var(--accent); }
+    .yt-ch-list { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid #243047; }
+    .yt-ch-btn {
+      display: flex; justify-content: space-between; align-items: center; width: 100%;
+      background: #0b101b; color: #f8fafc; border: 1px solid #2b3750; border-radius: 8px;
+      padding: 7px 10px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .yt-ch-btn:hover { border-color: #ef4444; background: rgba(239,68,68,0.12); }
+    .yt-ch-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
     .history-list { display: flex; flex-direction: column; gap: 8px; }
     .hist-item {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -281,6 +308,16 @@
 
     let activeJobId = null;
     let pollTimer = null;
+    let configuredYoutubeChannels = [];
+
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".dl-dropdown").forEach((d) => d.classList.add("hidden"));
+    });
+
+    function getThreeChannels() {
+      const defaults = ["@TheRank_Pulse", "@Channel2", "@Channel3"];
+      return [0, 1, 2].map((i) => configuredYoutubeChannels[i] || defaults[i]);
+    }
 
     function buildCustomRankInputs() {
       els.customRankRows.innerHTML = "";
@@ -308,20 +345,95 @@
           els.pillYoutube.textContent = d.youtube_upload_configured ? "YouTube (Unlisted): Connected" : "YouTube (Unlisted): Not Set";
           els.pillYoutube.className = `pill ${d.youtube_upload_configured ? "ok" : "warn"}`;
         }
+        if (Array.isArray(d.youtube_channels)) {
+          configuredYoutubeChannels = d.youtube_channels;
+        }
       } catch {}
     }
 
     function showJobVideo(job) {
       if (job.status !== "completed") return;
       els.videoPlayer.src = `/api/jobs/${job.job_id}/video?t=${Date.now()}`;
-      let html = `<a class="a-dl" href="/api/jobs/${job.job_id}/download">⬇️ Download MP4</a>`;
-      if (job.youtube_upload?.watch_url) {
-        html = `<a class="a-drive" style="background:#ef4444;" href="${job.youtube_upload.watch_url}" target="_blank" rel="noopener">📺 YouTube (Unlisted)</a>` + html;
-      }
+      els.videoActions.innerHTML = "";
+
+      const wrap = document.createElement("div");
+      wrap.className = "dl-menu-wrap";
+      const channels = getThreeChannels();
+      wrap.innerHTML = `
+        <button type="button" class="dl-trigger">⬇️ Download ▾</button>
+        <div class="dl-dropdown hidden">
+          <a class="dl-opt" style="color:#86efac;" href="/api/jobs/${job.job_id}/download">
+            <span>⬇️ Direct Download</span><span>MP4</span>
+          </a>
+          <button type="button" class="dl-opt" data-yt-toggle="1" style="color:#fca5a5;">
+            <span>📺 Upload to YouTube</span><span>Unlisted ▾</span>
+          </button>
+          <div class="yt-ch-list hidden">
+            ${channels.map((ch, i) => `<button type="button" class="yt-ch-btn" data-ch="${ch}"><span>${i + 1}. ${ch}</span><span style="font-size:10px;color:#fca5a5;">Unlisted</span></button>`).join("")}
+            <div class="sub" data-yt-status="1" style="font-size:11px;color:#fcd34d;"></div>
+          </div>
+        </div>
+      `;
+
+      const trigger = wrap.querySelector(".dl-trigger");
+      const dropdown = wrap.querySelector(".dl-dropdown");
+      const chList = wrap.querySelector(".yt-ch-list");
+      const statusEl = wrap.querySelector("[data-yt-status]");
+
+      trigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle("hidden");
+      });
+      wrap.querySelector("[data-yt-toggle]").addEventListener("click", (e) => {
+        e.stopPropagation();
+        chList.classList.toggle("hidden");
+      });
+      dropdown.addEventListener("click", (e) => e.stopPropagation());
+
+      wrap.querySelectorAll(".yt-ch-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const ch = btn.dataset.ch;
+          wrap.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = true; });
+          statusEl.textContent = `⏳ '${ch}' पर Unlisted अपलोड हो रहा है...`;
+          try {
+            const res = await fetch(`/api/jobs/${job.job_id}/youtube`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ youtube_channel: ch }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Upload failed");
+            job.youtube_upload = data.youtube_upload;
+            showJobVideo(job);
+            loadHistory();
+          } catch (err) {
+            statusEl.textContent = `❌ ${err.message}`;
+            wrap.querySelectorAll(".yt-ch-btn").forEach((b) => { b.disabled = false; });
+          }
+        });
+      });
+
+      els.videoActions.appendChild(wrap);
+
       if (job.drive_upload?.web_view_link) {
-        html = `<a class="a-drive" href="${job.drive_upload.web_view_link}" target="_blank" rel="noopener">📁 Open in Google Drive</a>` + html;
+        const a = document.createElement("a");
+        a.className = "a-drive";
+        a.href = job.drive_upload.web_view_link;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = "📁 Open in Google Drive";
+        els.videoActions.appendChild(a);
       }
-      els.videoActions.innerHTML = html;
+      if (job.youtube_upload?.watch_url) {
+        const y = document.createElement("a");
+        y.className = "a-drive";
+        y.style.background = "#ef4444";
+        y.href = job.youtube_upload.watch_url;
+        y.target = "_blank";
+        y.rel = "noopener";
+        y.textContent = `📺 ${job.youtube_upload.channel_name || "YouTube"} (Unlisted)`;
+        els.videoActions.appendChild(y);
+      }
     }
 
     function renderActiveJob(job) {
