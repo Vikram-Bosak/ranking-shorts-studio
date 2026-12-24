@@ -59,50 +59,35 @@
     <main class="workspace-grid">
       <!-- Left Column: Input Form -->
       <section class="left-col">
+        <!-- 2. Title FIRST: before starting the cloud machine -->
         <div class="card">
           <div class="card-header">
-            <h2>2. Selected 5 Clips (From Chrome Extension)</h2>
-            <button id="btnClearClips" class="btn btn-secondary btn-sm" type="button">✕ Clear Clips</button>
+            <h2>2. Video Title (Start से पहले तय करें)</h2>
+            <span class="hint">यही टाइटल वीडियो के ऊपर हेडर और MP4 फ़ाइल नाम में आएगा</span>
           </div>
 
-          <div id="selectedClipsBox" class="ext-clips-list"></div>
+          <label class="field">
+            <span>Topic / Video Title / Output Filename Title *</span>
+            <input
+              id="topicTitle"
+              type="text"
+              placeholder="e.g. Ranking Viral Moments (Auto from Search / 📋 from Extension)"
+            />
+            <small id="topicFeedback" class="field-hint">Extension से आया टाइटल यहाँ दिखेगा — आप इसे Start से पहले बदल भी सकेंगे (Emoji सपोर्टेड)। लाइन ब्रेक चाहिए तो <code>|</code> लगाएँ: <code>RANKING CHRISTMAS | CRAZY MOMENTS</code></small>
+          </label>
 
-          <div class="grid-2" style="margin-top:12px;">
-            <label class="field">
-              <span>Topic / Output Filename Title *</span>
-              <input
-                id="topicTitle"
-                type="text"
-                placeholder="e.g. Ranking Viral Moments (Auto from Search)"
-              />
-              <small id="topicFeedback" class="field-hint">वीडियो के ऊपर टाइटल और डाउनलोड MP4 फ़ाइल नाम इसी से बनेगा</small>
-            </label>
-            <label class="field">
-              <span>Hook Clip Duration: <strong id="hookDurVal">6.0s</strong></span>
-              <input id="hookDuration" type="range" min="5.0" max="6.0" step="0.2" value="6.0" />
-              <small class="field-hint">हर क्लिप का शुरुआती 5–6 सेकंड का हुक कट होगा</small>
-            </label>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>3. Title, Glass Watermark &amp; Rank Words (200+ Random Bank)</h2>
-            <span class="hint">खाली छोड़ने पर हर वीडियो में 200+ शब्दों के बैंक से रैंडम 1–2 वर्ड्स चुने जाएंगे</span>
-          </div>
-
-          <div class="grid-3">
+          <div class="grid-3" style="margin-top:8px;">
             <label class="field">
               <span>Header White Word (Optional)</span>
               <input id="titleWhite" type="text" placeholder="Auto (e.g. RANKING)" />
             </label>
             <label class="field">
               <span>Header Red Accent (Optional)</span>
-              <input id="titleAccent" type="text" placeholder="Auto from Topic Title" />
+              <input id="titleAccent" type="text" placeholder="Auto from Title" />
             </label>
             <label class="field">
               <span>Header Cyan Line 2 (Optional)</span>
-              <input id="titleCyan" type="text" placeholder="Auto from Topic Title" />
+              <input id="titleCyan" type="text" placeholder="Auto from Title" />
             </label>
           </div>
 
@@ -116,30 +101,49 @@
               </div>
             </div>
           </div>
-
-          <div class="submit-bar">
-            <button id="btnGenerate" class="btn btn-accent btn-lg" type="button">
-              🚀 Start Cloud Machine &amp; Auto-Edit Video
-            </button>
-            <p class="submit-note">क्लिक करते ही GitHub क्लाउड मशीन ऑन होगी → 5 क्लिप्स डाउनलोड करेगी → 5→1 रैंडम रैंकिंग व 5–6s हुक एडिट करेगी → वीडियो चुने Google Drive फ़ोल्डर में सेव होगा</p>
-          </div>
         </div>
 
-        <!-- 3 Google Drive Folders (one per channel) -->
         <div class="card">
           <div class="card-header">
-            <h2>📁 3 Google Drive Folders (3 चैनल के नाम से)</h2>
+            <h2>3. Selected 5 Clips (From Chrome Extension)</h2>
+            <button id="btnClearClips" class="btn btn-secondary btn-sm" type="button">✕ Clear Clips</button>
+          </div>
+
+          <div id="selectedClipsBox" class="ext-clips-list"></div>
+
+          <label class="field" style="margin-top:12px;">
+            <span>Hook Clip Duration: <strong id="hookDurVal">6.0s</strong></span>
+            <input id="hookDuration" type="range" min="5.0" max="6.0" step="0.2" value="6.0" />
+            <small class="field-hint">हर क्लिप का शुरुआती 5–6 सेकंड का हुक कट होगा · बाकी 5→1 रैंक वर्ड्स 200+ बैंक से रैंडम</small>
+          </label>
+        </div>
+
+        <!-- 3 Google Drive Folders BEFORE Start: click a folder to choose target + open it -->
+        <div class="card">
+          <div class="card-header">
+            <h2>4. 📁 Output Google Drive Folder चुनें (3 चैनल के नाम से)</h2>
             <button id="btnEditDriveFolders" class="btn btn-secondary btn-sm" type="button">✏️ Edit 3 Folders</button>
           </div>
           <div id="driveFoldersEditBox" class="drive-folders-edit hidden"></div>
           <div id="driveFoldersGrid" class="drive-folders-grid"></div>
-          <p class="hint" style="margin-top:8px;">फ़ोल्डर पर क्लिक करते ही उस Google Drive फ़ोल्डर में जाएँगे और वीडियो देख/अपलोड कर सकेंगे। जिस फ़ोल्डर पर <strong>✓ Target</strong> है, रेंडर होने पर वीडियो उसी में auto-save होगा।</p>
+          <p class="hint" style="margin-top:8px;"><strong>Start दबाने से पहले</strong> जिस फ़ोल्डर पर क्लिक करेंगे, वही <strong>✓ Target</strong> हो जाएगा और उस Google Drive फ़ोल्डर में खुल जाएगा। रेंडर होने पर वीडियो उसी Target फ़ोल्डर में auto-save होगा; बाद में फ़ोल्डर से वीडियो चुनकर YouTube पर अपलोड करें।</p>
+        </div>
+
+        <!-- Start button LAST, with live pre-flight confirmation -->
+        <div class="card">
+          <div id="preflightSummary" class="preflight-summary"></div>
+          <div class="submit-bar">
+            <button id="btnGenerate" class="btn btn-accent btn-lg" type="button">
+              🚀 Start Cloud Machine &amp; Auto-Edit Video
+            </button>
+            <p class="submit-note">क्लिक करते ही GitHub क्लाउड मशीन ऑन होगी → 5 क्लिप्स डाउनलोड करेगी → 5→1 रैंडम रैंकिंग व 5–6s हुक एडिट करेगी → वीडियो ऊपर चुने Google Drive फ़ोल्डर में सेव होगा</p>
+          </div>
         </div>
 
         <!-- Live Run Tracker + History -->
         <div id="activeRunCard" class="card">
           <div class="card-header">
-            <h2>4. Live Activity Logs &amp; Output</h2>
+            <h2>5. Live Activity Logs &amp; Output</h2>
             <button id="btnRefreshRuns" class="btn btn-secondary btn-sm" type="button">↻ Refresh Runs</button>
           </div>
           <div id="activeRunBox" class="run-box empty">

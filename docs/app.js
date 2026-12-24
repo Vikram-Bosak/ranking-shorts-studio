@@ -466,7 +466,19 @@ function getTargetDriveFolder() {
   return { index: getActiveDriveFolderIndex(), ...list[getActiveDriveFolderIndex()] };
 }
 
+function updatePreflightSummary() {
+  const box = document.getElementById("preflightSummary");
+  if (!box) return;
+  const folder = getTargetDriveFolder();
+  const title = (els.topicTitle?.value || "").trim() || "Ranking Viral Moments (Auto)";
+  box.innerHTML = `
+    <div>📂 <strong>Target Google Drive Folder:</strong> ${esc(folder.name)}${folder.folder_url ? ` <a href="${esc(folder.folder_url)}" target="_blank" rel="noopener">Open ↗</a>` : " <span class=\"hint\">(लिंक सेट नहीं)</span>"}</div>
+    <div>🏷️ <strong>Video Title / Header / MP4 Name:</strong> ${esc(title)}</div>
+  `;
+}
+
 function renderDriveFolders() {
+  updatePreflightSummary();
   if (!els.driveFoldersGrid) return;
   const list = loadDriveFolders();
   const activeIdx = getActiveDriveFolderIndex();
@@ -1007,6 +1019,7 @@ els.btnClearClips?.addEventListener("click", () => {
 els.topicTitle?.addEventListener("input", () => {
   localStorage.setItem("rss_studio_topic", els.topicTitle.value.trim());
   updatePreview();
+  updatePreflightSummary();
 });
 
 els.hookDuration.addEventListener("input", () => {
