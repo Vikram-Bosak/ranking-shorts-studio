@@ -137,7 +137,9 @@ function consumeExtensionPayloadFromHash() {
     if (payload.branch) localStorage.setItem("rss_branch", String(payload.branch).trim());
     if (payload.token) localStorage.setItem("rss_token", String(payload.token).trim());
     if (Array.isArray(payload.channels) && payload.channels.length) {
-      saveChannelsList(payload.channels);
+      const incoming = payload.channels.map((c) => String(c || "").trim()).filter(Boolean);
+      const merged = [...new Set([...loadSavedChannels(), ...incoming])];
+      saveChannelsList(merged);
     }
     if (Array.isArray(payload.drive_folders) && payload.drive_folders.length) {
       saveDriveFolders([0, 1, 2].map((i) => ({
@@ -189,20 +191,40 @@ function guessRepoFromPagesUrl() {
 
 const DEFAULT_CHANNELS = ["@TheRank_Pulse", "@ViralVibeShorts-f4d", "@ViralVibe"];
 
+function loadRemovedDefaultChannels() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("rss_removed_channels") || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRemovedDefaultChannels(list) {
+  localStorage.setItem("rss_removed_channels", JSON.stringify([...new Set(list)]));
+}
+
 function loadSavedChannels() {
   let list = [];
   try {
     const raw = JSON.parse(localStorage.getItem("rss_channels") || "[]");
-    if (Array.isArray(raw) && raw.length) list = raw;
-  } catch {}
-  if (!list.length) list = [...DEFAULT_CHANNELS];
-  if (!localStorage.getItem("rss_seed_viralvibe_v1")) {
-    if (!list.includes("@ViralVibe")) {
-      list.push("@ViralVibe");
-      saveChannelsList(list);
+    if (Array.isArray(raw) && raw.length) {
+      list = raw.map((c) => String(c || "").trim()).filter(Boolean);
     }
-    localStorage.setItem("rss_seed_viralvibe_v1", "1");
+  } catch {}
+  const removed = new Set(loadRemovedDefaultChannels());
+  let changed = false;
+  for (const defCh of DEFAULT_CHANNELS) {
+    if (!removed.has(defCh) && !list.includes(defCh)) {
+      list.push(defCh);
+      changed = true;
+    }
   }
+  if (!list.length) {
+    list = ["@TheRank_Pulse"];
+    changed = true;
+  }
+  if (changed) saveChannelsList(list);
   return list;
 }
 
@@ -231,6 +253,9 @@ function renderChannelPresets() {
       rm.addEventListener("click", (e) => {
         e.stopPropagation();
         const next = loadSavedChannels().filter((x) => x !== ch);
+        if (DEFAULT_CHANNELS.includes(ch)) {
+          saveRemovedDefaultChannels([...loadRemovedDefaultChannels(), ch]);
+        }
         saveChannelsList(next.length ? next : ["@TheRank_Pulse"]);
         renderChannelPresets();
       });
@@ -552,7 +577,8 @@ function renderDriveFoldersEditBox() {
       folder_url: extractDriveFolderUrl(box.querySelector(`input[data-folder-url="${i}"]`)?.value || ""),
     }));
     saveDriveFolders(updated);
-    saveChannelsList(updated.map((f) => f.name));
+    const merged = [...new Set([...loadSavedChannels(), ...updated.map((f) => f.name).filter(Boolean)])];
+    saveChannelsList(merged);
     loadSettings();
     box.classList.add("hidden");
     renderDriveFolders();
@@ -1050,6 +1076,7 @@ els.hookDuration.addEventListener("input", () => {
 els.btnSaveChannel.addEventListener("click", () => {
   const name = els.watermark.value.trim();
   if (!name) return;
+  saveRemovedDefaultChannels(loadRemovedDefaultChannels().filter((x) => x !== name));
   const list = loadSavedChannels();
   if (!list.includes(name)) {
     list.push(name);
