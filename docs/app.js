@@ -191,41 +191,19 @@ function guessRepoFromPagesUrl() {
 
 const DEFAULT_CHANNELS = ["@TheRank_Pulse", "@ViralVibeShorts-f4d", "@ViralVibe"];
 
-function loadRemovedDefaultChannels() {
-  try {
-    const raw = JSON.parse(localStorage.getItem("rss_removed_channels") || "[]");
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveRemovedDefaultChannels(list) {
-  localStorage.setItem("rss_removed_channels", JSON.stringify([...new Set(list)]));
-}
-
 function loadSavedChannels() {
-  let list = [];
+  let saved = [];
   try {
     const raw = JSON.parse(localStorage.getItem("rss_channels") || "[]");
     if (Array.isArray(raw) && raw.length) {
-      list = raw.map((c) => String(c || "").trim()).filter(Boolean);
+      saved = raw.map((c) => String(c || "").trim()).filter(Boolean);
     }
   } catch {}
-  const removed = new Set(loadRemovedDefaultChannels());
-  let changed = false;
-  for (const defCh of DEFAULT_CHANNELS) {
-    if (!removed.has(defCh) && !list.includes(defCh)) {
-      list.push(defCh);
-      changed = true;
-    }
+  const merged = [...new Set([...DEFAULT_CHANNELS, ...saved])];
+  if (merged.length !== saved.length || merged.some((c, i) => c !== saved[i])) {
+    saveChannelsList(merged);
   }
-  if (!list.length) {
-    list = ["@TheRank_Pulse"];
-    changed = true;
-  }
-  if (changed) saveChannelsList(list);
-  return list;
+  return merged;
 }
 
 function saveChannelsList(list) {
@@ -246,17 +224,14 @@ function renderChannelPresets() {
       renderChannelPresets();
       updatePreview();
     });
-    if (ch !== "@TheRank_Pulse") {
+    if (!DEFAULT_CHANNELS.includes(ch)) {
       const rm = document.createElement("button");
       rm.type = "button";
       rm.textContent = "✕";
       rm.addEventListener("click", (e) => {
         e.stopPropagation();
         const next = loadSavedChannels().filter((x) => x !== ch);
-        if (DEFAULT_CHANNELS.includes(ch)) {
-          saveRemovedDefaultChannels([...loadRemovedDefaultChannels(), ch]);
-        }
-        saveChannelsList(next.length ? next : ["@TheRank_Pulse"]);
+        saveChannelsList(next);
         renderChannelPresets();
       });
       pill.appendChild(rm);
@@ -1076,7 +1051,6 @@ els.hookDuration.addEventListener("input", () => {
 els.btnSaveChannel.addEventListener("click", () => {
   const name = els.watermark.value.trim();
   if (!name) return;
-  saveRemovedDefaultChannels(loadRemovedDefaultChannels().filter((x) => x !== name));
   const list = loadSavedChannels();
   if (!list.includes(name)) {
     list.push(name);
