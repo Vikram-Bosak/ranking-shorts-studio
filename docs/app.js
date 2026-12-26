@@ -187,12 +187,23 @@ function guessRepoFromPagesUrl() {
   return "";
 }
 
+const DEFAULT_CHANNELS = ["@TheRank_Pulse", "@ViralVibeShorts-f4d", "@ViralVibe"];
+
 function loadSavedChannels() {
+  let list = [];
   try {
     const raw = JSON.parse(localStorage.getItem("rss_channels") || "[]");
-    if (Array.isArray(raw) && raw.length) return raw;
+    if (Array.isArray(raw) && raw.length) list = raw;
   } catch {}
-  return ["@TheRank_Pulse", "@ViralVibeShorts-f4d"];
+  if (!list.length) list = [...DEFAULT_CHANNELS];
+  if (!localStorage.getItem("rss_seed_viralvibe_v1")) {
+    if (!list.includes("@ViralVibe")) {
+      list.push("@ViralVibe");
+      saveChannelsList(list);
+    }
+    localStorage.setItem("rss_seed_viralvibe_v1", "1");
+  }
+  return list;
 }
 
 function saveChannelsList(list) {
