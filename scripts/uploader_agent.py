@@ -178,9 +178,120 @@ STOPWORDS = {
     "is", "are", "was", "were", "be", "by", "from", "into", "ever", "pt", "part",
     "ranking", "ranks", "rank", "best", "top", "most", "vs", "my", "your", "our",
     "this", "that", "these", "those", "it", "its", "as", "when", "who", "what",
+    "usa", "us", "shorts", "short", "viral", "fyp",
+}
+GENERIC_TOPIC_WORDS = {
+    "moment", "moments", "fail", "fails", "funny", "funniest", "crazy", "craziest",
+    "insane", "epic", "weird", "weirdest", "cute", "cutest", "amazing", "ultimate",
+    "unbelievable", "hilarious", "try", "not", "laugh", "compilation", "people",
+    "caught", "camera", "video", "videos", "clips", "time", "times", "things",
 }
 ACRONYMS = {"asmr", "usa", "us", "uk", "nba", "nfl", "diy", "ai", "bbq", "pov", "gta", "fps", "vr", "pc"}
 SMALL_WORDS = {"a", "an", "the", "of", "and", "in", "on", "to", "for", "vs", "at"}
+
+
+def _simple_stem(word: str) -> str:
+    w = re.sub(r"[^a-z0-9]", "", word.lower())
+    if len(w) > 4 and w.endswith("ies"):
+        return w[:-3] + "y"
+    if len(w) > 4 and w.endswith("es") and not w.endswith(("ses", "xes", "zes")):
+        return w[:-1]
+    if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+        return w[:-1]
+    return w
+
+
+def normalize_title_key(title: str) -> str:
+    """Lowercase title key ignoring hashtags, emojis, punctuation, and whitespace."""
+    s = re.sub(r"#\S+", " ", str(title or "").lower())
+    s = re.sub(r"[^a-z0-9\s]", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def extract_topic_tokens(title: str) -> set[str]:
+    """Extract core topic nouns (excluding generic words like 'ranking', 'funniest', 'moments')."""
+    base = normalize_title_key(title)
+    tokens: set[str] = set()
+    for raw in base.split():
+        if raw in STOPWORDS or raw in JUNK_TOKENS or raw in GENERIC_TOPIC_WORDS or raw.isdigit():
+            continue
+        stem = _simple_stem(raw)
+        if len(stem) >= 3 and stem not in STOPWORDS and stem not in GENERIC_TOPIC_WORDS:
+            tokens.add(stem)
+    return tokens
+
+
+def find_duplicate_topic(
+    candidate_title: str,
+    candidate_desc: str,
+    history: list[dict[str, Any]],
+    channel_id: str,
+    current_dt: datetime,
+    cooldown_days: int = 30,
+    similarity_threshold: float = 0.55,
+) -> dict[str, Any] | None:
+    """Check if candidate video duplicates a recent title/topic/description on the same channel."""
+    cand_key = normalize_title_key(candidate_title)
+    cand_tokens = extract_topic_tokens(candidate_title)
+    cand_desc_norm = re.sub(r"\s+", " ", str(candidate_desc or "").lower()).strip()
+
+    for entry in history:
+        if entry.get("channel_id") != channel_id:
+            continue
+        if entry.get("status") not in {"uploaded", "scheduled"}:
+            continue
+        # Respect cooldown window (0 = check forever)
+        if cooldown_days > 0:
+            ts_raw = entry.get("timestamp_iso") or entry.get("scheduled_for_iso") or ""
+            if ts_raw:
+                try:
+                    past_dt = datetime.fromisoformat(str(ts_raw))
+                    if past_dt.tzinfo is None:
+                        past_dt = past_dt.replace(tzinfo=current_dt.tzinfo)
+                    if (current_dt - past_dt).days > cooldown_days:
+                        continue
+                except Exception:
+                    pass
+
+        past_title = str(entry.get("title") or "")
+        past_key = normalize_title_key(past_title)
+        past_desc = re.sub(r"\s+", " ", str(entry.get("description") or "").lower()).strip()
+
+        # 1. Exact normalized title match
+        if cand_key and past_key and cand_key == past_key:
+            return {
+                "reason": "EXACT_TITLE",
+                "similarity": 1.0,
+                "matched_title": past_title,
+                "matched_date": entry.get("scheduled_for_ist") or entry.get("time_ist") or "",
+                "matched_url": entry.get("youtube_url") or "",
+            }
+
+        # 2. Exact description match (when stored)
+        if cand_desc_norm and past_desc and cand_desc_norm == past_desc:
+            return {
+                "reason": "EXACT_DESCRIPTION",
+                "similarity": 1.0,
+                "matched_title": past_title,
+                "matched_date": entry.get("scheduled_for_ist") or entry.get("time_ist") or "",
+                "matched_url": entry.get("youtube_url") or "",
+            }
+
+        # 3. Core topic keyword overlap
+        past_tokens = extract_topic_tokens(past_title)
+        if cand_tokens and past_tokens:
+            inter = cand_tokens & past_tokens
+            union = cand_tokens | past_tokens
+            jaccard = len(inter) / len(union) if union else 0.0
+            if (len(cand_tokens) == 1 and cand_tokens == past_tokens) or jaccard >= similarity_threshold:
+                return {
+                    "reason": f"SAME_TOPIC ({', '.join(sorted(inter))})",
+                    "similarity": round(jaccard, 2),
+                    "matched_title": past_title,
+                    "matched_date": entry.get("scheduled_for_ist") or entry.get("time_ist") or "",
+                    "matched_url": entry.get("youtube_url") or "",
+                }
+    return None
 
 
 def _smart_title_case(text: str) -> str:
@@ -201,17 +312,21 @@ def _smart_title_case(text: str) -> str:
     return " ".join(out)
 
 
-def sanitize_title(filename: str, append_shorts: bool = False, title_prefix: str = "Ranking") -> str:
-    """Build a clean @AuraShorts67-style title:
+def sanitize_title(
+    filename: str,
+    append_shorts: bool = False,
+    title_prefix: str = "Ranking",
+    required_hashtag: str = "#usa",
+) -> str:
+    """Build a clean @AuraShorts67-style title with mandatory country-target hashtag:
     - Title Case, starts with 'Ranking'
-    - NO hashtags (#Shorts, #usa, etc.)
-    - NO emojis or filename junk (_v2, _final, _1080p, dates, timestamps)
-    - Concise & natural (<= 100 chars)
+    - NO spam hashtags (#Shorts, etc.) and NO emojis / filename junk
+    - Always ends with required_hashtag (e.g. '#usa') for US audience targeting
     """
     stem = Path(filename).stem
     # Remove any hashtags embedded in filename
     stem = re.sub(r"#\S+", " ", stem)
-    # Remove emojis / non-ASCII symbols (clean @AuraShorts67 style)
+    # Remove emojis / non-ASCII symbols (clean style)
     stem = re.sub(r"[^\x20-\x7E]+", " ", stem)
     # Remove parenthetical counters like (1), (copy), (final)
     stem = re.sub(r"\(\s*(?:\d+|copy|final|edited|draft|v\d+)\s*\)", " ", stem, flags=re.I)
@@ -226,7 +341,6 @@ def sanitize_title(filename: str, append_shorts: bool = False, title_prefix: str
         lw = w.lower()
         if lw in JUNK_TOKENS:
             continue
-        # Drop v1/v2/v10 or pure date/hash tokens like 20261229 or 1735449123
         if re.fullmatch(r"v\d+", lw):
             continue
         if re.fullmatch(r"\d{6,}", lw):
@@ -239,13 +353,21 @@ def sanitize_title(filename: str, append_shorts: bool = False, title_prefix: str
 
     cleaned = _smart_title_case(cleaned)
 
-    # Ensure it starts with 'Ranking ' (100% of @AuraShorts67's 39 videos do!)
     prefix = title_prefix.strip()
     if prefix and not re.match(rf"^{re.escape(prefix)}\b", cleaned, flags=re.I):
         cleaned = f"{prefix} {cleaned}"
 
     if append_shorts and "#short" not in cleaned.lower() and len(cleaned) + 8 <= 100:
         cleaned = f"{cleaned} #Shorts"
+
+    # Append mandatory country-target hashtag (e.g. #usa) at the end
+    req = required_hashtag.strip()
+    if req:
+        if not req.startswith("#"):
+            req = f"#{req}"
+        if req.lower() not in cleaned.lower():
+            max_base = 100 - (len(req) + 1)
+            cleaned = f"{cleaned[:max_base].strip()} {req}"
     return cleaned[:100].strip()
 
 
@@ -602,6 +724,8 @@ class Tracker:
             prev_status.get("channels", {}) if isinstance(prev_status, dict) else {}
         )
         self.channels_status: dict[str, Any] = dict(self.prev_channels)
+        self.extra_alerts: list[dict[str, str]] = []
+        self.duplicate_skips: list[dict[str, Any]] = []
 
     def log(self, step: str, message: str, level: str = "info") -> None:
         ts = now_ist(self.tz)
@@ -699,9 +823,13 @@ class Tracker:
                 "total_pending": total_pending,
                 "privacy_mode": "schedule" if upload_mode == "schedule" else str(self.config.get("default_privacy_status", "public")),
                 "target_night_ist": today_str,
-                "alert_count": len(alerts),
+                "required_hashtag": str(self.config.get("required_title_hashtag", "#usa")),
+                "topic_cooldown_days": int(self.config.get("topic_cooldown_days", 30)),
+                "duplicates_skipped": len(self.duplicate_skips),
+                "alert_count": len(alerts) + len(self.extra_alerts),
             },
-            "alerts": alerts,
+            "alerts": alerts + self.extra_alerts,
+            "duplicate_skips": self.duplicate_skips[-20:],
             "last_error": last_error,
             "channels": self.channels_status,
             "logs": self.logs[-80:],
@@ -985,13 +1113,77 @@ def main() -> int:
             continue
 
         remaining_quota = max(0, daily_limit - done_today)
-        batch_count = min(args.max_per_channel, remaining_quota, len(pending))
-        chosen_files = random.sample(pending, k=batch_count)
+        cooldown_days = int(config.get("topic_cooldown_days", 30))
+        sim_threshold = float(config.get("topic_similarity_threshold", 0.55))
+        required_hashtag = str(config.get("required_title_hashtag", "#usa"))
+        title_prefix = str(config.get("title_prefix", "Ranking"))
+        append_shorts = bool(config.get("append_shorts_hashtag", False))
+
+        # Shuffle ALL pending videos & filter out duplicate topics/titles BEFORE uploading!
+        candidate_pool = list(pending)
+        random.shuffle(candidate_pool)
+        chosen_files: list[dict[str, Any]] = []
+        now_check = now_ist(tz)
+
+        for cand in candidate_pool:
+            if len(chosen_files) >= min(args.max_per_channel, remaining_quota):
+                break
+            c_title = sanitize_title(
+                cand["name"],
+                append_shorts=append_shorts,
+                title_prefix=title_prefix,
+                required_hashtag=required_hashtag,
+            )
+            c_desc = build_description(c_title, config)
+            dup = find_duplicate_topic(
+                candidate_title=c_title,
+                candidate_desc=c_desc,
+                history=tracker.history,
+                channel_id=ch_id,
+                current_dt=now_check,
+                cooldown_days=cooldown_days,
+                similarity_threshold=sim_threshold,
+            )
+            if dup:
+                msg = (
+                    f"{ch_name}: '{cand['name']}' SKIP की गई (Duplicate Topic: {dup['reason']}) — "
+                    f"पहले से '{dup['matched_title']}' ({dup['matched_date']}) मौजूद है!"
+                )
+                tracker.log("SKIP_DUPLICATE", f"🛡️ {msg}", level="warn")
+                skip_info = {
+                    "channel_id": ch_id,
+                    "channel_name": ch_name,
+                    "file_name": cand["name"],
+                    "candidate_title": c_title,
+                    "reason": dup["reason"],
+                    "similarity": dup["similarity"],
+                    "matched_title": dup["matched_title"],
+                    "matched_date": dup["matched_date"],
+                    "matched_url": dup["matched_url"],
+                }
+                tracker.duplicate_skips.append(skip_info)
+                tracker.extra_alerts.append(
+                    {
+                        "channel_id": ch_id,
+                        "channel_name": ch_name,
+                        "level": "warning",
+                        "code": "DUPLICATE_TOPIC_SKIPPED",
+                        "message": msg,
+                        "drive_folder_url": ch.get("drive_folder_url", ""),
+                    }
+                )
+                continue
+            chosen_files.append(cand)
+
+        if not chosen_files:
+            tracker.log("NO_UNIQUE_VIDEOS", f"{ch_name}: कोई unique (non-duplicate) video उपलब्ध नहीं है — duplicate videos skip की गईं।", level="warn")
+            tracker.channels_status[ch_id]["last_status"] = "all_duplicates_skipped"
+            continue
 
         if args.dry_run:
             names = ", ".join(f["name"] for f in chosen_files)
             mode_label = f"schedule for night {target_night_str}" if upload_mode == "schedule" else f"upload as '{privacy_status}'"
-            tracker.log("DRY_RUN", f"{ch_name}: Would {mode_label} ({batch_count} video): {names}")
+            tracker.log("DRY_RUN", f"{ch_name}: Would {mode_label} ({len(chosen_files)} unique video): {names}")
             tracker.channels_status[ch_id]["last_status"] = "dry_run_ok"
             continue
 
@@ -1037,8 +1229,9 @@ def main() -> int:
             size_mb = round(size_bytes / (1024 * 1024), 2) if size_bytes else 0.0
             title = sanitize_title(
                 file_name,
-                append_shorts=bool(config.get("append_shorts_hashtag", False)),
-                title_prefix=str(config.get("title_prefix", "Ranking")),
+                append_shorts=append_shorts,
+                title_prefix=title_prefix,
+                required_hashtag=required_hashtag,
             )
             description = build_description(title, config)
             tags = build_tags(title, config)
@@ -1207,6 +1400,8 @@ def main() -> int:
                         "drive_file_id": file_id,
                         "drive_file_name": file_name,
                         "title": title,
+                        "description": description,
+                        "topic_tokens": sorted(extract_topic_tokens(title)),
                         "size_mb": size_mb,
                         "privacy_status": "scheduled" if publish_at_utc else actual_privacy,
                         "youtube_id": yt_id,
@@ -1247,6 +1442,8 @@ def main() -> int:
                         "drive_file_id": file_id,
                         "drive_file_name": file_name,
                         "title": title,
+                        "description": description,
+                        "topic_tokens": sorted(extract_topic_tokens(title)),
                         "size_mb": size_mb,
                         "privacy_status": privacy_status,
                         "youtube_id": "",

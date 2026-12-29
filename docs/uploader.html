@@ -308,8 +308,8 @@
 
     <!-- US Audience Target Timing Banner -->
     <div class="us-banner">
-      <div>🇺🇸 <strong>Auto YouTube Schedule:</strong> हर घंटे Drive check → <strong>12:00 AM – 6:00 AM IST</strong> (= ~<strong>1:30 – 7:30 PM EST</strong>) के 5 unique random slots में <strong>Schedule</strong> (HD + Copyright check ready!)</div>
-      <div>🎯 <strong>Strict Limit:</strong> 5 videos/night per channel (10 या 50 video हों तो भी सिर्फ़ 5!)</div>
+      <div>🇺🇸 <strong>US Target (#usa):</strong> हर Title &amp; Description में <strong><code>#usa</code></strong> · <strong>12:00 AM – 6:00 AM IST</strong> (= ~<strong>1:30 – 7:30 PM EST</strong>) के 5 unique slots</div>
+      <div>🛡️ <strong>Duplicate Shield:</strong> 30 दिन में same topic/title block · Limit: <strong>5/night/channel</strong></div>
     </div>
 
     <!-- Operating / Manual Self-Upload Control Panel -->
@@ -375,9 +375,9 @@
         <div class="sub">0 होने पर ऊपर Alert आएगा</div>
       </div>
       <div class="kpi">
-        <div class="label">Errors / Failed</div>
-        <div class="value" id="kpiFailed">0</div>
-        <div class="sub">History table में detail देखें</div>
+        <div class="label">Duplicates Blocked</div>
+        <div class="value" id="kpiDupes">0</div>
+        <div class="sub">30-day same-topic shield 🛡️</div>
       </div>
       <div class="kpi">
         <div class="label">Next Slot (IST)</div>
@@ -453,7 +453,7 @@
       kpiToday: document.getElementById("kpiToday"),
       kpiTotal: document.getElementById("kpiTotal"),
       kpiPending: document.getElementById("kpiPending"),
-      kpiFailed: document.getElementById("kpiFailed"),
+      kpiDupes: document.getElementById("kpiDupes"),
       kpiNext: document.getElementById("kpiNext"),
       kpiPrivacy: document.getElementById("kpiPrivacy"),
       syncModeLabel: document.getElementById("syncModeLabel"),
@@ -606,9 +606,9 @@
       els.kpiToday.textContent = sum.uploaded_today ?? 0;
       els.kpiTotal.textContent = sum.total_uploaded ?? 0;
       els.kpiPending.textContent = sum.total_pending ?? "—";
-      els.kpiFailed.textContent = sum.total_failed ?? 0;
+      els.kpiDupes.textContent = sum.duplicates_skipped ?? 0;
       els.kpiNext.textContent = status.next_scheduled_ist || "12:05 AM IST";
-      els.kpiPrivacy.textContent = sum.privacy_mode || "public";
+      els.kpiPrivacy.textContent = `${sum.privacy_mode || "schedule"} · ${sum.required_hashtag || "#usa"}`;
       els.runMeta.textContent = status.trigger && status.trigger !== "none"
         ? `Trigger: ${status.trigger}${status.started_at_ist ? " · Started: " + status.started_at_ist : ""}`
         : "";
