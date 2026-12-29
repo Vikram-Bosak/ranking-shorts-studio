@@ -88,25 +88,156 @@ def compute_next_slot_ist(current: datetime, start_hour: int, end_hour: int) -> 
     return fmt_ist(min(candidates))
 
 
-def sanitize_title(filename: str, append_shorts: bool) -> str:
+JUNK_TOKENS = {
+    "final", "copy", "edit", "edited", "export", "exported", "render", "rendered",
+    "output", "video", "vid", "clip", "short", "shorts", "reel", "reels",
+    "hd", "fhd", "uhd", "4k", "1080p", "720p", "9x16", "vertical", "draft",
+    "new", "latest", "test", "raw", "master", "fixed", "tmp", "temp", "mp4", "mov",
+}
+STOPWORDS = {
+    "a", "an", "the", "of", "in", "on", "at", "to", "for", "and", "or", "with",
+    "is", "are", "was", "were", "be", "by", "from", "into", "ever", "pt", "part",
+    "ranking", "ranks", "rank", "best", "top", "most", "vs", "my", "your", "our",
+    "this", "that", "these", "those", "it", "its", "as", "when", "who", "what",
+}
+ACRONYMS = {"asmr", "usa", "us", "uk", "nba", "nfl", "diy", "ai", "bbq", "pov", "gta", "fps", "vr", "pc"}
+SMALL_WORDS = {"a", "an", "the", "of", "and", "in", "on", "to", "for", "vs", "at"}
+
+
+def _smart_title_case(text: str) -> str:
+    words = text.split()
+    out: list[str] = []
+    for idx, w in enumerate(words):
+        lw = w.lower()
+        if lw in ACRONYMS:
+            out.append(lw.upper())
+        elif idx > 0 and idx < len(words) - 1 and lw in SMALL_WORDS:
+            out.append(lw)
+        elif re.match(r"^pt\.?\d*$", lw):
+            out.append("Pt.")
+        elif lw.startswith("'") or len(w) <= 1:
+            out.append(w.upper() if idx == 0 else w)
+        else:
+            out.append(w[0].upper() + w[1:].lower())
+    return " ".join(out)
+
+
+def sanitize_title(filename: str, append_shorts: bool = False, title_prefix: str = "Ranking") -> str:
+    """Build a clean @AuraShorts67-style title:
+    - Title Case, starts with 'Ranking'
+    - NO hashtags (#Shorts, #usa, etc.)
+    - NO emojis or filename junk (_v2, _final, _1080p, dates, timestamps)
+    - Concise & natural (<= 100 chars)
+    """
     stem = Path(filename).stem
-    # Remove duplicate separators and extra whitespace
-    cleaned = re.sub(r"[_\-]+", " ", stem)
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    # Remove any hashtags embedded in filename
+    stem = re.sub(r"#\S+", " ", stem)
+    # Remove emojis / non-ASCII symbols (clean @AuraShorts67 style)
+    stem = re.sub(r"[^\x20-\x7E]+", " ", stem)
+    # Remove parenthetical counters like (1), (copy), (final)
+    stem = re.sub(r"\(\s*(?:\d+|copy|final|edited|draft|v\d+)\s*\)", " ", stem, flags=re.I)
+    # Replace separators with spaces
+    stem = re.sub(r"[_\-|]+", " ", stem)
+    # Remove version/date/resolution junk tokens
+    cleaned_words: list[str] = []
+    for raw_w in stem.split():
+        w = raw_w.strip(".,;:!?[](){}")
+        if not w:
+            continue
+        lw = w.lower()
+        if lw in JUNK_TOKENS:
+            continue
+        # Drop v1/v2/v10 or pure date/hash tokens like 20261229 or 1735449123
+        if re.fullmatch(r"v\d+", lw):
+            continue
+        if re.fullmatch(r"\d{6,}", lw):
+            continue
+        cleaned_words.append(w)
+
+    cleaned = re.sub(r"\s+", " ", " ".join(cleaned_words)).strip()
     if not cleaned:
-        cleaned = "Ranking Short"
-    if append_shorts and "#short" not in cleaned.lower():
-        if len(cleaned) + 8 <= 100:
-            cleaned = f"{cleaned} #Shorts"
+        cleaned = "Viral Moments"
+
+    cleaned = _smart_title_case(cleaned)
+
+    # Ensure it starts with 'Ranking ' (100% of @AuraShorts67's 39 videos do!)
+    prefix = title_prefix.strip()
+    if prefix and not re.match(rf"^{re.escape(prefix)}\b", cleaned, flags=re.I):
+        cleaned = f"{prefix} {cleaned}"
+
+    if append_shorts and "#short" not in cleaned.lower() and len(cleaned) + 8 <= 100:
+        cleaned = f"{cleaned} #Shorts"
     return cleaned[:100].strip()
 
 
 def build_description(title: str, config: dict[str, Any]) -> str:
-    parts = [title]
+    """Clean hashtags-ONLY description (zero fluff, zero unrelated words)."""
+    base_tags = config.get("base_hashtags") or ["#ranking", "#shorts", "#viral"]
+    max_tags = int(config.get("max_hashtags", 8))
+
+    seen: set[str] = set()
+    hashtags: list[str] = []
+
+    def add_tag(raw: str) -> None:
+        slug = re.sub(r"[^a-z0-9]", "", raw.lower())
+        if not slug or len(slug) < 2 or slug in seen:
+            return
+        seen.add(slug)
+        hashtags.append(f"#{slug}")
+
+    # 1. Core hashtags first (#ranking, #shorts)
+    for bt in base_tags:
+        add_tag(str(bt))
+
+    # 2. Topic-specific hashtags strictly derived from the cleaned title words
+    topic_words = [
+        re.sub(r"[^a-z0-9]", "", w.lower())
+        for w in title.split()
+    ]
+    topic_words = [
+        w for w in topic_words
+        if len(w) >= 3 and w not in STOPWORDS and w not in JUNK_TOKENS and not w.isdigit()
+    ]
+    for w in topic_words:
+        if len(hashtags) >= max_tags:
+            break
+        add_tag(w)
+
+    # Combine 2-word topic hashtag only if helpful & under limit
+    if len(topic_words) >= 2 and len(hashtags) < max_tags:
+        add_tag(topic_words[0] + topic_words[1])
+
+    desc = " ".join(hashtags[:max_tags])
     footer = str(config.get("default_description_footer", "")).strip()
     if footer:
-        parts.append(footer)
-    return "\n\n".join(parts)[:5000]
+        desc = f"{desc}\n\n{footer}"
+    return desc[:5000]
+
+
+def build_tags(title: str, config: dict[str, Any]) -> list[str]:
+    """Clean backend YouTube tags matching the video title."""
+    base = [str(t).strip().lower() for t in config.get("default_tags", ["ranking", "shorts", "viral shorts"])]
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def push(tag: str) -> None:
+        clean = re.sub(r"[^a-z0-9 ]", "", tag.lower()).strip()
+        if not clean or len(clean) < 2 or clean in seen:
+            return
+        seen.add(clean)
+        out.append(clean[:40])
+
+    # Add full topic phrase (without 'ranking')
+    topic_phrase = re.sub(r"^ranking\s+", "", title, flags=re.I).strip()
+    if topic_phrase:
+        push(topic_phrase)
+    for t in base:
+        push(t)
+    for w in topic_phrase.split():
+        wl = w.lower()
+        if len(wl) >= 3 and wl not in STOPWORDS and wl not in JUNK_TOKENS and not wl.isdigit():
+            push(wl)
+    return out[:15]
 
 
 def count_today_uploads(history: list[dict[str, Any]], channel_id: str, today_ist_str: str) -> int:
@@ -789,9 +920,13 @@ def main() -> int:
             file_name = file_meta["name"]
             size_bytes = int(file_meta.get("size") or 0)
             size_mb = round(size_bytes / (1024 * 1024), 2) if size_bytes else 0.0
-            title = sanitize_title(file_name, bool(config.get("append_shorts_hashtag", True)))
+            title = sanitize_title(
+                file_name,
+                append_shorts=bool(config.get("append_shorts_hashtag", False)),
+                title_prefix=str(config.get("title_prefix", "Ranking")),
+            )
             description = build_description(title, config)
-            tags = list(config.get("default_tags", ["shorts", "ranking"]))
+            tags = build_tags(title, config)
             category_id = str(config.get("default_category_id", "22"))
             made_for_kids = bool(config.get("made_for_kids", False))
             t0 = time.monotonic()
@@ -802,8 +937,9 @@ def main() -> int:
                     local_path = Path(tmpdir) / f"video{suffix}"
 
                     tracker.log("PICK_VIDEO", f"🎲 {ch_name}: Random video चुनी गई → '{file_name}' ({size_mb} MB)")
-                    tracker.log("PREPARE_TITLE", f"✍️ Title तैयार हो रहा है → \"{title}\"")
-                    tracker.log("PREPARE_DESC", f"📝 Description, tags ({', '.join(tags)}) और privacy='{privacy_status}' सेट किए गए")
+                    tracker.log("PREPARE_TITLE", f"✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"{title}\" ({len(title)} chars)")
+                    tracker.log("PREPARE_DESC", f"📝 Clean Description (सिर्फ hashtags) → \"{description}\"")
+                    tracker.log("META_AUDIT", f"🏷️ Backend Tags ({len(tags)}) → {', '.join(tags)} | Privacy: '{privacy_status}'")
                     tracker.log("DOWNLOAD", f"⬇️ Google Drive से '{file_name}' ({size_mb} MB) download शुरू...")
                     tracker.save_status(
                         "DOWNLOADING",
