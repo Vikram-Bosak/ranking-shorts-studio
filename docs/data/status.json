@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Playground Moments Nobody Expected #usa\" → YouTube Schedule (2026-12-30 05:16:39 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Playground_Moments_Nobody_Expected.mp4' → 'Uploaded/'...",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking Playground Moments Nobody Expected #usa",
+  "active_video": "Playground_Moments_Nobody_Expected.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52621004019",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-30 03:19:08 AM IST",
-  "updated_at_ist": "2026-12-30 03:19:30 AM IST",
-  "updated_at_iso": "2026-12-30T03:19:30+05:30",
+  "updated_at_ist": "2026-12-30 03:19:35 AM IST",
+  "updated_at_iso": "2026-12-30T03:19:35+05:30",
   "today_ist": "2026-12-30",
   "next_scheduled_ist": "2026-12-30 (00:00–06:00 IST)",
   "summary": {
@@ -279,6 +279,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2026-12-30 05:16:39 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2026-12-30 03:19:35 AM IST",
+      "timestamp": "2026-12-30T03:19:35+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=GcSMHEalgdc → Live होगा: 2026-12-30 05:16:39 AM IST (publishAt: 2026-12-29T23:46:39Z)"
+    },
+    {
+      "time_ist": "2026-12-30 03:19:35 AM IST",
+      "timestamp": "2026-12-30T03:19:35+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Playground_Moments_Nobody_Expected.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
