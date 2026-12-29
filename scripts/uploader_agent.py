@@ -71,21 +71,100 @@ def write_json_atomic(path: Path, payload: Any) -> None:
     tmp_path.replace(path)
 
 
+DEFAULT_SCHEDULE_BANDS_IST = [
+    ("00:08", "00:52"),
+    ("01:12", "01:58"),
+    ("02:18", "03:05"),
+    ("03:22", "04:08"),
+    ("04:25", "05:25"),
+]
+
+
+def get_target_night_date(current: datetime, end_hour: int, min_lead_minutes: int):
+    """Return the IST date (night) whose 00:00–06:00 IST window we are filling.
+
+    - Before ~5:30 AM IST today (with enough time left for a valid slot) -> TODAY
+    - Otherwise -> TOMORROW (upcoming night)
+    """
+    latest_today = datetime(
+        current.year, current.month, current.day, end_hour, 0, tzinfo=current.tzinfo
+    ) - timedelta(minutes=min_lead_minutes + 15)
+    if current < latest_today:
+        return current.date()
+    return current.date() + timedelta(days=1)
+
+
+def _hm_to_dt(target_date, hm: str, tz: ZoneInfo) -> datetime:
+    hh, mm = map(int, hm.split(":"))
+    return datetime(target_date.year, target_date.month, target_date.day, hh, mm, tzinfo=tz)
+
+
+def get_scheduled_entries_for_night(
+    history: list[dict[str, Any]], night_str: str, channel_id: str | None = None
+) -> list[dict[str, Any]]:
+    out = []
+    for entry in history:
+        if entry.get("status") not in {"scheduled", "uploaded"}:
+            continue
+        entry_night = str(entry.get("schedule_night_ist") or entry.get("date_ist") or "")
+        if entry_night != night_str:
+            continue
+        if channel_id and entry.get("channel_id") != channel_id:
+            continue
+        # When counting cross-channel scheduled slots, only entries with publish_at_utc matter
+        if channel_id is None and not entry.get("scheduled_for_iso"):
+            continue
+        out.append(entry)
+    return out
+
+
+def pick_unique_schedule_slot_ist(
+    current: datetime,
+    target_date,
+    bands: list[tuple[str, str]],
+    used_band_indices: set[int],
+    all_scheduled_dts: list[datetime],
+    min_lead_minutes: int = 20,
+    min_gap_minutes: int = 12,
+) -> tuple[int, datetime] | None:
+    """Pick a random human-like slot inside an unused band for target_date,
+    avoiding collisions with any already-scheduled video across ALL channels.
+    """
+    earliest = current + timedelta(minutes=min_lead_minutes)
+    tz = current.tzinfo
+
+    available_indices = [i for i in range(len(bands)) if i not in used_band_indices]
+    random.shuffle(available_indices)
+
+    for idx in available_indices:
+        start_hm, end_hm = bands[idx]
+        b_start = _hm_to_dt(target_date, start_hm, tz)
+        b_end = _hm_to_dt(target_date, end_hm, tz)
+        eff_start = max(b_start, earliest)
+        if eff_start >= b_end:
+            continue
+        total_mins = int((b_end - eff_start).total_seconds() // 60)
+        if total_mins < 0:
+            continue
+        candidate_offsets = list(range(total_mins + 1))
+        random.shuffle(candidate_offsets)
+        # First pass: strictly enforce cross-channel min_gap_minutes
+        for off in candidate_offsets:
+            cand = eff_start + timedelta(minutes=off, seconds=random.randint(5, 55))
+            if all(abs((cand - ex).total_seconds()) >= min_gap_minutes * 60 for ex in all_scheduled_dts):
+                return idx, cand
+        # Fallback pass: relax gap to 4 minutes if night is very crowded
+        for off in candidate_offsets:
+            cand = eff_start + timedelta(minutes=off, seconds=random.randint(5, 55))
+            if all(abs((cand - ex).total_seconds()) >= 4 * 60 for ex in all_scheduled_dts):
+                return idx, cand
+    return None
+
+
 def compute_next_slot_ist(current: datetime, start_hour: int, end_hour: int) -> str:
-    """Return the next approximate scheduled slot string in IST."""
-    today = current.date()
-    candidates: list[datetime] = []
-    for day_offset in (0, 1):
-        d = today + timedelta(days=day_offset)
-        for hm in SLOT_TIMES_IST:
-            hh, mm = map(int, hm.split(":"))
-            if start_hour <= hh < end_hour:
-                dt = datetime(d.year, d.month, d.day, hh, mm, tzinfo=current.tzinfo)
-                if dt > current:
-                    candidates.append(dt)
-    if not candidates:
-        return f"Next window {start_hour:02d}:00–{end_hour:02d}:00 IST"
-    return fmt_ist(min(candidates))
+    """Return the next approximate scheduled publish window string in IST."""
+    target_date = get_target_night_date(current, end_hour, 20)
+    return f"{target_date.isoformat()} ({start_hour:02d}:00–{end_hour:02d}:00 IST)"
 
 
 JUNK_TOKENS = {
@@ -240,14 +319,15 @@ def build_tags(title: str, config: dict[str, Any]) -> list[str]:
     return out[:15]
 
 
-def count_today_uploads(history: list[dict[str, Any]], channel_id: str, today_ist_str: str) -> int:
+def count_today_uploads(history: list[dict[str, Any]], channel_id: str, target_date_str: str) -> int:
     count = 0
     for entry in history:
-        if (
-            entry.get("channel_id") == channel_id
-            and entry.get("status") == "uploaded"
-            and str(entry.get("date_ist", "")) == today_ist_str
-        ):
+        if entry.get("channel_id") != channel_id:
+            continue
+        if entry.get("status") not in {"uploaded", "scheduled"}:
+            continue
+        entry_date = str(entry.get("schedule_night_ist") or entry.get("date_ist") or "")
+        if entry_date == target_date_str:
             count += 1
     return count
 
@@ -256,7 +336,7 @@ def count_total_uploads(history: list[dict[str, Any]], channel_id: str) -> int:
     return sum(
         1
         for entry in history
-        if entry.get("channel_id") == channel_id and entry.get("status") == "uploaded"
+        if entry.get("channel_id") == channel_id and entry.get("status") in {"uploaded", "scheduled"}
     )
 
 
@@ -456,9 +536,18 @@ def upload_video_to_youtube(
     tags: list[str],
     category_id: str,
     made_for_kids: bool,
+    publish_at_utc: str | None = None,
 ) -> dict[str, Any]:
     from googleapiclient.errors import HttpError
     from googleapiclient.http import MediaFileUpload
+
+    status_block: dict[str, Any] = {
+        "privacyStatus": "private" if publish_at_utc else privacy_status,
+        "selfDeclaredMadeForKids": made_for_kids,
+    }
+    if publish_at_utc:
+        # YouTube Data API requires privacyStatus='private' when publishAt is set
+        status_block["publishAt"] = publish_at_utc
 
     body = {
         "snippet": {
@@ -467,10 +556,7 @@ def upload_video_to_youtube(
             "tags": tags,
             "categoryId": category_id,
         },
-        "status": {
-            "privacyStatus": privacy_status,
-            "selfDeclaredMadeForKids": made_for_kids,
-        },
+        "status": status_block,
     }
     media = MediaFileUpload(str(video_path), chunksize=8 * 1024 * 1024, resumable=True)
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
@@ -539,12 +625,15 @@ class Tracker:
         live_push: bool = False,
     ) -> None:
         ts = now_ist(self.tz)
-        today_str = ts.strftime("%Y-%m-%d")
         start_h = int(self.config.get("window_start_hour_ist", 0))
         end_h = int(self.config.get("window_end_hour_ist", 6))
+        min_lead = int(self.config.get("min_schedule_lead_minutes", 20))
+        upload_mode = str(self.config.get("upload_mode", "schedule")).lower()
+        target_night = get_target_night_date(ts, end_h, min_lead)
+        today_str = target_night.isoformat() if upload_mode == "schedule" else ts.strftime("%Y-%m-%d")
 
         total_uploaded_today = 0
-        total_uploaded_all = sum(1 for e in self.history if e.get("status") == "uploaded")
+        total_uploaded_all = sum(1 for e in self.history if e.get("status") in {"uploaded", "scheduled"})
         total_failed_all = sum(1 for e in self.history if e.get("status") == "failed")
         total_pending = 0
         alerts: list[dict[str, str]] = []
@@ -608,7 +697,8 @@ class Tracker:
                 "total_uploaded": total_uploaded_all,
                 "total_failed": total_failed_all,
                 "total_pending": total_pending,
-                "privacy_mode": str(self.config.get("default_privacy_status", "public")),
+                "privacy_mode": "schedule" if upload_mode == "schedule" else str(self.config.get("default_privacy_status", "public")),
+                "target_night_ist": today_str,
                 "alert_count": len(alerts),
             },
             "alerts": alerts,
@@ -743,10 +833,27 @@ def main() -> int:
 
     start_h = int(config.get("window_start_hour_ist", 0))
     end_h = int(config.get("window_end_hour_ist", 6))
+    upload_mode = str(config.get("upload_mode", "schedule")).lower()
+    min_lead_minutes = int(config.get("min_schedule_lead_minutes", 20))
+    min_cross_gap_minutes = int(config.get("min_cross_channel_gap_minutes", 12))
+    raw_bands = config.get("schedule_bands_ist") or DEFAULT_SCHEDULE_BANDS_IST
+    schedule_bands: list[tuple[str, str]] = [(str(b[0]), str(b[1])) for b in raw_bands]
     current = now_ist(tz)
+    target_night_date = get_target_night_date(current, end_h, min_lead_minutes)
+    target_night_str = target_night_date.isoformat()
 
-    # 1. Strict IST time window check (scheduled runs only)
-    if args.enforce_window and not (start_h <= current.hour < end_h):
+    # Load all already-scheduled publishAt datetimes across ALL channels for target night
+    all_scheduled_dts: list[datetime] = []
+    for entry in get_scheduled_entries_for_night(tracker.history, target_night_str):
+        iso_val = entry.get("scheduled_for_iso")
+        if iso_val:
+            try:
+                all_scheduled_dts.append(datetime.fromisoformat(str(iso_val)))
+            except Exception:
+                pass
+
+    # 1. Strict IST time window check (only for direct-upload mode, NOT native YouTube schedule mode)
+    if upload_mode != "schedule" and args.enforce_window and not (start_h <= current.hour < end_h):
         msg = (
             f"Current time {fmt_ist(current)} is outside upload window "
             f"{start_h:02d}:00–{end_h:02d}:00 IST. Skipping Drive scan."
@@ -834,9 +941,16 @@ def main() -> int:
 
         folder_id = ch["drive_folder_id"]
         daily_limit = int(ch.get("daily_limit", 5))
-        privacy_status = str(ch.get("privacy_status", config.get("default_privacy_status", "public"))).lower()
-        today_str = now_ist(tz).strftime("%Y-%m-%d")
+        privacy_status = str(ch.get("privacy_status", config.get("default_privacy_status", "scheduled"))).lower()
+        today_str = target_night_str if upload_mode == "schedule" else now_ist(tz).strftime("%Y-%m-%d")
         done_today = count_today_uploads(tracker.history, ch_id, today_str)
+
+        # Used schedule bands for this channel on target night
+        used_bands: set[int] = set()
+        for prev_e in get_scheduled_entries_for_night(tracker.history, target_night_str, channel_id=ch_id):
+            bi = prev_e.get("schedule_band_index")
+            if isinstance(bi, int):
+                used_bands.add(bi)
 
         tracker.log("SCAN_DRIVE", f"Scanning Drive folder for {ch_name} ({folder_id})...")
         tracker.save_status("CHECKING_DRIVE", f"Scanning Drive folder for {ch_name}", active_channel=ch_name)
@@ -855,7 +969,7 @@ def main() -> int:
         tracker.log("SCAN_DRIVE", f"{ch_name}: {len(pending)} pending video(s) found | Uploaded today: {done_today}/{daily_limit}.")
 
         if done_today >= daily_limit:
-            tracker.log("LIMIT_REACHED", f"{ch_name}: Daily limit ({daily_limit}) reached for {today_str}.")
+            tracker.log("LIMIT_REACHED", f"{ch_name}: Daily schedule limit ({daily_limit}/{daily_limit}) full for night {today_str}.")
             tracker.channels_status[ch_id]["last_status"] = "daily_limit_reached"
             continue
 
@@ -876,7 +990,8 @@ def main() -> int:
 
         if args.dry_run:
             names = ", ".join(f["name"] for f in chosen_files)
-            tracker.log("DRY_RUN", f"{ch_name}: Would upload {batch_count} video(s) as '{privacy_status}': {names}")
+            mode_label = f"schedule for night {target_night_str}" if upload_mode == "schedule" else f"upload as '{privacy_status}'"
+            tracker.log("DRY_RUN", f"{ch_name}: Would {mode_label} ({batch_count} video): {names}")
             tracker.channels_status[ch_id]["last_status"] = "dry_run_ok"
             continue
 
@@ -931,6 +1046,30 @@ def main() -> int:
             made_for_kids = bool(config.get("made_for_kids", False))
             t0 = time.monotonic()
 
+            # Allocate a unique random human-like slot inside 12 AM - 6 AM IST (for native YouTube scheduling)
+            publish_at_utc: str | None = None
+            scheduled_dt_ist: datetime | None = None
+            picked_band_idx: int | None = None
+            if upload_mode == "schedule":
+                slot = pick_unique_schedule_slot_ist(
+                    current=now_ist(tz),
+                    target_date=target_night_date,
+                    bands=schedule_bands,
+                    used_band_indices=used_bands,
+                    all_scheduled_dts=all_scheduled_dts,
+                    min_lead_minutes=min_lead_minutes,
+                    min_gap_minutes=min_cross_gap_minutes,
+                )
+                if slot is None:
+                    tracker.log(
+                        "SCHEDULE_FULL",
+                        f"{ch_name}: Night {target_night_str} के लिए कोई खाली future slot नहीं बचा — रुक रहे हैं।",
+                        level="warn",
+                    )
+                    break
+                picked_band_idx, scheduled_dt_ist = slot
+                publish_at_utc = scheduled_dt_ist.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
             try:
                 with tempfile.TemporaryDirectory(prefix="yt_up_") as tmpdir:
                     suffix = Path(file_name).suffix or ".mp4"
@@ -939,7 +1078,9 @@ def main() -> int:
                     tracker.log("PICK_VIDEO", f"🎲 {ch_name}: Random video चुनी गई → '{file_name}' ({size_mb} MB)")
                     tracker.log("PREPARE_TITLE", f"✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"{title}\" ({len(title)} chars)")
                     tracker.log("PREPARE_DESC", f"📝 Clean Description (सिर्फ hashtags) → \"{description}\"")
-                    tracker.log("META_AUDIT", f"🏷️ Backend Tags ({len(tags)}) → {', '.join(tags)} | Privacy: '{privacy_status}'")
+                    if scheduled_dt_ist:
+                        tracker.log("PICK_SLOT", f"⏰ YouTube Schedule Time तय हुआ → {fmt_ist(scheduled_dt_ist)} (UTC: {publish_at_utc})")
+                    tracker.log("META_AUDIT", f"🏷️ Backend Tags ({len(tags)}) → {', '.join(tags)} | Mode: {'SCHEDULE' if publish_at_utc else privacy_status}")
                     tracker.log("DOWNLOAD", f"⬇️ Google Drive से '{file_name}' ({size_mb} MB) download शुरू...")
                     tracker.save_status(
                         "DOWNLOADING",
@@ -951,10 +1092,15 @@ def main() -> int:
                     download_drive_file(drive, file_id, local_path)
                     tracker.log("DOWNLOAD_DONE", f"✅ Download पूरा हुआ: '{file_name}'")
 
-                    tracker.log("UPLOAD", f"📤 YouTube ({ch_name}) पर '{privacy_status}' upload शुरू...")
+                    upload_action_label = (
+                        f"YouTube Schedule ({fmt_ist(scheduled_dt_ist)})"
+                        if scheduled_dt_ist
+                        else f"YouTube '{privacy_status}'"
+                    )
+                    tracker.log("UPLOAD", f"📤 {ch_name}: {upload_action_label} upload शुरू...")
                     tracker.save_status(
                         "UPLOADING",
-                        f"📤 {ch_name}: YouTube पर '{privacy_status}' upload हो रहा है — \"{title}\"",
+                        f"📤 {ch_name}: Uploading \"{title}\" → {upload_action_label}",
                         active_channel=ch_name,
                         active_video=title,
                         live_push=args.live_push,
@@ -968,18 +1114,40 @@ def main() -> int:
                         tags=tags,
                         category_id=category_id,
                         made_for_kids=made_for_kids,
+                        publish_at_utc=publish_at_utc,
                     )
 
                 yt_id = yt_resp.get("id", "")
                 yt_url = f"https://www.youtube.com/watch?v={yt_id}" if yt_id else ""
-                actual_privacy = yt_resp.get("status", {}).get("privacyStatus", privacy_status)
-                tracker.log("UPLOAD_DONE", f"✅ Upload सफल! {yt_url} (privacy: {actual_privacy})")
-                if privacy_status == "public" and actual_privacy != "public":
+                resp_status = yt_resp.get("status", {})
+                actual_privacy = resp_status.get("privacyStatus", privacy_status)
+                returned_publish_at = resp_status.get("publishAt", publish_at_utc or "")
+                is_scheduled_ok = bool(publish_at_utc and returned_publish_at)
+                if publish_at_utc:
                     tracker.log(
-                        "PRIVACY_WARN",
-                        f"⚠️ YouTube ने privacy को '{actual_privacy}' पर रख दिया (requested: 'public') — Google Cloud API Audit या Channel restriction check करें।",
-                        level="warn",
+                        "UPLOAD_DONE",
+                        f"✅ YouTube पर SCHEDULE हो गया! {yt_url} → Live होगा: {fmt_ist(scheduled_dt_ist)} (publishAt: {returned_publish_at or 'MISSING!'})",
+                        level="info" if is_scheduled_ok else "warn",
                     )
+                    if not is_scheduled_ok:
+                        tracker.log(
+                            "SCHEDULE_WARN",
+                            "⚠️ YouTube response में publishAt वापस नहीं आया — कृपया YouTube Studio में जांच करें।",
+                            level="warn",
+                        )
+                    else:
+                        if picked_band_idx is not None:
+                            used_bands.add(picked_band_idx)
+                        if scheduled_dt_ist is not None:
+                            all_scheduled_dts.append(scheduled_dt_ist)
+                else:
+                    tracker.log("UPLOAD_DONE", f"✅ Upload सफल! {yt_url} (privacy: {actual_privacy})")
+                    if privacy_status == "public" and actual_privacy != "public":
+                        tracker.log(
+                            "PRIVACY_WARN",
+                            f"⚠️ YouTube ने privacy को '{actual_privacy}' पर रख दिया (requested: 'public') — Google Cloud API Audit या Channel restriction check करें।",
+                            level="warn",
+                        )
 
                 # Mark uploaded immediately in state.json to guarantee no duplicates
                 finish_dt = now_ist(tz)
@@ -991,7 +1159,8 @@ def main() -> int:
                         "file_name": file_name,
                         "youtube_id": yt_id,
                         "youtube_url": yt_url,
-                        "privacy_status": actual_privacy,
+                        "privacy_status": "scheduled" if is_scheduled_ok else actual_privacy,
+                        "scheduled_for_ist": fmt_ist(scheduled_dt_ist) if scheduled_dt_ist else "",
                         "uploaded_at_ist": fmt_ist(finish_dt),
                     },
                 )
@@ -1022,24 +1191,30 @@ def main() -> int:
                     tracker.log("MOVE_FILE", f"{ch_name}: Move warning (state.json still protects against duplicates): {move_error}", level="warn")
 
                 duration_sec = round(time.monotonic() - t0, 1)
+                entry_status = "scheduled" if publish_at_utc else "uploaded"
                 tracker.add_history(
                     {
                         "timestamp_iso": iso_ist(finish_dt),
                         "time_ist": fmt_ist(finish_dt),
                         "date_ist": finish_dt.strftime("%Y-%m-%d"),
+                        "schedule_night_ist": target_night_str if publish_at_utc else finish_dt.strftime("%Y-%m-%d"),
+                        "schedule_band_index": picked_band_idx,
+                        "scheduled_for_ist": fmt_ist(scheduled_dt_ist) if scheduled_dt_ist else "",
+                        "scheduled_for_iso": iso_ist(scheduled_dt_ist) if scheduled_dt_ist else "",
+                        "publish_at_utc": returned_publish_at,
                         "channel_id": ch_id,
                         "channel_name": ch_name,
                         "drive_file_id": file_id,
                         "drive_file_name": file_name,
                         "title": title,
                         "size_mb": size_mb,
-                        "privacy_status": actual_privacy,
+                        "privacy_status": "scheduled" if publish_at_utc else actual_privacy,
                         "youtube_id": yt_id,
                         "youtube_url": yt_url,
                         "moved_to_uploaded": moved,
                         "duration_sec": duration_sec,
                         "trigger": args.trigger,
-                        "status": "uploaded",
+                        "status": entry_status,
                         "error": f"Move warning: {move_error}" if move_error else "",
                     }
                 )
@@ -1047,8 +1222,8 @@ def main() -> int:
                     {
                         "last_video_title": title,
                         "last_youtube_url": yt_url,
-                        "last_uploaded_at_ist": fmt_ist(finish_dt),
-                        "last_status": "uploaded",
+                        "last_uploaded_at_ist": fmt_ist(scheduled_dt_ist) if scheduled_dt_ist else fmt_ist(finish_dt),
+                        "last_status": entry_status,
                         "last_error": "",
                     }
                 )
@@ -1100,11 +1275,12 @@ def main() -> int:
         return 1
 
     final_state = "DRY_RUN_OK" if args.dry_run else "COMPLETED"
-    final_msg = (
-        f"Dry run complete — Drive scan OK."
-        if args.dry_run
-        else f"Run complete — {uploads_done} video(s) uploaded as unlisted."
-    )
+    if args.dry_run:
+        final_msg = "Dry run complete — Drive scan OK."
+    elif upload_mode == "schedule":
+        final_msg = f"Run complete — {uploads_done} video(s) scheduled on YouTube for night {target_night_str} (12–6 AM IST)."
+    else:
+        final_msg = f"Run complete — {uploads_done} video(s) uploaded."
     tracker.log("DONE", final_msg)
     tracker.save_status(final_state, final_msg)
     return 0

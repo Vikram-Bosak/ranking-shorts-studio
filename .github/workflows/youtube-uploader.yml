@@ -1,24 +1,18 @@
-name: YouTube Drive Auto Uploader (12 AM - 6 AM IST)
+name: YouTube Drive Auto Scheduler (5/day · 12 AM - 6 AM IST)
 
 on:
   schedule:
-    # 5 daily random-jittered slots strictly inside 12:00 AM - 6:00 AM IST (18:30 - 00:30 UTC)
-    - cron: "35 18 * * *" # 12:05 AM IST (+ 0..35m random delay)
-    - cron: "45 19 * * *" # 01:15 AM IST (+ 0..35m random delay)
-    - cron: "55 20 * * *" # 02:25 AM IST (+ 0..35m random delay)
-    - cron: "5 22 * * *"  # 03:35 AM IST (+ 0..35m random delay)
-    - cron: "15 23 * * *" # 04:45 AM IST (+ 0..35m random delay)
+    # Hourly Google Drive watcher: picks newly dropped videos & schedules them
+    # natively on YouTube (publishAt) into 5 unique random slots inside 12 AM - 6 AM IST.
+    # Exits immediately in ~15s if Drive is empty or 5/5 slots are already full.
+    - cron: "15 * * * *"
 
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry run only (scan Drive, do NOT upload or move)"
+        description: "Dry run only (scan Drive, do NOT upload/schedule or move)"
         type: boolean
         default: false
-      skip_jitter:
-        description: "Skip random delay and run immediately"
-        type: boolean
-        default: true
       channel_filter:
         description: "Which channel to run"
         type: choice
@@ -29,9 +23,9 @@ on:
           - "@ViralVibeShorts-f4d"
           - "@Channel3"
       max_per_channel:
-        description: "Videos to upload per channel in this run"
+        description: "Max videos to schedule per channel in this run (capped by 5/night limit)"
         type: choice
-        default: "1"
+        default: "5"
         options:
           - "1"
           - "2"
@@ -100,15 +94,12 @@ jobs:
         run: |
           args=(--trigger "${{ github.event_name }}")
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            args+=(--enforce-window --max-jitter-minutes 22 --channel-gap-min 12 --channel-gap-max 28 --max-per-channel 1 --channel-filter all --live-push)
+            args+=(--max-per-channel 5 --channel-filter all --live-push)
           else
             if [ "${{ inputs.dry_run }}" = "true" ]; then
               args+=(--dry-run)
             else
               args+=(--live-push)
-            fi
-            if [ "${{ inputs.skip_jitter }}" != "true" ]; then
-              args+=(--max-jitter-minutes 15 --channel-gap-min 8 --channel-gap-max 20)
             fi
             args+=(--channel-filter "${{ inputs.channel_filter }}" --max-per-channel "${{ inputs.max_per_channel }}")
           fi

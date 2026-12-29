@@ -281,6 +281,7 @@
     .tag-warn { background: rgba(245,158,11,.16); color: #fde68a; }
     .tag-unlisted { background: rgba(167,139,250,.18); color: #ddd6fe; }
     .tag-public { background: rgba(34,197,94,.2); color: #86efac; }
+    .tag-scheduled { background: rgba(34,211,238,.18); color: #67e8f9; }
     .tag-muted { background: rgba(148,163,184,.16); color: #cbd5e1; }
     .empty { color: var(--muted); font-size: 0.84rem; padding: 16px 0; text-align: center; }
     .footer-note { margin-top: 22px; text-align: center; font-size: 0.76rem; color: var(--muted); }
@@ -291,7 +292,7 @@
     <header>
       <div class="brand">
         <h1>📺 YouTube Drive Auto Uploader — Live Activity</h1>
-        <p>Google Drive → Clean Title &amp; Hashtags → YouTube (<strong>Public</strong>) → Move to <code>Uploaded/</code></p>
+        <p>Google Drive (Hourly Watch) → Clean Title &amp; Hashtags → YouTube <strong>Native Schedule (12–6 AM IST)</strong> → Move to <code>Uploaded/</code></p>
       </div>
       <div class="head-actions">
         <a class="btn" href="index.html">← Studio</a>
@@ -306,8 +307,8 @@
 
     <!-- US Audience Target Timing Banner -->
     <div class="us-banner">
-      <div>🇺🇸 <strong>US Target Window:</strong> रात <strong>12:00 AM – सुबह 6:00 AM IST</strong> (= ~<strong>1:30 PM – 7:30 PM EST</strong>) · 🧑 Human-like random gap: <strong>12–28 min</strong> between channels</div>
-      <div>🎯 <strong>Daily Limit:</strong> 5 videos/day per channel (Random order &amp; timing)</div>
+      <div>🇺🇸 <strong>Auto YouTube Schedule:</strong> हर घंटे Drive check → <strong>12:00 AM – 6:00 AM IST</strong> (= ~<strong>1:30 – 7:30 PM EST</strong>) के 5 unique random slots में <strong>Schedule</strong> (HD + Copyright check ready!)</div>
+      <div>🎯 <strong>Strict Limit:</strong> 5 videos/night per channel (10 या 50 video हों तो भी सिर्फ़ 5!)</div>
     </div>
 
     <!-- Operating / Manual Self-Upload Control Panel -->
@@ -326,15 +327,15 @@
           <option value="@ViralVibeShorts-f4d">@ViralVibeShorts-f4d</option>
         </select>
         <select id="runCount">
+          <option value="5">Fill remaining (up to 5/night)</option>
           <option value="1">1 video / channel</option>
           <option value="2">2 videos / channel</option>
-          <option value="5">5 videos / channel</option>
         </select>
         <select id="runMode">
-          <option value="live">Live Upload (Public)</option>
+          <option value="live">Schedule on YouTube (12–6 AM IST)</option>
           <option value="dry">Dry Run (सिर्फ Check)</option>
         </select>
-        <button id="btnStartUpload" class="btn btn-start" type="button">🚀 Start Upload Now</button>
+        <button id="btnStartUpload" class="btn btn-start" type="button">🚀 Schedule Now</button>
       </div>
       <div id="tokenBox" class="token-box">
         <div style="font-size:0.79rem; color:var(--muted);">
@@ -358,9 +359,9 @@
 
     <div class="kpi-grid">
       <div class="kpi">
-        <div class="label">Uploaded Today (IST)</div>
+        <div class="label">Scheduled (Next Night)</div>
         <div class="value" id="kpiToday">0</div>
-        <div class="sub">Limit: 5/day per active channel</div>
+        <div class="sub">Limit: 5/night per active channel</div>
       </div>
       <div class="kpi">
         <div class="label">Total Uploaded</div>
@@ -407,6 +408,7 @@
         <select id="filterChannel"><option value="all">All Channels</option></select>
         <select id="filterStatus">
           <option value="all">All Status</option>
+          <option value="scheduled">Scheduled</option>
           <option value="uploaded">Uploaded</option>
           <option value="failed">Failed</option>
         </select>
@@ -416,18 +418,19 @@
         <table>
           <thead>
             <tr>
-              <th>Time (IST)</th>
+              <th>Uploaded (IST)</th>
+              <th>Scheduled Live (IST)</th>
               <th>Channel</th>
               <th>Video / File</th>
               <th>Size</th>
-              <th>Privacy</th>
+              <th>Mode</th>
               <th>Status</th>
               <th>Moved</th>
               <th>Link / Error</th>
             </tr>
           </thead>
           <tbody id="historyBody">
-            <tr><td colspan="8" class="empty">अभी कोई upload इतिहास नहीं है।</td></tr>
+            <tr><td colspan="9" class="empty">अभी कोई upload इतिहास नहीं है।</td></tr>
           </tbody>
         </table>
       </div>
@@ -682,14 +685,18 @@
 
       els.historyCount.textContent = `${rows.length} entries`;
       if (!rows.length) {
-        els.historyBody.innerHTML = `<tr><td colspan="8" class="empty">No matching upload records.</td></tr>`;
+        els.historyBody.innerHTML = `<tr><td colspan="9" class="empty">No matching upload records.</td></tr>`;
         return;
       }
 
       els.historyBody.innerHTML = rows.map((r) => {
-        const statusTag = r.status === "uploaded"
-          ? `<span class="tag tag-ok">uploaded</span>`
-          : `<span class="tag tag-err">failed</span>`;
+        const statusTag = r.status === "scheduled"
+          ? `<span class="tag tag-scheduled">scheduled</span>`
+          : (r.status === "uploaded"
+              ? `<span class="tag tag-ok">uploaded</span>`
+              : `<span class="tag tag-err">failed</span>`);
+        const pMode = String(r.privacy_status || "scheduled").toLowerCase();
+        const modeCls = pMode === "scheduled" ? "tag-scheduled" : (pMode === "public" ? "tag-public" : "tag-unlisted");
         const movedTag = r.moved_to_uploaded
           ? `<span class="tag tag-ok">Yes</span>`
           : `<span class="tag tag-muted">No</span>`;
@@ -699,13 +706,14 @@
         return `
           <tr>
             <td>${esc(r.time_ist || "—")}</td>
+            <td>${r.scheduled_for_ist ? `<strong style="color:#67e8f9;">${esc(r.scheduled_for_ist)}</strong>` : "—"}</td>
             <td><strong>${esc(r.channel_name || "")}</strong></td>
             <td>
               <div>${esc(r.title || "—")}</div>
               <div style="color:var(--muted);font-size:0.72rem;">${esc(r.drive_file_name || "")}</div>
             </td>
             <td>${r.size_mb ? esc(r.size_mb) + " MB" : "—"}</td>
-            <td><span class="tag ${String(r.privacy_status || "public").toLowerCase() === "public" ? "tag-public" : "tag-unlisted"}">${esc(r.privacy_status || "public")}</span></td>
+            <td><span class="tag ${modeCls}">${esc(pMode)}</span></td>
             <td>${statusTag}</td>
             <td>${movedTag}</td>
             <td>${linkOrErr}</td>
@@ -822,7 +830,6 @@
               ref: "main",
               inputs: {
                 dry_run: isDry,
-                skip_jitter: true,
                 channel_filter: els.runChannel.value,
                 max_per_channel: els.runCount.value,
               },
