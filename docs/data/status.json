@@ -4,32 +4,27 @@
   "active_channel": "",
   "active_video": "",
   "trigger": "workflow_dispatch",
-  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52530325644",
+  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52533034063",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
-  "started_at_ist": "2026-12-29 06:56:12 PM IST",
-  "updated_at_ist": "2026-12-29 06:56:13 PM IST",
-  "updated_at_iso": "2026-12-29T18:56:13+05:30",
+  "started_at_ist": "2026-12-29 07:11:42 PM IST",
+  "updated_at_ist": "2026-12-29 07:11:43 PM IST",
+  "updated_at_iso": "2026-12-29T19:11:43+05:30",
   "today_ist": "2026-12-30",
   "next_scheduled_ist": "2026-12-30 (00:00–06:00 IST)",
   "summary": {
     "uploaded_today": 1,
     "total_uploaded": 3,
     "total_failed": 2,
-    "total_pending": 0,
+    "total_pending": 1,
     "privacy_mode": "schedule",
     "target_night_ist": "2026-12-30",
-    "alert_count": 2
+    "required_hashtag": "#usa",
+    "topic_cooldown_days": 30,
+    "duplicates_skipped": 0,
+    "alert_count": 1
   },
   "alerts": [
-    {
-      "channel_id": "therank_pulse",
-      "channel_name": "@TheRank_Pulse",
-      "level": "warning",
-      "code": "NO_VIDEOS_AVAILABLE",
-      "message": "@TheRank_Pulse के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
-      "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
-    },
     {
       "channel_id": "viralvibeshorts",
       "channel_name": "@ViralVibeShorts-f4d",
@@ -39,6 +34,7 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
     }
   ],
+  "duplicate_skips": [],
   "last_error": "",
   "channels": {
     "therank_pulse": {
@@ -52,11 +48,11 @@
       "daily_limit": 5,
       "uploaded_today": 0,
       "total_uploaded": 1,
-      "pending_count": 0,
+      "pending_count": 1,
       "last_video_title": "Crazy Trampoline Accidents #Shorts",
       "last_youtube_url": "https://www.youtube.com/watch?v=f1KuwzMenSE",
       "last_uploaded_at_ist": "2026-12-29 10:13:23 AM IST",
-      "last_status": "no_pending_videos",
+      "last_status": "dry_run_ok",
       "last_error": ""
     },
     "viralvibeshorts": {
@@ -98,64 +94,64 @@
   },
   "logs": [
     {
-      "time_ist": "2026-12-29 06:56:12 PM IST",
-      "timestamp": "2026-12-29T18:56:12+05:30",
+      "time_ist": "2026-12-29 07:11:42 PM IST",
+      "timestamp": "2026-12-29T19:11:42+05:30",
       "step": "DRIVE_AUTH",
       "level": "info",
       "message": "Connecting to Google Drive API..."
     },
     {
-      "time_ist": "2026-12-29 06:56:13 PM IST",
-      "timestamp": "2026-12-29T18:56:13+05:30",
+      "time_ist": "2026-12-29 07:11:43 PM IST",
+      "timestamp": "2026-12-29T19:11:43+05:30",
       "step": "SCAN_DRIVE",
       "level": "info",
       "message": "Scanning Drive folder for @TheRank_Pulse (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
     },
     {
-      "time_ist": "2026-12-29 06:56:13 PM IST",
-      "timestamp": "2026-12-29T18:56:13+05:30",
+      "time_ist": "2026-12-29 07:11:43 PM IST",
+      "timestamp": "2026-12-29T19:11:43+05:30",
       "step": "SCAN_DRIVE",
       "level": "info",
-      "message": "@TheRank_Pulse: 0 pending video(s) found | Uploaded today: 0/5."
+      "message": "@TheRank_Pulse: 1 pending video(s) found | Uploaded today: 0/5."
     },
     {
-      "time_ist": "2026-12-29 06:56:13 PM IST",
-      "timestamp": "2026-12-29T18:56:13+05:30",
-      "step": "ALERT_NO_VIDEO",
-      "level": "warn",
-      "message": "⚠️ ALERT: @TheRank_Pulse के Drive folder में कोई video उपलब्ध नहीं है!"
+      "time_ist": "2026-12-29 07:11:43 PM IST",
+      "timestamp": "2026-12-29T19:11:43+05:30",
+      "step": "DRY_RUN",
+      "level": "info",
+      "message": "@TheRank_Pulse: Would schedule for night 2026-12-30 (1 unique video): Most_Hilarious_LEGO_Accidents.mp4"
     },
     {
-      "time_ist": "2026-12-29 06:56:13 PM IST",
-      "timestamp": "2026-12-29T18:56:13+05:30",
+      "time_ist": "2026-12-29 07:11:43 PM IST",
+      "timestamp": "2026-12-29T19:11:43+05:30",
       "step": "SCAN_DRIVE",
       "level": "info",
       "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
     },
     {
-      "time_ist": "2026-12-29 06:56:13 PM IST",
-      "timestamp": "2026-12-29T18:56:13+05:30",
+      "time_ist": "2026-12-29 07:11:43 PM IST",
+      "timestamp": "2026-12-29T19:11:43+05:30",
       "step": "SCAN_DRIVE",
       "level": "info",
       "message": "@ViralVibeShorts-f4d: 0 pending video(s) found | Uploaded today: 1/5."
     },
     {
-      "time_ist": "2026-12-29 06:56:13 PM IST",
-      "timestamp": "2026-12-29T18:56:13+05:30",
+      "time_ist": "2026-12-29 07:11:43 PM IST",
+      "timestamp": "2026-12-29T19:11:43+05:30",
       "step": "ALERT_NO_VIDEO",
       "level": "warn",
       "message": "⚠️ ALERT: @ViralVibeShorts-f4d के Drive folder में कोई video उपलब्ध नहीं है!"
     },
     {
-      "time_ist": "2026-12-29 06:56:13 PM IST",
-      "timestamp": "2026-12-29T18:56:13+05:30",
+      "time_ist": "2026-12-29 07:11:43 PM IST",
+      "timestamp": "2026-12-29T19:11:43+05:30",
       "step": "CHANNEL_SKIP",
       "level": "info",
       "message": "@Channel3 is disabled in config/channels.json."
     },
     {
-      "time_ist": "2026-12-29 06:56:13 PM IST",
-      "timestamp": "2026-12-29T18:56:13+05:30",
+      "time_ist": "2026-12-29 07:11:43 PM IST",
+      "timestamp": "2026-12-29T19:11:43+05:30",
       "step": "DONE",
       "level": "info",
       "message": "Dry run complete — Drive scan OK."
