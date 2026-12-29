@@ -1,25 +1,25 @@
 {
-  "state": "MOVING_FILE",
-  "current_step": "📁 Moving 'Funniest_LEGO_Fails_Ever.mp4' → 'Uploaded/'...",
-  "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Funniest_LEGO_Fails_Ever.mp4",
+  "state": "COMPLETED",
+  "current_step": "Run complete — 1 video(s) scheduled on YouTube for night 2026-12-30 (12–6 AM IST).",
+  "active_channel": "",
+  "active_video": "",
   "trigger": "workflow_dispatch",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52529995711",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-29 06:54:17 PM IST",
-  "updated_at_ist": "2026-12-29 06:54:26 PM IST",
-  "updated_at_iso": "2026-12-29T18:54:26+05:30",
+  "updated_at_ist": "2026-12-29 06:54:28 PM IST",
+  "updated_at_iso": "2026-12-29T18:54:28+05:30",
   "today_ist": "2026-12-30",
   "next_scheduled_ist": "2026-12-30 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 0,
-    "total_uploaded": 2,
+    "uploaded_today": 1,
+    "total_uploaded": 3,
     "total_failed": 2,
-    "total_pending": 1,
+    "total_pending": 0,
     "privacy_mode": "schedule",
     "target_night_ist": "2026-12-30",
-    "alert_count": 1
+    "alert_count": 2
   },
   "alerts": [
     {
@@ -29,6 +29,14 @@
       "code": "NO_VIDEOS_AVAILABLE",
       "message": "@TheRank_Pulse के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
+    },
+    {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "level": "warning",
+      "code": "NO_VIDEOS_AVAILABLE",
+      "message": "@ViralVibeShorts-f4d के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
     }
   ],
   "last_error": "",
@@ -60,13 +68,13 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 0,
-      "total_uploaded": 1,
-      "pending_count": 1,
-      "last_video_title": "Craziest Car Revving Moments #Shorts",
-      "last_youtube_url": "https://www.youtube.com/watch?v=61MLJa1dJqc",
-      "last_uploaded_at_ist": "2026-12-29 10:13:32 AM IST",
-      "last_status": "no_pending_videos",
+      "uploaded_today": 1,
+      "total_uploaded": 2,
+      "pending_count": 0,
+      "last_video_title": "Ranking Funniest Lego Fails Ever",
+      "last_youtube_url": "https://www.youtube.com/watch?v=n4QPHAEXLKE",
+      "last_uploaded_at_ist": "2026-12-30 01:20:39 AM IST",
+      "last_status": "scheduled",
       "last_error": ""
     },
     "channel3": {
@@ -214,6 +222,27 @@
       "step": "MOVE_FILE",
       "level": "info",
       "message": "📁 'Funniest_LEGO_Fails_Ever.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
+    },
+    {
+      "time_ist": "2026-12-29 06:54:28 PM IST",
+      "timestamp": "2026-12-29T18:54:28+05:30",
+      "step": "MOVE_DONE",
+      "level": "info",
+      "message": "✅ 'Funniest_LEGO_Fails_Ever.mp4' → 'Uploaded/' move हो गई!"
+    },
+    {
+      "time_ist": "2026-12-29 06:54:28 PM IST",
+      "timestamp": "2026-12-29T18:54:28+05:30",
+      "step": "CHANNEL_SKIP",
+      "level": "info",
+      "message": "@Channel3 is disabled in config/channels.json."
+    },
+    {
+      "time_ist": "2026-12-29 06:54:28 PM IST",
+      "timestamp": "2026-12-29T18:54:28+05:30",
+      "step": "DONE",
+      "level": "info",
+      "message": "Run complete — 1 video(s) scheduled on YouTube for night 2026-12-30 (12–6 AM IST)."
     }
   ]
 }
