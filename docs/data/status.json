@@ -1,15 +1,15 @@
 {
-  "state": "DOWNLOADING",
-  "current_step": "⬇️ @TheRank_Pulse: Downloading 'Most_Hilarious_LEGO_Accidents.mp4' → Title: \"Ranking Most Hilarious Lego Accidents #usa\"",
+  "state": "UPLOADING",
+  "current_step": "📤 @TheRank_Pulse: Uploading \"Ranking Most Hilarious Lego Accidents #usa\" → YouTube Schedule (2026-12-30 04:28:47 AM IST)",
   "active_channel": "@TheRank_Pulse",
-  "active_video": "Most_Hilarious_LEGO_Accidents.mp4",
+  "active_video": "Ranking Most Hilarious Lego Accidents #usa",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52546301043",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-29 08:25:19 PM IST",
-  "updated_at_ist": "2026-12-29 08:25:21 PM IST",
-  "updated_at_iso": "2026-12-29T20:25:21+05:30",
+  "updated_at_ist": "2026-12-29 08:25:24 PM IST",
+  "updated_at_iso": "2026-12-29T20:25:24+05:30",
   "today_ist": "2026-12-30",
   "next_scheduled_ist": "2026-12-30 (00:00–06:00 IST)",
   "summary": {
@@ -176,6 +176,20 @@
       "step": "DOWNLOAD",
       "level": "info",
       "message": "⬇️ Google Drive से 'Most_Hilarious_LEGO_Accidents.mp4' (19.39 MB) download शुरू..."
+    },
+    {
+      "time_ist": "2026-12-29 08:25:24 PM IST",
+      "timestamp": "2026-12-29T20:25:24+05:30",
+      "step": "DOWNLOAD_DONE",
+      "level": "info",
+      "message": "✅ Download पूरा हुआ: 'Most_Hilarious_LEGO_Accidents.mp4'"
+    },
+    {
+      "time_ist": "2026-12-29 08:25:24 PM IST",
+      "timestamp": "2026-12-29T20:25:24+05:30",
+      "step": "UPLOAD",
+      "level": "info",
+      "message": "📤 @TheRank_Pulse: YouTube Schedule (2026-12-30 04:28:47 AM IST) upload शुरू..."
     }
   ]
 }
