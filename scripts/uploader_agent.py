@@ -190,25 +190,27 @@ def build_youtube_service(refresh_token_env: str):
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
 
+    # Prefer GDRIVE_CLIENT_ID/SECRET (ranking-shorts-studio-518518) which issued
+    # both the Drive and YouTube uploader refresh tokens; allow explicit override.
     client_id = (
-        os.getenv("YOUTUBE_CLIENT_ID")
-        or os.getenv("YT_CLIENT_ID")
+        os.getenv("YT_UPLOADER_CLIENT_ID")
         or os.getenv("GDRIVE_CLIENT_ID")
+        or os.getenv("YOUTUBE_CLIENT_ID")
         or ""
     ).strip()
     client_secret = (
-        os.getenv("YOUTUBE_CLIENT_SECRET")
-        or os.getenv("YT_CLIENT_SECRET")
+        os.getenv("YT_UPLOADER_CLIENT_SECRET")
         or os.getenv("GDRIVE_CLIENT_SECRET")
+        or os.getenv("YOUTUBE_CLIENT_SECRET")
         or ""
     ).strip()
     refresh_token = os.getenv(refresh_token_env, "").strip()
 
     missing = []
     if not client_id:
-        missing.append("YOUTUBE_CLIENT_ID / GDRIVE_CLIENT_ID")
+        missing.append("GDRIVE_CLIENT_ID / YOUTUBE_CLIENT_ID")
     if not client_secret:
-        missing.append("YOUTUBE_CLIENT_SECRET / GDRIVE_CLIENT_SECRET")
+        missing.append("GDRIVE_CLIENT_SECRET / YOUTUBE_CLIENT_SECRET")
     if not refresh_token:
         missing.append(refresh_token_env)
     if missing:
