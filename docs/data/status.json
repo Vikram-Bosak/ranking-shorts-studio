@@ -1,15 +1,15 @@
 {
-  "state": "COMPLETED",
-  "current_step": "Run complete — 2 video(s) uploaded as unlisted.",
+  "state": "DRY_RUN_OK",
+  "current_step": "Dry run complete — Drive scan OK.",
   "active_channel": "",
   "active_video": "",
   "trigger": "workflow_dispatch",
-  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52450808123",
+  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52453864809",
   "timezone": "Asia/Kolkata",
-  "window_label": "00:00–06:00 IST (12:00 AM – 6:00 AM IST)",
-  "started_at_ist": "2026-12-29 10:13:17 AM IST",
-  "updated_at_ist": "2026-12-29 10:13:33 AM IST",
-  "updated_at_iso": "2026-12-29T10:13:33+05:30",
+  "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
+  "started_at_ist": "2026-12-29 10:37:09 AM IST",
+  "updated_at_ist": "2026-12-29 10:37:10 AM IST",
+  "updated_at_iso": "2026-12-29T10:37:10+05:30",
   "today_ist": "2026-12-29",
   "next_scheduled_ist": "2026-12-30 12:05:00 AM IST",
   "summary": {
@@ -17,8 +17,27 @@
     "total_uploaded": 2,
     "total_failed": 2,
     "total_pending": 0,
-    "privacy_mode": "unlisted"
+    "privacy_mode": "unlisted",
+    "alert_count": 2
   },
+  "alerts": [
+    {
+      "channel_id": "therank_pulse",
+      "channel_name": "@TheRank_Pulse",
+      "level": "warning",
+      "code": "NO_VIDEOS_AVAILABLE",
+      "message": "@TheRank_Pulse के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
+    },
+    {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "level": "warning",
+      "code": "NO_VIDEOS_AVAILABLE",
+      "message": "@ViralVibeShorts-f4d के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
+    }
+  ],
   "last_error": "",
   "channels": {
     "therank_pulse": {
@@ -36,7 +55,7 @@
       "last_video_title": "Crazy Trampoline Accidents #Shorts",
       "last_youtube_url": "https://www.youtube.com/watch?v=f1KuwzMenSE",
       "last_uploaded_at_ist": "2026-12-29 10:13:23 AM IST",
-      "last_status": "uploaded",
+      "last_status": "no_pending_videos",
       "last_error": ""
     },
     "viralvibeshorts": {
@@ -54,7 +73,7 @@
       "last_video_title": "Craziest Car Revving Moments #Shorts",
       "last_youtube_url": "https://www.youtube.com/watch?v=61MLJa1dJqc",
       "last_uploaded_at_ist": "2026-12-29 10:13:32 AM IST",
-      "last_status": "uploaded",
+      "last_status": "no_pending_videos",
       "last_error": ""
     },
     "channel3": {
@@ -78,109 +97,67 @@
   },
   "logs": [
     {
-      "time_ist": "2026-12-29 10:13:17 AM IST",
-      "timestamp": "2026-12-29T10:13:17+05:30",
+      "time_ist": "2026-12-29 10:37:09 AM IST",
+      "timestamp": "2026-12-29T10:37:09+05:30",
       "step": "DRIVE_AUTH",
       "level": "info",
       "message": "Connecting to Google Drive API..."
     },
     {
-      "time_ist": "2026-12-29 10:13:18 AM IST",
-      "timestamp": "2026-12-29T10:13:18+05:30",
+      "time_ist": "2026-12-29 10:37:09 AM IST",
+      "timestamp": "2026-12-29T10:37:09+05:30",
       "step": "SCAN_DRIVE",
       "level": "info",
       "message": "Scanning Drive folder for @TheRank_Pulse (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
     },
     {
-      "time_ist": "2026-12-29 10:13:18 AM IST",
-      "timestamp": "2026-12-29T10:13:18+05:30",
+      "time_ist": "2026-12-29 10:37:10 AM IST",
+      "timestamp": "2026-12-29T10:37:10+05:30",
       "step": "SCAN_DRIVE",
       "level": "info",
-      "message": "@TheRank_Pulse: 1 pending video(s) found | Uploaded today: 0/5."
+      "message": "@TheRank_Pulse: 0 pending video(s) found | Uploaded today: 1/5."
     },
     {
-      "time_ist": "2026-12-29 10:13:18 AM IST",
-      "timestamp": "2026-12-29T10:13:18+05:30",
-      "step": "DOWNLOAD",
-      "level": "info",
-      "message": "@TheRank_Pulse: Downloading 'Crazy_Trampoline_Accidents.mp4' (19.97 MB)..."
+      "time_ist": "2026-12-29 10:37:10 AM IST",
+      "timestamp": "2026-12-29T10:37:10+05:30",
+      "step": "ALERT_NO_VIDEO",
+      "level": "warn",
+      "message": "⚠️ ALERT: @TheRank_Pulse के Drive folder में कोई video उपलब्ध नहीं है!"
     },
     {
-      "time_ist": "2026-12-29 10:13:22 AM IST",
-      "timestamp": "2026-12-29T10:13:22+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "@TheRank_Pulse: Uploading 'Crazy Trampoline Accidents #Shorts' to YouTube as 'unlisted'..."
-    },
-    {
-      "time_ist": "2026-12-29 10:13:23 AM IST",
-      "timestamp": "2026-12-29T10:13:23+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "@TheRank_Pulse: Uploaded! https://www.youtube.com/watch?v=f1KuwzMenSE (privacy: unlisted)"
-    },
-    {
-      "time_ist": "2026-12-29 10:13:26 AM IST",
-      "timestamp": "2026-12-29T10:13:26+05:30",
-      "step": "MOVE_FILE",
-      "level": "info",
-      "message": "@TheRank_Pulse: Moved 'Crazy_Trampoline_Accidents.mp4' -> 'Uploaded/'."
-    },
-    {
-      "time_ist": "2026-12-29 10:13:26 AM IST",
-      "timestamp": "2026-12-29T10:13:26+05:30",
+      "time_ist": "2026-12-29 10:37:10 AM IST",
+      "timestamp": "2026-12-29T10:37:10+05:30",
       "step": "SCAN_DRIVE",
       "level": "info",
       "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
     },
     {
-      "time_ist": "2026-12-29 10:13:26 AM IST",
-      "timestamp": "2026-12-29T10:13:26+05:30",
+      "time_ist": "2026-12-29 10:37:10 AM IST",
+      "timestamp": "2026-12-29T10:37:10+05:30",
       "step": "SCAN_DRIVE",
       "level": "info",
-      "message": "@ViralVibeShorts-f4d: 1 pending video(s) found | Uploaded today: 0/5."
+      "message": "@ViralVibeShorts-f4d: 0 pending video(s) found | Uploaded today: 1/5."
     },
     {
-      "time_ist": "2026-12-29 10:13:27 AM IST",
-      "timestamp": "2026-12-29T10:13:27+05:30",
-      "step": "DOWNLOAD",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: Downloading 'Craziest_Car_Revving_Moments.mp4' (28.08 MB)..."
+      "time_ist": "2026-12-29 10:37:10 AM IST",
+      "timestamp": "2026-12-29T10:37:10+05:30",
+      "step": "ALERT_NO_VIDEO",
+      "level": "warn",
+      "message": "⚠️ ALERT: @ViralVibeShorts-f4d के Drive folder में कोई video उपलब्ध नहीं है!"
     },
     {
-      "time_ist": "2026-12-29 10:13:30 AM IST",
-      "timestamp": "2026-12-29T10:13:30+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: Uploading 'Craziest Car Revving Moments #Shorts' to YouTube as 'unlisted'..."
-    },
-    {
-      "time_ist": "2026-12-29 10:13:32 AM IST",
-      "timestamp": "2026-12-29T10:13:32+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: Uploaded! https://www.youtube.com/watch?v=61MLJa1dJqc (privacy: unlisted)"
-    },
-    {
-      "time_ist": "2026-12-29 10:13:33 AM IST",
-      "timestamp": "2026-12-29T10:13:33+05:30",
-      "step": "MOVE_FILE",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: Moved 'Craziest_Car_Revving_Moments.mp4' -> 'Uploaded/'."
-    },
-    {
-      "time_ist": "2026-12-29 10:13:33 AM IST",
-      "timestamp": "2026-12-29T10:13:33+05:30",
+      "time_ist": "2026-12-29 10:37:10 AM IST",
+      "timestamp": "2026-12-29T10:37:10+05:30",
       "step": "CHANNEL_SKIP",
       "level": "info",
       "message": "@Channel3 is disabled in config/channels.json."
     },
     {
-      "time_ist": "2026-12-29 10:13:33 AM IST",
-      "timestamp": "2026-12-29T10:13:33+05:30",
+      "time_ist": "2026-12-29 10:37:10 AM IST",
+      "timestamp": "2026-12-29T10:37:10+05:30",
       "step": "DONE",
       "level": "info",
-      "message": "Run complete — 2 video(s) uploaded as unlisted."
+      "message": "Dry run complete — Drive scan OK."
     }
   ]
 }
