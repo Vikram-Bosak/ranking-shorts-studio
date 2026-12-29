@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Funniest Lego Fails Ever\" → YouTube Schedule (2026-12-30 01:20:39 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Funniest_LEGO_Fails_Ever.mp4' → 'Uploaded/'...",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking Funniest Lego Fails Ever",
+  "active_video": "Funniest_LEGO_Fails_Ever.mp4",
   "trigger": "workflow_dispatch",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52529995711",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-29 06:54:17 PM IST",
-  "updated_at_ist": "2026-12-29 06:54:22 PM IST",
-  "updated_at_iso": "2026-12-29T18:54:22+05:30",
+  "updated_at_ist": "2026-12-29 06:54:26 PM IST",
+  "updated_at_iso": "2026-12-29T18:54:26+05:30",
   "today_ist": "2026-12-30",
   "next_scheduled_ist": "2026-12-30 (00:00–06:00 IST)",
   "summary": {
@@ -200,6 +200,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2026-12-30 01:20:39 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2026-12-29 06:54:26 PM IST",
+      "timestamp": "2026-12-29T18:54:26+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=n4QPHAEXLKE → Live होगा: 2026-12-30 01:20:39 AM IST (publishAt: 2026-12-29T19:50:39Z)"
+    },
+    {
+      "time_ist": "2026-12-29 06:54:26 PM IST",
+      "timestamp": "2026-12-29T18:54:26+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Funniest_LEGO_Fails_Ever.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
