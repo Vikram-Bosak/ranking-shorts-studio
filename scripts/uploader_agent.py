@@ -405,6 +405,7 @@ class Tracker:
         active_channel: str = "",
         active_video: str = "",
         last_error: str = "",
+        live_push: bool = False,
     ) -> None:
         ts = now_ist(self.tz)
         today_str = ts.strftime("%Y-%m-%d")
@@ -415,6 +416,7 @@ class Tracker:
         total_uploaded_all = sum(1 for e in self.history if e.get("status") == "uploaded")
         total_failed_all = sum(1 for e in self.history if e.get("status") == "failed")
         total_pending = 0
+        alerts: list[dict[str, str]] = []
 
         for ch in self.config.get("channels", []):
             ch_id = ch["id"]
@@ -426,6 +428,17 @@ class Tracker:
                 total_pending += pending_val
             if ch.get("enabled"):
                 total_uploaded_today += up_today
+                if isinstance(pending_val, int) and pending_val == 0:
+                    alerts.append(
+                        {
+                            "channel_id": ch_id,
+                            "channel_name": ch["name"],
+                            "level": "warning",
+                            "code": "NO_VIDEOS_AVAILABLE",
+                            "message": f"{ch['name']} के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
+                            "drive_folder_url": ch.get("drive_folder_url", ""),
+                        }
+                    )
             self.channels_status[ch_id] = {
                 "id": ch_id,
                 "name": ch["name"],
@@ -453,7 +466,7 @@ class Tracker:
             "trigger": self.trigger,
             "run_url": get_run_url(),
             "timezone": self.config.get("timezone", "Asia/Kolkata"),
-            "window_label": f"{start_h:02d}:00–{end_h:02d}:00 IST (12:00 AM – 6:00 AM IST)",
+            "window_label": f"{start_h:02d}:00–{end_h:02d}:00 IST (US Target: ~1:30–7:30 PM EST)",
             "started_at_ist": fmt_ist(self.started_at),
             "updated_at_ist": fmt_ist(ts),
             "updated_at_iso": iso_ist(ts),
@@ -465,12 +478,64 @@ class Tracker:
                 "total_failed": total_failed_all,
                 "total_pending": total_pending,
                 "privacy_mode": str(self.config.get("default_privacy_status", "unlisted")),
+                "alert_count": len(alerts),
             },
+            "alerts": alerts,
             "last_error": last_error,
             "channels": self.channels_status,
-            "logs": self.logs[-60:],
+            "logs": self.logs[-80:],
         }
         write_json_atomic(STATUS_PATH, payload)
+        if live_push:
+            self._push_status_live()
+
+    def _push_status_live(self) -> None:
+        """Best-effort commit & push of docs/data/status.json for real-time tracking."""
+        import subprocess
+
+        branch = os.getenv("GITHUB_REF_NAME", "main").strip() or "main"
+        try:
+            subprocess.run(
+                ["git", "config", "user.name", "youtube-uploader-bot"],
+                cwd=ROOT_DIR,
+                check=False,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"],
+                cwd=ROOT_DIR,
+                check=False,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "add", "docs/data/status.json"],
+                cwd=ROOT_DIR,
+                check=False,
+                capture_output=True,
+            )
+            diff = subprocess.run(
+                ["git", "diff", "--cached", "--quiet"],
+                cwd=ROOT_DIR,
+                check=False,
+                capture_output=True,
+            )
+            if diff.returncode == 0:
+                return
+            subprocess.run(
+                ["git", "commit", "-m", "chore(live): update uploader step"],
+                cwd=ROOT_DIR,
+                check=False,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "push", "origin", f"HEAD:{branch}"],
+                cwd=ROOT_DIR,
+                check=False,
+                capture_output=True,
+                timeout=20,
+            )
+        except Exception:
+            pass
 
     def add_history(self, entry: dict[str, Any]) -> None:
         max_entries = int(self.config.get("max_history_entries", 500))
@@ -513,6 +578,11 @@ def parse_args() -> argparse.Namespace:
         "--write-running-only",
         action="store_true",
         help="Only write initial RUNNING status.json and exit (for live tracking commit).",
+    )
+    parser.add_argument(
+        "--live-push",
+        action="store_true",
+        help="Push status.json to Git after each major upload step for real-time dashboard updates.",
     )
     return parser.parse_args()
 
@@ -614,8 +684,14 @@ def main() -> int:
             continue
 
         if not pending:
-            tracker.log("NO_VIDEOS", f"{ch_name}: No pending videos in folder.")
+            tracker.log("ALERT_NO_VIDEO", f"⚠️ ALERT: {ch_name} के Drive folder में कोई video उपलब्ध नहीं है!", level="warn")
             tracker.channels_status[ch_id]["last_status"] = "no_pending_videos"
+            tracker.save_status(
+                "CHECK_NO_VIDEOS",
+                f"⚠️ {ch_name}: Folder में कोई video उपलब्ध नहीं है",
+                active_channel=ch_name,
+                live_push=args.live_push,
+            )
             continue
 
         remaining_quota = max(0, daily_limit - done_today)
@@ -629,8 +705,10 @@ def main() -> int:
             continue
 
         # Connect YouTube only for this channel
+        tracker.log("YT_AUTH", f"{ch_name}: YouTube API से connect हो रहा है...")
         try:
             youtube = build_youtube_service(ch["youtube_refresh_token_env"])
+            tracker.log("YT_AUTH", f"{ch_name}: YouTube connection ready ✅")
         except Exception as exc:
             err_msg = f"{ch_name}: YouTube auth failed - {exc}"
             errors.append(err_msg)
@@ -678,21 +756,27 @@ def main() -> int:
                     suffix = Path(file_name).suffix or ".mp4"
                     local_path = Path(tmpdir) / f"video{suffix}"
 
-                    tracker.log("DOWNLOAD", f"{ch_name}: Downloading '{file_name}' ({size_mb} MB)...")
+                    tracker.log("PICK_VIDEO", f"🎲 {ch_name}: Random video चुनी गई → '{file_name}' ({size_mb} MB)")
+                    tracker.log("PREPARE_TITLE", f"✍️ Title तैयार हो रहा है → \"{title}\"")
+                    tracker.log("PREPARE_DESC", f"📝 Description, tags ({', '.join(tags)}) और privacy='{privacy_status}' सेट किए गए")
+                    tracker.log("DOWNLOAD", f"⬇️ Google Drive से '{file_name}' ({size_mb} MB) download शुरू...")
                     tracker.save_status(
                         "DOWNLOADING",
-                        f"Downloading {file_name} ({size_mb} MB)",
+                        f"⬇️ {ch_name}: Downloading '{file_name}' → Title: \"{title}\"",
                         active_channel=ch_name,
                         active_video=file_name,
+                        live_push=args.live_push,
                     )
                     download_drive_file(drive, file_id, local_path)
+                    tracker.log("DOWNLOAD_DONE", f"✅ Download पूरा हुआ: '{file_name}'")
 
-                    tracker.log("UPLOAD", f"{ch_name}: Uploading '{title}' to YouTube as '{privacy_status}'...")
+                    tracker.log("UPLOAD", f"📤 YouTube ({ch_name}) पर '{privacy_status}' upload शुरू...")
                     tracker.save_status(
                         "UPLOADING",
-                        f"Uploading to YouTube ({privacy_status}): {title}",
+                        f"📤 {ch_name}: YouTube पर '{privacy_status}' upload हो रहा है — \"{title}\"",
                         active_channel=ch_name,
                         active_video=title,
+                        live_push=args.live_push,
                     )
                     yt_resp = upload_video_to_youtube(
                         youtube=youtube,
@@ -708,7 +792,7 @@ def main() -> int:
                 yt_id = yt_resp.get("id", "")
                 yt_url = f"https://www.youtube.com/watch?v={yt_id}" if yt_id else ""
                 actual_privacy = yt_resp.get("status", {}).get("privacyStatus", privacy_status)
-                tracker.log("UPLOAD", f"{ch_name}: Uploaded! {yt_url} (privacy: {actual_privacy})")
+                tracker.log("UPLOAD_DONE", f"✅ Upload सफल! {yt_url} (privacy: {actual_privacy})")
 
                 # Mark uploaded immediately in state.json to guarantee no duplicates
                 finish_dt = now_ist(tz)
@@ -730,11 +814,13 @@ def main() -> int:
                 moved = False
                 move_error = ""
                 try:
+                    tracker.log("MOVE_FILE", f"📁 '{file_name}' को Drive के '{subfolder_name}/' folder में move कर रहा है...")
                     tracker.save_status(
                         "MOVING_FILE",
-                        f"Moving '{file_name}' to '{subfolder_name}' folder...",
+                        f"📁 Moving '{file_name}' → '{subfolder_name}/'...",
                         active_channel=ch_name,
                         active_video=file_name,
+                        live_push=args.live_push,
                     )
                     if uploaded_folder_id is None:
                         uploaded_folder_id = get_or_create_uploaded_folder(drive, folder_id, subfolder_name)
@@ -743,7 +829,7 @@ def main() -> int:
                     tracker.channels_status[ch_id]["pending_count"] = max(
                         0, int(tracker.channels_status[ch_id].get("pending_count", 1)) - 1
                     )
-                    tracker.log("MOVE_FILE", f"{ch_name}: Moved '{file_name}' -> '{subfolder_name}/'.")
+                    tracker.log("MOVE_DONE", f"✅ '{file_name}' → '{subfolder_name}/' move हो गई!")
                 except Exception as move_exc:
                     move_error = str(move_exc)
                     tracker.log("MOVE_FILE", f"{ch_name}: Move warning (state.json still protects against duplicates): {move_error}", level="warn")
