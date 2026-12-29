@@ -305,8 +305,8 @@
 
     <!-- US Audience Target Timing Banner -->
     <div class="us-banner">
-      <div>🇺🇸 <strong>US Audience Target Window:</strong> रात <strong>12:00 AM – सुबह 6:00 AM IST</strong> (= ~<strong>1:30 PM – 7:30 PM EST</strong> US Afternoon/Evening)</div>
-      <div>🎯 <strong>Daily Limit:</strong> 5 videos/day per channel (Random timing inside window)</div>
+      <div>🇺🇸 <strong>US Target Window:</strong> रात <strong>12:00 AM – सुबह 6:00 AM IST</strong> (= ~<strong>1:30 PM – 7:30 PM EST</strong>) · 🧑 Human-like random gap: <strong>12–28 min</strong> between channels</div>
+      <div>🎯 <strong>Daily Limit:</strong> 5 videos/day per channel (Random order &amp; timing)</div>
     </div>
 
     <!-- Operating / Manual Self-Upload Control Panel -->
@@ -515,7 +515,7 @@
     }
 
     function isRunningState(state) {
-      return ["RUNNING", "CHECKING_DRIVE", "DOWNLOADING", "UPLOADING", "MOVING_FILE", "WAITING_JITTER"].includes(
+      return ["RUNNING", "CHECKING_DRIVE", "DOWNLOADING", "UPLOADING", "MOVING_FILE", "WAITING_JITTER", "WAITING_CHANNEL_GAP"].includes(
         String(state || "").toUpperCase()
       );
     }

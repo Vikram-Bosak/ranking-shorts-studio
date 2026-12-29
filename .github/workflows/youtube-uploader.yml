@@ -100,7 +100,7 @@ jobs:
         run: |
           args=(--trigger "${{ github.event_name }}")
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            args+=(--enforce-window --max-jitter-minutes 35 --max-per-channel 1 --channel-filter all --live-push)
+            args+=(--enforce-window --max-jitter-minutes 22 --channel-gap-min 12 --channel-gap-max 28 --max-per-channel 1 --channel-filter all --live-push)
           else
             if [ "${{ inputs.dry_run }}" = "true" ]; then
               args+=(--dry-run)
@@ -108,7 +108,7 @@ jobs:
               args+=(--live-push)
             fi
             if [ "${{ inputs.skip_jitter }}" != "true" ]; then
-              args+=(--max-jitter-minutes 20)
+              args+=(--max-jitter-minutes 15 --channel-gap-min 8 --channel-gap-max 20)
             fi
             args+=(--channel-filter "${{ inputs.channel_filter }}" --max-per-channel "${{ inputs.max_per_channel }}")
           fi

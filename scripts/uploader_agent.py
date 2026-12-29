@@ -584,6 +584,18 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Push status.json to Git after each major upload step for real-time dashboard updates.",
     )
+    parser.add_argument(
+        "--channel-gap-min",
+        type=int,
+        default=0,
+        help="Minimum random delay (minutes) between consecutive channel uploads.",
+    )
+    parser.add_argument(
+        "--channel-gap-max",
+        type=int,
+        default=0,
+        help="Maximum random delay (minutes) between consecutive channel uploads.",
+    )
     return parser.parse_args()
 
 
@@ -646,7 +658,10 @@ def main() -> int:
     errors: list[str] = []
     uploads_done = 0
 
-    channels = config.get("channels", [])
+    channels = list(config.get("channels", []))
+    if not args.dry_run and len(channels) > 1:
+        random.shuffle(channels)
+    active_processed = 0
     for ch in channels:
         ch_id = ch["id"]
         ch_name = ch["name"]
@@ -655,6 +670,36 @@ def main() -> int:
             continue
         if args.channel_filter != "all" and args.channel_filter not in {ch_id, ch_name}:
             continue
+
+        # Human-like staggered gap between channels (never upload both channels at the same second)
+        if (
+            active_processed > 0
+            and not args.dry_run
+            and args.channel_gap_max > 0
+        ):
+            gap_min_sec = max(0, args.channel_gap_min * 60)
+            gap_max_sec = max(gap_min_sec, args.channel_gap_max * 60)
+            now_cur = now_ist(tz)
+            deadline = now_cur.replace(hour=end_h, minute=0, second=0, microsecond=0)
+            if deadline <= now_cur:
+                deadline += timedelta(days=1)
+            safe_left = max(0, int((deadline - now_cur).total_seconds()) - 600)
+            effective_max = min(gap_max_sec, safe_left)
+            if effective_max >= 60:
+                effective_min = min(gap_min_sec, effective_max)
+                gap_sec = random.randint(effective_min, effective_max)
+                next_at = fmt_ist(now_cur + timedelta(seconds=gap_sec))
+                tracker.log(
+                    "HUMAN_GAP",
+                    f"⏳ Human-like spacing: {ch_name} के लिए {gap_sec // 60}m {gap_sec % 60}s wait (starts at {next_at})।",
+                )
+                tracker.save_status(
+                    "WAITING_CHANNEL_GAP",
+                    f"⏳ Human-like wait before {ch_name} ({gap_sec // 60}m {gap_sec % 60}s → {next_at})",
+                    active_channel=ch_name,
+                    live_push=args.live_push,
+                )
+                time.sleep(gap_sec)
 
         folder_id = ch["drive_folder_id"]
         daily_limit = int(ch.get("daily_limit", 5))
@@ -866,6 +911,7 @@ def main() -> int:
                     }
                 )
                 uploads_done += 1
+                active_processed += 1
 
             except Exception as exc:
                 err_msg = f"{ch_name}: Failed uploading '{file_name}' - {exc}"
