@@ -1,15 +1,15 @@
 {
-  "state": "DOWNLOADING",
-  "current_step": "⬇️ @ViralVibeShorts-f4d: Downloading 'Funniest_LEGO_Fails_Ever.mp4' → Title: \"Ranking Funniest Lego Fails Ever\"",
+  "state": "UPLOADING",
+  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Funniest Lego Fails Ever\" → YouTube Schedule (2026-12-30 01:20:39 AM IST)",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Funniest_LEGO_Fails_Ever.mp4",
+  "active_video": "Ranking Funniest Lego Fails Ever",
   "trigger": "workflow_dispatch",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52529995711",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-29 06:54:17 PM IST",
-  "updated_at_ist": "2026-12-29 06:54:19 PM IST",
-  "updated_at_iso": "2026-12-29T18:54:19+05:30",
+  "updated_at_ist": "2026-12-29 06:54:22 PM IST",
+  "updated_at_iso": "2026-12-29T18:54:22+05:30",
   "today_ist": "2026-12-30",
   "next_scheduled_ist": "2026-12-30 (00:00–06:00 IST)",
   "summary": {
@@ -186,6 +186,20 @@
       "step": "DOWNLOAD",
       "level": "info",
       "message": "⬇️ Google Drive से 'Funniest_LEGO_Fails_Ever.mp4' (19.04 MB) download शुरू..."
+    },
+    {
+      "time_ist": "2026-12-29 06:54:22 PM IST",
+      "timestamp": "2026-12-29T18:54:22+05:30",
+      "step": "DOWNLOAD_DONE",
+      "level": "info",
+      "message": "✅ Download पूरा हुआ: 'Funniest_LEGO_Fails_Ever.mp4'"
+    },
+    {
+      "time_ist": "2026-12-29 06:54:22 PM IST",
+      "timestamp": "2026-12-29T18:54:22+05:30",
+      "step": "UPLOAD",
+      "level": "info",
+      "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2026-12-30 01:20:39 AM IST) upload शुरू..."
     }
   ]
 }
