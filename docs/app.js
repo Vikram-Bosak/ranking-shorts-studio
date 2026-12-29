@@ -289,19 +289,18 @@ function splitTitleForPreview(raw) {
   if (/[|/]/.test(cleaned)) {
     const parts = cleaned.split(/\s*[|/]\s*/);
     const l1 = parts[0].split(" ");
-    const l2 = (parts[1] || "MOMENTS").toUpperCase();
-    return l1.length >= 2 ? [l1[0].toUpperCase(), l1.slice(1).join(" ").toUpperCase(), l2] : ["RANKING", parts[0].toUpperCase(), l2];
+    const l2 = (parts[1] || "").toUpperCase();
+    if (!l2) return [l1[0]?.toUpperCase() || "", l1.slice(1).join(" ").toUpperCase(), ""];
+    return l1.length >= 2
+      ? [l1[0].toUpperCase(), l1.slice(1).join(" ").toUpperCase(), l2]
+      : [parts[0].toUpperCase(), "", l2];
   }
   const w = cleaned.toUpperCase().split(" ");
-  if (w.length === 1) return ["RANKING", w[0], "TOP MOMENTS"];
-  if (w.length === 2) return ["RANKING", w[0], w[1]];
+  if (w.length === 1) return [w[0], "", ""];
+  if (w.length === 2) return [w[0], w[1], ""];
   if (w.length === 3) return [w[0], w[1], w[2]];
-  if (["RANKING", "TOP", "BEST"].includes(w[0])) {
-    const splitIdx = w.length >= 5 ? 3 : Math.max(2, Math.floor(w.length / 2) + 1);
-    return [w[0], w.slice(1, splitIdx).join(" "), w.slice(splitIdx).join(" ")];
-  }
-  const mid = Math.floor(w.length / 2);
-  return [w[0], w.slice(1, mid).join(" ") || w[0], w.slice(mid).join(" ")];
+  const splitIdx = w.length === 4 ? 2 : Math.floor((w.length + 1) / 2);
+  return [w[0], w.slice(1, splitIdx).join(" "), w.slice(splitIdx).join(" ")];
 }
 
 function updatePreview() {

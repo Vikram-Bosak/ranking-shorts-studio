@@ -123,13 +123,17 @@ async function openOrFocusRankStudio(overrides = {}) {
   const rawClips = overrides.clips || (Array.isArray(res.rss_ext_picked) ? res.rss_ext_picked : []);
   const enrichedClips = await enrichClipsWithDirectMp4(rawClips);
   const repo = overrides.repo || res.rss_repo || "Vikram-Bosak/ranking-shorts-studio";
+  const topic =
+    overrides.topic !== undefined && String(overrides.topic).trim() !== ""
+      ? String(overrides.topic).trim()
+      : String(res.rss_ext_topic || "").trim();
   const payload = {
     repo,
     branch: overrides.branch || res.rss_branch || "main",
     token: overrides.token || res.rss_token || "",
     watermark: overrides.watermark || res.rss_ext_watermark || "@TheRank_Pulse",
     channels: Array.isArray(res.rss_ext_channels) ? res.rss_ext_channels : ["@TheRank_Pulse"],
-    topic: overrides.topic || res.rss_ext_topic || "",
+    topic,
     clips: enrichedClips,
     dispatchedAt: overrides.dispatchedAt || 0,
   };
@@ -410,26 +414,86 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
 
+  if (msg.type === "RESOLVE_IG_DIRECT_MP4" && msg.url) {
+    (async () => {
+      let igTabId = null;
+      try {
+        const igTabs = await chrome.tabs.query({ url: ["https://www.instagram.com/*"] });
+        igTabId = igTabs[0]?.id || null;
+      } catch {}
+      const directMp4 = await resolveIgDirectMp4ViaBrowser(msg.url, igTabId);
+      sendResponse({ ok: Boolean(directMp4), direct_mp4: directMp4 });
+    })();
+    return true;
+  }
+
+  if (msg.type === "CLEAR_PICKED_VIDEOS") {
+    chrome.storage.local.set({ rss_ext_picked: [] }, () => {
+      chrome.runtime.sendMessage({ type: "PICKED_UPDATED", picked: [] }).catch(() => {});
+      sendResponse({ ok: true, cleared: true, count: 0, picked: [] });
+    });
+    return true;
+  }
+
   if (msg.type === "PICK_SINGLE_VIDEO" && msg.clip) {
     chrome.storage.local.get(["rss_ext_picked"], (res) => {
       const list = Array.isArray(res.rss_ext_picked) ? res.rss_ext_picked : [];
-      const already = list.some((x) => x.id === msg.clip.id);
-      const full = !already && list.length >= 5;
-      let added = false;
-      if (!already && !full) {
+      const existingIdx = list.findIndex((x) => x.id === msg.clip.id);
+      const shouldToggle = msg.toggle !== false;
+      if (existingIdx >= 0) {
+        if (shouldToggle) {
+          list.splice(existingIdx, 1);
+          chrome.storage.local.set({ rss_ext_picked: list }, () => {
+            chrome.runtime.sendMessage({ type: "PICKED_UPDATED", picked: list }).catch(() => {});
+            sendResponse({
+              ok: true,
+              added: false,
+              removed: true,
+              already: false,
+              full: false,
+              count: list.length,
+              picked: list,
+              redirected: false,
+            });
+          });
+          return;
+        }
+        sendResponse({ ok: true, added: false, removed: false, already: true, full: false, count: list.length, picked: list, redirected: false });
+        return;
+      }
+
+      const full = list.length >= 5;
+      if (!full) {
         list.push(msg.clip);
-        added = true;
         chrome.storage.local.set({ rss_ext_picked: list }, () => {
           chrome.runtime.sendMessage({ type: "PICKED_UPDATED", picked: list }).catch(() => {});
           const shouldRedirect = list.length === 5;
           if (shouldRedirect) {
             openOrFocusRankStudio({ clips: list }).catch(() => {});
           }
-          sendResponse({ ok: true, added, already, full, count: list.length, picked: list, redirected: shouldRedirect });
+          sendResponse({
+            ok: true,
+            added: true,
+            removed: false,
+            already: false,
+            full: false,
+            count: list.length,
+            picked: list,
+            redirected: shouldRedirect,
+          });
         });
         return;
       }
-      sendResponse({ ok: true, added, already, full, count: list.length, picked: list, redirected: false });
+      sendResponse({
+        ok: true,
+        added: false,
+        removed: false,
+        already: false,
+        full: true,
+        count: list.length,
+        picked: list,
+        redirected: false,
+      });
     });
     return true;
   }

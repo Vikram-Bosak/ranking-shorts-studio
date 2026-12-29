@@ -1,6 +1,7 @@
 const RENDER_WORKFLOW = "generate-ranking-short.yml";
 
 const els = {
+  btnClearAllTop: document.getElementById("btnClearAllTop"),
   btnPowerToggle: document.getElementById("btnPowerToggle"),
   btnToggleSettings: document.getElementById("btnToggleSettings"),
   settingsPanel: document.getElementById("settingsPanel"),
@@ -13,10 +14,13 @@ const els = {
   searchForm: document.getElementById("searchForm"),
   searchQuery: document.getElementById("searchQuery"),
   cbSplitCommas: document.getElementById("cbSplitCommas"),
+  cbHoverPreview: document.getElementById("cbHoverPreview"),
   keywordChipsPreview: document.getElementById("keywordChipsPreview"),
   btnSearch: document.getElementById("btnSearch"),
   btnScanTabs: document.getElementById("btnScanTabs"),
   statusText: document.getElementById("statusText"),
+  fullLimitBanner: document.getElementById("fullLimitBanner"),
+  btnClearAllBanner: document.getElementById("btnClearAllBanner"),
   filterTabs: document.getElementById("filterTabs"),
 
   previewBox: document.getElementById("previewBox"),
@@ -33,6 +37,8 @@ const els = {
   spWatermark: document.getElementById("spWatermark"),
   btnSaveSpChannel: document.getElementById("btnSaveSpChannel"),
   topicTitle: document.getElementById("topicTitle"),
+  topicModeBadge: document.getElementById("topicModeBadge"),
+  btnClearTopicTitle: document.getElementById("btnClearTopicTitle"),
   btnCopyTopicTitle: document.getElementById("btnCopyTopicTitle"),
   btnSendStudio: document.getElementById("btnSendStudio"),
 };
@@ -42,9 +48,13 @@ let pickedClips = [];
 let activeSource = "all";
 let pollTimer = null;
 let isExtEnabled = true;
+let isHoverPreviewEnabled = true;
 let savedChannels = ["@TheRank_Pulse"];
 let topicManuallyEdited = false;
 let lastAutoTopic = "";
+const igPreviewCache = new Map();
+let activeCardHover = null;
+let pendingCardHoverTimer = null;
 
 function esc(str) {
   return String(str || "")
@@ -113,6 +123,26 @@ function saveSpChannel() {
   });
 }
 
+function updateTopicModeBadge() {
+  if (!els.topicModeBadge) return;
+  const val = (els.topicTitle?.value || "").trim();
+  if (!val) {
+    els.topicModeBadge.classList.add("hidden");
+    return;
+  }
+  els.topicModeBadge.classList.remove("hidden");
+  els.topicModeBadge.textContent = topicManuallyEdited ? "🔒 Custom Title" : "Auto";
+}
+
+function clearAllPicked() {
+  pickedClips = [];
+  savePicked();
+  chrome.runtime.sendMessage({ type: "CLEAR_PICKED_VIDEOS" }).catch(() => {});
+  renderTray();
+  renderGrid();
+  els.statusText.textContent = "🗑️ सभी चुने हुए वीडियो हटा दिए गए (0/5)।";
+}
+
 function loadSettings() {
   chrome.storage.local.get(
     [
@@ -121,9 +151,11 @@ function loadSettings() {
       "rss_token",
       "rss_ext_picked",
       "rss_ext_enabled",
+      "rss_ext_hover_preview",
       "rss_ext_channels",
       "rss_ext_watermark",
       "rss_ext_topic",
+      "rss_ext_topic_manual",
       "rss_active_render",
     ],
     (res) => {
@@ -139,12 +171,20 @@ function loadSettings() {
       if (els.spWatermark) {
         els.spWatermark.value = res.rss_ext_watermark || savedChannels[0] || "@TheRank_Pulse";
       }
-      if (els.topicTitle && res.rss_ext_topic) {
-        els.topicTitle.value = res.rss_ext_topic;
+      isHoverPreviewEnabled = res.rss_ext_hover_preview !== false;
+      if (els.cbHoverPreview) els.cbHoverPreview.checked = isHoverPreviewEnabled;
+
+      const savedTopic = String(res.rss_ext_topic || "").trim();
+      if (els.topicTitle && savedTopic) {
+        els.topicTitle.value = savedTopic;
+        topicManuallyEdited = res.rss_ext_topic_manual !== false;
+        lastAutoTopic = topicManuallyEdited ? "" : savedTopic;
+      } else {
+        lastAutoTopic = "";
+        topicManuallyEdited = false;
+        syncTopicFromKeyword(false);
       }
-      lastAutoTopic = "";
-      topicManuallyEdited = false;
-      syncTopicFromKeyword(true);
+      updateTopicModeBadge();
       updatePowerUI(res.rss_ext_enabled !== false);
       renderSpChannelPresets();
       renderTray();
@@ -289,15 +329,10 @@ function renderTray() {
     pills || '<span class="hint">नीचे से 5 वीडियो चुनें</span>'
   } ${
     pickedClips.length
-      ? '<button type="button" id="btnClearTray" class="btn btn-sm btn-ghost" style="padding:2px 6px;font-size:10px;">Clear</button>'
+      ? '<button type="button" id="btnClearTray" class="tray-clear-btn">🗑 Clear All</button>'
       : ""
   }`;
-  document.getElementById("btnClearTray")?.addEventListener("click", () => {
-    pickedClips = [];
-    savePicked();
-    renderTray();
-    renderGrid();
-  });
+  document.getElementById("btnClearTray")?.addEventListener("click", clearAllPicked);
   els.traySlots.querySelectorAll("[data-title-idx]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const clip = pickedClips[Number(btn.dataset.titleIdx)];
@@ -314,10 +349,150 @@ function renderTray() {
     });
   });
 
+  if (els.btnClearAllTop) {
+    const count = pickedClips.length;
+    els.btnClearAllTop.classList.toggle("hidden", count === 0);
+    els.btnClearAllTop.classList.toggle("is-full", count >= 5);
+    els.btnClearAllTop.textContent = count >= 5 ? "🗑 Clear (5/5 Full)" : `🗑 Clear (${count}/5)`;
+  }
+  if (els.fullLimitBanner) {
+    els.fullLimitBanner.classList.toggle("hidden", pickedClips.length < 5);
+  }
+
   els.btnSendStudio.disabled = pickedClips.length !== 5;
 }
 
+function stopCardHoverPreview() {
+  if (pendingCardHoverTimer) {
+    clearTimeout(pendingCardHoverTimer);
+    pendingCardHoverTimer = null;
+  }
+  const st = activeCardHover;
+  activeCardHover = null;
+  if (!st) return;
+  if (st.timerId) clearTimeout(st.timerId);
+  if (st.tickId) clearInterval(st.tickId);
+  if (st.videoEl) {
+    try {
+      st.videoEl.pause();
+      st.videoEl.src = "";
+    } catch {}
+  }
+  if (st.layerEl) st.layerEl.remove();
+}
+
+function startCardHoverPreview(thumbEl, clip) {
+  if (!isHoverPreviewEnabled || !thumbEl?.isConnected) return;
+  stopCardHoverPreview();
+
+  const layer = document.createElement("div");
+  layer.className = "hover-preview-layer";
+
+  const pill = document.createElement("div");
+  pill.className = "hover-preview-pill";
+  pill.textContent = "⏳ 6s...";
+
+  const track = document.createElement("div");
+  track.className = "hover-preview-track";
+  const fill = document.createElement("div");
+  fill.className = "hover-preview-fill";
+  track.appendChild(fill);
+
+  layer.appendChild(pill);
+  layer.appendChild(track);
+  thumbEl.appendChild(layer);
+
+  const st = { layerEl: layer, videoEl: null, timerId: null, tickId: null, startedAt: 0 };
+  activeCardHover = st;
+
+  const startTimer = (onDone) => {
+    st.startedAt = Date.now();
+    pill.textContent = "▶ 6s";
+    st.tickId = setInterval(() => {
+      if (activeCardHover !== st) return;
+      const elapsed = Date.now() - st.startedAt;
+      fill.style.width = `${Math.min(100, (elapsed / 6000) * 100)}%`;
+      const rem = Math.max(0, Math.ceil((6000 - elapsed) / 1000));
+      pill.textContent = rem > 0 ? `▶ ${rem}s` : "✓ 6s";
+    }, 150);
+    st.timerId = setTimeout(() => {
+      if (activeCardHover !== st) return;
+      clearInterval(st.tickId);
+      fill.style.width = "100%";
+      pill.textContent = "✓ 6s done";
+      onDone?.();
+    }, 6000);
+  };
+
+  const mountVideo = (src) => {
+    const v = document.createElement("video");
+    v.src = src;
+    v.muted = true;
+    v.playsInline = true;
+    v.autoplay = true;
+    v.addEventListener("error", () => {
+      if (activeCardHover !== st) return;
+      pill.textContent = "No preview";
+      if (st.tickId) clearInterval(st.tickId);
+      if (st.timerId) clearTimeout(st.timerId);
+    });
+    layer.insertBefore(v, layer.firstChild);
+    st.videoEl = v;
+    v.play().catch(() => {});
+    startTimer(() => {
+      try {
+        v.pause();
+      } catch {}
+    });
+  };
+
+  const mountIframe = (src) => {
+    const f = document.createElement("iframe");
+    f.src = src;
+    f.allow = "autoplay; encrypted-media; picture-in-picture";
+    layer.insertBefore(f, layer.firstChild);
+    startTimer(() => {
+      f.remove();
+    });
+  };
+
+  if (clip.direct_mp4) {
+    mountVideo(clip.direct_mp4);
+    return;
+  }
+  if (clip.source === "youtube" && clip.embed_url) {
+    const sep = clip.embed_url.includes("?") ? "&" : "?";
+    mountIframe(`${clip.embed_url}${sep}preview=1&mute=1&start=0&end=6&controls=0`);
+    return;
+  }
+  if (clip.source === "instagram") {
+    const cached = igPreviewCache.get(clip.id);
+    if (cached) {
+      mountVideo(cached);
+      return;
+    }
+    chrome.runtime.sendMessage({ type: "RESOLVE_IG_DIRECT_MP4", url: clip.url }, (resp) => {
+      if (activeCardHover !== st) return;
+      const mp4 = resp?.direct_mp4 || "";
+      if (mp4) {
+        igPreviewCache.set(clip.id, mp4);
+        clip.direct_mp4 = mp4;
+        mountVideo(mp4);
+      } else {
+        pill.textContent = "No preview";
+      }
+    });
+    return;
+  }
+  if (clip.source === "tiktok" && clip.embed_url) {
+    mountIframe(`${clip.embed_url}?autoplay=1&muted=1`);
+    return;
+  }
+  pill.textContent = "No preview";
+}
+
 function renderGrid() {
+  stopCardHoverPreview();
   const list = activeSource === "all" ? allVideos : allVideos.filter((v) => v.source === activeSource);
   els.resultsGrid.innerHTML = "";
   if (!list.length) {
@@ -331,7 +506,7 @@ function renderGrid() {
     const card = document.createElement("div");
     card.className = `vcard ${picked ? "picked" : ""}`;
     card.innerHTML = `
-      <div class="vthumb">
+      <div class="vthumb" title="6 सेकंड प्रीव्यू के लिए माउस ऊपर रखें — क्लिक करके पूरा देखें">
         <img src="${esc(clip.thumbnail)}" alt="" />
         <span class="vbadge">${esc(clip.source_label)}</span>
       </div>
@@ -340,7 +515,7 @@ function renderGrid() {
         <div class="vactions">
           <button type="button" class="btn btn-ghost btn-play">▶</button>
           <button type="button" class="btn btn-ghost btn-title" title="इस वीडियो का टाइटल हेडर व MP4 नाम के लिए चुनें">📋</button>
-          <button type="button" class="btn ${picked ? "btn-accent" : "btn-primary"} btn-pick">
+          <button type="button" class="btn ${picked ? "btn-accent is-picked" : "btn-primary"} btn-pick" title="${picked ? "क्लिक करके Untick / हटाएँ" : "इस वीडियो को चुनें"}">
             ${picked ? `✓ #${5 - pIdx}` : "+ Pick"}
           </button>
           ${
@@ -352,10 +527,33 @@ function renderGrid() {
       </div>
     `;
 
-    card.querySelector(".vthumb").addEventListener("click", () => openPreview(clip));
+    const thumbEl = card.querySelector(".vthumb");
+    thumbEl.addEventListener("click", () => openPreview(clip));
+    thumbEl.addEventListener("mouseenter", () => {
+      if (!isHoverPreviewEnabled) return;
+      if (pendingCardHoverTimer) clearTimeout(pendingCardHoverTimer);
+      pendingCardHoverTimer = setTimeout(() => {
+        pendingCardHoverTimer = null;
+        startCardHoverPreview(thumbEl, clip);
+      }, 320);
+    });
+    thumbEl.addEventListener("mouseleave", () => {
+      stopCardHoverPreview();
+    });
+
+    const pickBtn = card.querySelector(".btn-pick");
+    if (picked) {
+      pickBtn.addEventListener("mouseenter", () => {
+        pickBtn.textContent = "✕ Untick";
+      });
+      pickBtn.addEventListener("mouseleave", () => {
+        pickBtn.textContent = `✓ #${5 - pIdx}`;
+      });
+    }
+
     card.querySelector(".btn-play").addEventListener("click", () => openPreview(clip));
     card.querySelector(".btn-title").addEventListener("click", () => applyClipTitleAsVideoTitle(clip.title));
-    card.querySelector(".btn-pick").addEventListener("click", () => togglePick(clip));
+    pickBtn.addEventListener("click", () => togglePick(clip));
     card.querySelector(".btn-dl")?.addEventListener("click", () => {
       chrome.runtime.sendMessage({
         type: "DOWNLOAD_DIRECT_URL",
@@ -427,26 +625,35 @@ function titleFromKeyword(rawQuery) {
   return hasMoments ? `Ranking ${cleanQ}` : `Ranking ${cleanQ} Moments`;
 }
 
-/** Keep the video header title in sync with the keyword being searched. */
+/** Keep the video header title in sync with the keyword ONLY when user hasn't set a custom title. */
 function syncTopicFromKeyword(force = false) {
   if (topicManuallyEdited) return;
+  const currentVal = els.topicTitle.value.trim();
+  if (currentVal && currentVal !== lastAutoTopic) {
+    topicManuallyEdited = true;
+    chrome.storage.local.set({ rss_ext_topic: currentVal, rss_ext_topic_manual: true });
+    updateTopicModeBadge();
+    return;
+  }
   const generated = titleFromKeyword(els.searchQuery.value);
   if (!generated) return;
-  if (!force && generated === lastAutoTopic && els.topicTitle.value.trim()) return;
+  if (!force && generated === lastAutoTopic && currentVal) return;
   lastAutoTopic = generated;
   els.topicTitle.value = generated;
-  chrome.storage.local.set({ rss_ext_topic: generated });
+  chrome.storage.local.set({ rss_ext_topic: generated, rss_ext_topic_manual: false });
+  updateTopicModeBadge();
 }
 
-/** Use a copied/picked clip's title as the final video header & MP4 filename. */
+/** Use a copied/picked clip's title as the final video header & MP4 filename (locked!). */
 function applyClipTitleAsVideoTitle(rawTitle) {
   const clean = String(rawTitle || "").trim();
   if (!clean) return;
-  topicManuallyEdited = false;
-  lastAutoTopic = clean;
+  topicManuallyEdited = true;
+  lastAutoTopic = "";
   els.topicTitle.value = clean;
-  chrome.storage.local.set({ rss_ext_topic: clean });
-  els.statusText.textContent = `🏷️ वीडियो टाइटल सेट: "${clean}" — यही हेडर और MP4 नाम में आएगा`;
+  chrome.storage.local.set({ rss_ext_topic: clean, rss_ext_topic_manual: true });
+  updateTopicModeBadge();
+  els.statusText.textContent = `🏷️ वीडियो टाइटल लॉक: "${clean}" — यही हेडर और MP4 नाम में आएगा`;
 }
 
 async function handleSearch(e) {
@@ -455,7 +662,9 @@ async function handleSearch(e) {
   const queries = parseSearchKeywords(rawQuery);
   if (!queries.length) return;
 
-  syncTopicFromKeyword(true);
+  if (!els.topicTitle.value.trim()) {
+    syncTopicFromKeyword(true);
+  }
 
   const selectedPlats = [...document.querySelectorAll(".plat-cb:checked")].map((c) => c.value);
   if (!selectedPlats.length) {
@@ -570,7 +779,7 @@ async function sendToRankStudio() {
     if (enrichResp?.ok && Array.isArray(enrichResp.clips) && enrichResp.clips.length === pickedClips.length) {
       resolvedClips = enrichResp.clips;
       pickedClips = resolvedClips;
-      persistPicked();
+      savePicked();
     }
   } catch {
     // Fallback to original clips if background enrichment fails
@@ -584,7 +793,11 @@ async function sendToRankStudio() {
   }));
   const topic = els.topicTitle.value.trim() || "Ranking Viral Moments";
   const watermark = (els.spWatermark?.value || "").trim() || "@TheRank_Pulse";
-  chrome.storage.local.set({ rss_ext_watermark: watermark, rss_ext_topic: topic });
+  chrome.storage.local.set({
+    rss_ext_watermark: watermark,
+    rss_ext_topic: topic,
+    rss_ext_topic_manual: topicManuallyEdited,
+  });
 
   els.btnSendStudio.disabled = true;
   els.renderCard.classList.remove("hidden");
@@ -646,11 +859,40 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
+els.btnClearAllTop?.addEventListener("click", clearAllPicked);
+els.btnClearAllBanner?.addEventListener("click", clearAllPicked);
 els.btnPowerToggle.addEventListener("click", toggleExtensionPower);
 els.btnSaveSpChannel.addEventListener("click", saveSpChannel);
 els.topicTitle.addEventListener("input", () => {
-  topicManuallyEdited = els.topicTitle.value.trim() !== lastAutoTopic;
-  chrome.storage.local.set({ rss_ext_topic: els.topicTitle.value });
+  const val = els.topicTitle.value.trim();
+  topicManuallyEdited = Boolean(val) && val !== lastAutoTopic;
+  chrome.storage.local.set({
+    rss_ext_topic: val,
+    rss_ext_topic_manual: topicManuallyEdited,
+  });
+  updateTopicModeBadge();
+});
+els.btnClearTopicTitle?.addEventListener("click", () => {
+  els.topicTitle.value = "";
+  topicManuallyEdited = false;
+  lastAutoTopic = "";
+  chrome.storage.local.set({ rss_ext_topic: "", rss_ext_topic_manual: false });
+  updateTopicModeBadge();
+  els.topicTitle.focus();
+});
+els.btnCopyTopicTitle?.addEventListener("click", async () => {
+  const val = els.topicTitle.value.trim();
+  if (!val) {
+    els.statusText.textContent = "कॉपी करने के लिए पहले कोई Video Title लिखें।";
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(val);
+    els.statusText.textContent = `📋 Title कॉपी हो गया: "${val}"`;
+  } catch {
+    els.topicTitle.select();
+    els.statusText.textContent = "Title सेलेक्ट कर दिया — Ctrl+C से कॉपी करें।";
+  }
 });
 els.spWatermark.addEventListener("input", () => {
   chrome.storage.local.set({ rss_ext_watermark: els.spWatermark.value.trim() || "@TheRank_Pulse" });
@@ -661,13 +903,23 @@ els.btnSaveSettings.addEventListener("click", saveSettings);
 els.searchForm.addEventListener("submit", handleSearch);
 els.searchQuery.addEventListener("input", () => {
   renderKeywordChipsPreview();
-  topicManuallyEdited = false;
-  syncTopicFromKeyword(true);
+  if (!topicManuallyEdited) {
+    syncTopicFromKeyword(false);
+  }
 });
 els.cbSplitCommas?.addEventListener("change", () => {
   renderKeywordChipsPreview();
-  topicManuallyEdited = false;
-  syncTopicFromKeyword(true);
+  if (!topicManuallyEdited) {
+    syncTopicFromKeyword(false);
+  }
+});
+els.cbHoverPreview?.addEventListener("change", () => {
+  isHoverPreviewEnabled = Boolean(els.cbHoverPreview.checked);
+  if (!isHoverPreviewEnabled) stopCardHoverPreview();
+  chrome.storage.local.set({ rss_ext_hover_preview: isHoverPreviewEnabled });
+  els.statusText.textContent = isHoverPreviewEnabled
+    ? "▶ 6-सेकंड Hover Preview ON हो गया।"
+    : "⏸️ Hover Preview OFF कर दिया गया।";
 });
 document.querySelectorAll(".plat-cb").forEach((cb) => cb.addEventListener("change", renderKeywordChipsPreview));
 els.btnScanTabs.addEventListener("click", scanOpenTabs);

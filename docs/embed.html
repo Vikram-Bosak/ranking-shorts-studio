@@ -13,9 +13,25 @@
   <script>
     const params = new URLSearchParams(location.search);
     const yt = (params.get("yt") || "").trim();
+    const isPreview = params.get("preview") === "1" || params.get("mute") === "1";
+    const startSec = Math.max(0, parseInt(params.get("start") || "0", 10) || 0);
+    const endSec = Math.max(0, parseInt(params.get("end") || "0", 10) || 0);
+    const controls = params.get("controls") === "0" ? "0" : "1";
     if (/^[A-Za-z0-9_-]{11}$/.test(yt)) {
       const f = document.createElement("iframe");
-      f.src = `https://www.youtube.com/embed/${yt}?autoplay=1&playsinline=1&rel=0`;
+      const q = new URLSearchParams({
+        autoplay: "1",
+        playsinline: "1",
+        rel: "0",
+      });
+      if (isPreview) {
+        q.set("mute", "1");
+        q.set("controls", controls);
+        q.set("modestbranding", "1");
+      }
+      if (startSec > 0) q.set("start", String(startSec));
+      if (endSec > 0) q.set("end", String(endSec));
+      f.src = `https://www.youtube.com/embed/${yt}?${q.toString()}`;
       f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       f.allowFullscreen = true;
       f.referrerPolicy = "strict-origin-when-cross-origin";

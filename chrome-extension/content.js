@@ -11,28 +11,58 @@
   const PICK_BAR_ATTR = "data-rank-pulse-bar";
   const PICK_BTN_ATTR = "data-rank-pulse-btn";
   const FLOAT_BAR_ID = "rank-pulse-floating-pick";
+  const FLOAT_CLEAR_ID = "rank-pulse-floating-clear";
+  const HOVER_PREVIEW_ATTR = "data-rank-pulse-hover-preview";
+  const HOVER_BOUND_ATTR = "data-rank-pulse-hover-bound";
+  const HOVER_DURATION_MS = 6000;
+  const HOVER_DEBOUNCE_MS = 320;
   const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
   let isExtEnabled = true;
+  let isHoverPreviewEnabled = true;
   let pickedOrderMap = new Map();
   let pickedCount = 0;
+  const tiktokMetaById = new Map();
+  const igMp4Cache = new Map();
+  let activeHoverState = null;
+  let pendingHoverTimer = null;
 
-  function syncButtonVisual(btn, clipId) {
+  function syncButtonVisual(btn, clipId, isHovering = false) {
     if (!btn) return;
     const orderNum = pickedOrderMap.get(clipId) || 0;
     const isPicked = orderNum > 0;
     if (btn.id === FLOAT_BAR_ID) {
-      btn.textContent = isPicked
-        ? `✓ #${orderNum} Picked (${pickedCount}/5)`
-        : `+ Pick This ${btn.getAttribute("data-source-label") || "Video"}`;
-      btn.style.background = isPicked
-        ? "#22c55e"
-        : "linear-gradient(135deg, #ff9f0a, #ff5e00)";
-      btn.style.color = isPicked ? "#08140c" : "#111";
+      if (isPicked) {
+        btn.textContent = isHovering
+          ? `✕ #${orderNum} Untick (${pickedCount}/5)`
+          : `✓ #${orderNum} Picked (${pickedCount}/5)`;
+        btn.style.background = isHovering ? "#ef4444" : "#22c55e";
+        btn.style.color = isHovering ? "#fff" : "#08140c";
+        btn.title = "क्लिक करके इस वीडियो को Untick / हटाएँ";
+      } else {
+        btn.textContent = `+ Pick This ${btn.getAttribute("data-source-label") || "Video"}`;
+        btn.style.background = "linear-gradient(135deg, #ff9f0a, #ff5e00)";
+        btn.style.color = "#111";
+        btn.title =
+          pickedCount >= 5
+            ? "5/5 पूरे हो चुके हैं — Clear All दबाएँ या किसी चुने हुए वीडियो पर Untick करें"
+            : "इस वीडियो को चुनें";
+      }
       return;
     }
-    btn.textContent = isPicked ? `✓ #${orderNum} Picked` : "+ Pick";
-    btn.style.background = isPicked ? "#22c55e" : "#ff9f0a";
-    btn.style.color = isPicked ? "#08140c" : "#111";
+    if (isPicked) {
+      btn.textContent = isHovering ? `✕ #${orderNum} Untick` : `✓ #${orderNum} Picked`;
+      btn.style.background = isHovering ? "#ef4444" : "#22c55e";
+      btn.style.color = isHovering ? "#fff" : "#08140c";
+      btn.title = "क्लिक करके Untick / हटाएँ";
+    } else {
+      btn.textContent = "+ Pick";
+      btn.style.background = "#ff9f0a";
+      btn.style.color = "#111";
+      btn.title =
+        pickedCount >= 5
+          ? "5/5 पूरे हो चुके हैं — Clear All दबाएँ या किसी चुने हुए वीडियो पर Untick करें"
+          : "इस वीडियो को चुनें (+ Pick)";
+    }
   }
 
   function syncAllPickButtons() {
@@ -41,12 +71,143 @@
     });
     const bar = document.getElementById(FLOAT_BAR_ID);
     if (bar) syncButtonVisual(bar, bar.getAttribute("data-clip-id"));
+    updateFloatingClearBar();
+  }
+
+  function stopActiveHoverPreview() {
+    if (pendingHoverTimer) {
+      clearTimeout(pendingHoverTimer);
+      pendingHoverTimer = null;
+    }
+    const st = activeHoverState;
+    activeHoverState = null;
+    if (!st) return;
+    if (st.timerId) clearTimeout(st.timerId);
+    if (st.tickId) clearInterval(st.tickId);
+    if (st.nativeWaitId) clearTimeout(st.nativeWaitId);
+    if (st.ownedVideo) {
+      try {
+        st.ownedVideo.pause();
+        st.ownedVideo.src = "";
+        st.ownedVideo.load();
+      } catch {}
+    }
+    if (st.nativeVideo && st.pausedByUs) {
+      // leave paused so it doesn't keep playing off-hover
+      try {
+        st.nativeVideo.pause();
+      } catch {}
+    }
+    if (st.overlayEl) {
+      st.overlayEl.remove();
+    }
   }
 
   function cleanupInjectedUI() {
-    document.querySelectorAll(`[${PICK_BAR_ATTR}], [${PICK_BTN_ATTR}]`).forEach((el) => el.remove());
+    stopActiveHoverPreview();
+    document.querySelectorAll(`[${PICK_BAR_ATTR}], [${PICK_BTN_ATTR}], [${HOVER_PREVIEW_ATTR}]`).forEach((el) => el.remove());
     const bar = document.getElementById(FLOAT_BAR_ID);
     if (bar) bar.remove();
+    const clearBar = document.getElementById(FLOAT_CLEAR_ID);
+    if (clearBar) clearBar.remove();
+  }
+
+  function flashFloatingClearBar() {
+    updateFloatingClearBar();
+    const clearBar = document.getElementById(FLOAT_CLEAR_ID);
+    if (!clearBar) return;
+    clearBar.style.transform = "scale(1.06)";
+    clearBar.style.boxShadow = "0 0 0 3px rgba(239, 68, 68, 0.7), 0 8px 24px rgba(0,0,0,0.7)";
+    setTimeout(() => {
+      if (clearBar.isConnected) {
+        clearBar.style.transform = "scale(1)";
+        clearBar.style.boxShadow = "0 8px 24px rgba(0,0,0,0.6)";
+      }
+    }, 650);
+  }
+
+  function updateFloatingClearBar() {
+    let clearBar = document.getElementById(FLOAT_CLEAR_ID);
+    if (!isExtEnabled || pickedCount <= 0) {
+      if (clearBar) clearBar.remove();
+      return;
+    }
+    const hasPickBar = Boolean(document.getElementById(FLOAT_BAR_ID));
+    const isFull = pickedCount >= 5;
+    const topPos = hasPickBar ? "128px" : "76px";
+
+    if (!clearBar) {
+      clearBar = document.createElement("div");
+      clearBar.id = FLOAT_CLEAR_ID;
+      Object.assign(clearBar.style, {
+        position: "fixed",
+        right: "20px",
+        zIndex: "2147483647",
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        borderRadius: "999px",
+        padding: "6px 8px 6px 13px",
+        fontSize: "12px",
+        fontWeight: "700",
+        fontFamily: "system-ui, -apple-system, sans-serif",
+        boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
+        transition: "transform 0.18s ease, box-shadow 0.18s ease",
+      });
+
+      const label = document.createElement("span");
+      label.setAttribute("data-rp-clear-label", "1");
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "🗑 Clear All";
+      btn.title = "सभी चुने हुए वीडियो हटाएँ / Unselect All";
+      Object.assign(btn.style, {
+        background: "#ef4444",
+        color: "#ffffff",
+        border: "1px solid rgba(255,255,255,0.6)",
+        borderRadius: "999px",
+        padding: "5px 10px",
+        fontSize: "11.5px",
+        fontWeight: "800",
+        cursor: "pointer",
+      });
+      const swallow = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      };
+      btn.addEventListener("pointerdown", swallow, true);
+      btn.addEventListener("mousedown", swallow, true);
+      btn.addEventListener("mouseup", swallow, true);
+      btn.addEventListener(
+        "click",
+        (e) => {
+          swallow(e);
+          chrome.runtime.sendMessage({ type: "CLEAR_PICKED_VIDEOS" }, (resp) => {
+            if (Array.isArray(resp?.picked)) {
+              updatePickedCache(resp.picked);
+            } else {
+              updatePickedCache([]);
+            }
+          });
+        },
+        true
+      );
+
+      clearBar.appendChild(label);
+      clearBar.appendChild(btn);
+      document.body.appendChild(clearBar);
+    }
+
+    clearBar.style.top = topPos;
+    clearBar.style.background = isFull ? "rgba(127, 29, 29, 0.96)" : "rgba(15, 23, 42, 0.94)";
+    clearBar.style.color = isFull ? "#fecaca" : "#f8fafc";
+    clearBar.style.border = isFull ? "2px solid #ef4444" : "1.5px solid rgba(255, 159, 10, 0.8)";
+    const label = clearBar.querySelector("[data-rp-clear-label]");
+    if (label) {
+      label.textContent = isFull ? "⚠️ 5/5 Full" : `Picked ${pickedCount}/5`;
+    }
   }
 
   function detectPlatform() {
@@ -233,6 +394,9 @@
     try {
       walk(JSON.parse(el.textContent));
     } catch {}
+    for (const item of found) {
+      if (item?.id) tiktokMetaById.set(item.id, item);
+    }
     return found;
   }
 
@@ -307,6 +471,8 @@
       const m = String(igUrl || "").match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/);
       if (!m) return "";
       const shortcode = m[1];
+      const cacheKey = `ig:${shortcode}`;
+      if (igMp4Cache.has(cacheKey)) return igMp4Cache.get(cacheKey);
       const mediaId = igShortcodeToMediaId(shortcode);
 
       if (mediaId) {
@@ -325,7 +491,10 @@
           if (resp.ok) {
             const json = await resp.json();
             const mp4 = pickBestVideoVersion(json?.items?.[0]);
-            if (mp4) return mp4;
+            if (mp4) {
+              igMp4Cache.set(cacheKey, mp4);
+              return mp4;
+            }
           }
         } catch {
           // Fall through to webpage HTML fetch
@@ -347,7 +516,10 @@
             html.match(/"video_url":"(https:[^"]+)"/);
           if (vMatch?.[1]) {
             const decoded = JSON.parse(`"${vMatch[1]}"`);
-            if (decoded.startsWith("http") && decoded.length < 2500) return decoded;
+            if (decoded.startsWith("http") && decoded.length < 2500) {
+              igMp4Cache.set(cacheKey, decoded);
+              return decoded;
+            }
           }
         }
       } catch {
@@ -359,6 +531,313 @@
     return "";
   }
 
+  function createHoverOverlay(badgeHost, clipId) {
+    const overlay = document.createElement("div");
+    overlay.setAttribute(HOVER_PREVIEW_ATTR, clipId);
+    Object.assign(overlay.style, {
+      position: "absolute",
+      inset: "0",
+      zIndex: "2147483640",
+      pointerEvents: "none",
+      overflow: "hidden",
+      borderRadius: "inherit",
+      background: "transparent",
+    });
+
+    const pill = document.createElement("div");
+    pill.textContent = "▶ 6s preview";
+    Object.assign(pill.style, {
+      position: "absolute",
+      top: "8px",
+      left: "8px",
+      zIndex: "3",
+      background: "rgba(15, 23, 42, 0.88)",
+      color: "#ffcf70",
+      border: "1px solid rgba(255, 159, 10, 0.75)",
+      borderRadius: "999px",
+      padding: "2px 8px",
+      fontSize: "10.5px",
+      fontWeight: "800",
+      fontFamily: "system-ui, -apple-system, sans-serif",
+      boxShadow: "0 2px 8px rgba(0,0,0,0.55)",
+    });
+
+    const track = document.createElement("div");
+    Object.assign(track.style, {
+      position: "absolute",
+      left: "0",
+      right: "0",
+      bottom: "0",
+      height: "4px",
+      zIndex: "3",
+      background: "rgba(255, 255, 255, 0.25)",
+    });
+
+    const fill = document.createElement("div");
+    Object.assign(fill.style, {
+      height: "100%",
+      width: "0%",
+      background: "linear-gradient(90deg, #ff9f0a, #ff5e00)",
+      transition: "width 0.12s linear",
+    });
+    track.appendChild(fill);
+
+    overlay.appendChild(pill);
+    overlay.appendChild(track);
+    badgeHost.appendChild(overlay);
+    return { overlay, pill, fill };
+  }
+
+  function startHoverCountdown(st, pill, fill, onDone) {
+    st.startedAt = Date.now();
+    pill.textContent = "▶ 6s preview";
+    if (st.tickId) clearInterval(st.tickId);
+    if (st.timerId) clearTimeout(st.timerId);
+    st.tickId = setInterval(() => {
+      if (activeHoverState !== st) return;
+      const elapsed = Date.now() - st.startedAt;
+      const pct = Math.min(100, (elapsed / HOVER_DURATION_MS) * 100);
+      const rem = Math.max(0, Math.ceil((HOVER_DURATION_MS - elapsed) / 1000));
+      fill.style.width = `${pct}%`;
+      pill.textContent = rem > 0 ? `▶ ${rem}s` : "✓ 6s done";
+    }, 150);
+    st.timerId = setTimeout(() => {
+      if (activeHoverState !== st) return;
+      if (st.tickId) clearInterval(st.tickId);
+      fill.style.width = "100%";
+      pill.textContent = "✓ 6s preview";
+      onDone?.();
+    }, HOVER_DURATION_MS);
+  }
+
+  function mountHoverVideo(st, overlay, srcUrl, pill, fill) {
+    const v = document.createElement("video");
+    v.src = srcUrl;
+    v.muted = true;
+    v.playsInline = true;
+    v.autoplay = true;
+    v.loop = false;
+    Object.assign(v.style, {
+      position: "absolute",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      objectFit: "cover",
+      zIndex: "1",
+      background: "#000",
+      pointerEvents: "none",
+    });
+    v.addEventListener("canplay", () => {
+      if (activeHoverState !== st) return;
+      try {
+        v.currentTime = 0;
+        v.play().catch(() => {});
+      } catch {}
+    }, { once: true });
+    v.addEventListener("error", () => {
+      if (activeHoverState !== st) return;
+      pill.textContent = "No preview — ▶ Watch";
+      if (st.tickId) clearInterval(st.tickId);
+      if (st.timerId) clearTimeout(st.timerId);
+    });
+    overlay.insertBefore(v, overlay.firstChild);
+    st.ownedVideo = v;
+    v.play().catch(() => {});
+    startHoverCountdown(st, pill, fill, () => {
+      try {
+        v.pause();
+      } catch {}
+    });
+  }
+
+  function mountHoverIframe(st, overlay, srcUrl, pill, fill) {
+    const f = document.createElement("iframe");
+    f.src = srcUrl;
+    f.allow = "autoplay; encrypted-media; picture-in-picture";
+    f.setAttribute("tabindex", "-1");
+    Object.assign(f.style, {
+      position: "absolute",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      border: "0",
+      zIndex: "1",
+      background: "#000",
+      pointerEvents: "none",
+    });
+    overlay.insertBefore(f, overlay.firstChild);
+    st.iframeEl = f;
+    startHoverCountdown(st, pill, fill, () => {
+      try {
+        f.remove();
+        st.iframeEl = null;
+      } catch {}
+    });
+  }
+
+  function startCardHoverPreview(badgeHost, infoHost, clip) {
+    if (!isExtEnabled || !isHoverPreviewEnabled || !badgeHost?.isConnected) return;
+    if (activeHoverState && activeHoverState.host === badgeHost && activeHoverState.clipId === clip.id) return;
+    stopActiveHoverPreview();
+
+    const style = getComputedStyle(badgeHost);
+    if (style.position === "static") badgeHost.style.position = "relative";
+
+    const { overlay, pill, fill } = createHoverOverlay(badgeHost, clip.id);
+    const st = {
+      host: badgeHost,
+      clipId: clip.id,
+      overlayEl: overlay,
+      ownedVideo: null,
+      nativeVideo: null,
+      pausedByUs: false,
+      iframeEl: null,
+      timerId: null,
+      tickId: null,
+      nativeWaitId: null,
+      startedAt: 0,
+    };
+    activeHoverState = st;
+
+    const findNativePlayingVideo = (requirePlaying) => {
+      const candidates = [
+        ...(badgeHost.querySelectorAll("video") || []),
+        ...(infoHost && infoHost !== badgeHost ? infoHost.querySelectorAll("video") : []),
+      ];
+      if (clip.source === "youtube") {
+        candidates.push(...document.querySelectorAll("ytd-video-preview video, #inline-preview-player video"));
+      }
+      for (const v of candidates) {
+        if (v === st.ownedVideo) continue;
+        const hasSrc = Boolean(v.currentSrc || v.src || v.querySelector("source")?.src);
+        if (!hasSrc) continue;
+        if (!requirePlaying || (!v.paused && v.readyState >= 2)) {
+          return v;
+        }
+      }
+      return null;
+    };
+
+    const platform = clip.source;
+    if (platform === "youtube") {
+      const vid = clip.id.replace(/^yt:/, "");
+      pill.textContent = "⏳ Preview...";
+      st.nativeWaitId = setTimeout(() => {
+        if (activeHoverState !== st) return;
+        const nativeV = findNativePlayingVideo(true);
+        if (nativeV) {
+          st.nativeVideo = nativeV;
+          startHoverCountdown(st, pill, fill, () => {
+            try {
+              nativeV.pause();
+              st.pausedByUs = true;
+            } catch {}
+          });
+          return;
+        }
+        const embedUrl = `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&playsinline=1&rel=0&start=0&end=6&controls=0&modestbranding=1`;
+        mountHoverIframe(st, overlay, embedUrl, pill, fill);
+      }, 420);
+      return;
+    }
+
+    if (platform === "tiktok") {
+      const ttId = clip.id.replace(/^tt:/, "");
+      pill.textContent = "⏳ Preview...";
+      st.nativeWaitId = setTimeout(() => {
+        if (activeHoverState !== st) return;
+        const nativeV = findNativePlayingVideo(false);
+        if (nativeV) {
+          st.nativeVideo = nativeV;
+          try {
+            nativeV.muted = true;
+            nativeV.currentTime = 0;
+            nativeV.play().catch(() => {});
+          } catch {}
+          startHoverCountdown(st, pill, fill, () => {
+            try {
+              nativeV.pause();
+              st.pausedByUs = true;
+            } catch {}
+          });
+          return;
+        }
+        if (!tiktokMetaById.size) extractTikTokJsonItems();
+        const mp4 = clip.direct_mp4 || tiktokMetaById.get(clip.id)?.direct_mp4 || "";
+        if (mp4) {
+          mountHoverVideo(st, overlay, mp4, pill, fill);
+          return;
+        }
+        mountHoverIframe(st, overlay, `https://www.tiktok.com/embed/v2/${ttId}?autoplay=1&muted=1`, pill, fill);
+      }, 260);
+      return;
+    }
+
+    if (platform === "instagram") {
+      pill.textContent = "⏳ 6s preview...";
+      st.nativeWaitId = setTimeout(async () => {
+        if (activeHoverState !== st) return;
+        const nativeV = findNativePlayingVideo(false);
+        if (nativeV) {
+          st.nativeVideo = nativeV;
+          try {
+            nativeV.muted = true;
+            nativeV.currentTime = 0;
+            nativeV.play().catch(() => {});
+          } catch {}
+          startHoverCountdown(st, pill, fill, () => {
+            try {
+              nativeV.pause();
+              st.pausedByUs = true;
+            } catch {}
+          });
+          return;
+        }
+        let mp4 = clip.direct_mp4 || igMp4Cache.get(clip.id) || "";
+        if (!mp4) {
+          mp4 = await resolveInstagramDirectMp4(clip.url);
+        }
+        if (activeHoverState !== st) return;
+        if (mp4) {
+          mountHoverVideo(st, overlay, mp4, pill, fill);
+        } else {
+          pill.textContent = "No preview — ▶ Watch";
+        }
+      }, 150);
+    }
+  }
+
+  function bindCardHoverPreview(badgeHost, infoHost, clip) {
+    if (!badgeHost) return;
+    if (badgeHost.__rpHoverClipRef) {
+      badgeHost.__rpHoverClipRef.clip = clip;
+      badgeHost.__rpHoverClipRef.infoHost = infoHost;
+      badgeHost.setAttribute(HOVER_BOUND_ATTR, clip.id);
+      return;
+    }
+    const ref = { clip, infoHost };
+    badgeHost.__rpHoverClipRef = ref;
+    badgeHost.setAttribute(HOVER_BOUND_ATTR, clip.id);
+
+    badgeHost.addEventListener("mouseenter", () => {
+      if (!isExtEnabled || !isHoverPreviewEnabled) return;
+      if (pendingHoverTimer) clearTimeout(pendingHoverTimer);
+      pendingHoverTimer = setTimeout(() => {
+        pendingHoverTimer = null;
+        startCardHoverPreview(badgeHost, ref.infoHost, ref.clip);
+      }, HOVER_DEBOUNCE_MS);
+    });
+    badgeHost.addEventListener("mouseleave", () => {
+      if (pendingHoverTimer) {
+        clearTimeout(pendingHoverTimer);
+        pendingHoverTimer = null;
+      }
+      if (activeHoverState && activeHoverState.host === badgeHost) {
+        stopActiveHoverPreview();
+      }
+    });
+  }
+
   function attachStopAndPick(btn, clip) {
     const swallow = (e) => {
       e.preventDefault();
@@ -368,26 +847,39 @@
     btn.addEventListener("pointerdown", swallow, true);
     btn.addEventListener("mousedown", swallow, true);
     btn.addEventListener("mouseup", swallow, true);
+    btn.addEventListener("mouseenter", () => syncButtonVisual(btn, clip.id, true));
+    btn.addEventListener("mouseleave", () => syncButtonVisual(btn, clip.id, false));
     btn.addEventListener(
       "click",
       async (e) => {
         swallow(e);
+        const alreadyPicked = pickedOrderMap.has(clip.id);
         const finalClip = { ...clip };
-        if (finalClip.source === "instagram" && !finalClip.direct_mp4) {
-          btn.textContent = "⏳...";
-          const mp4 = await resolveInstagramDirectMp4(finalClip.url);
-          if (mp4) finalClip.direct_mp4 = mp4;
+        if (!alreadyPicked && finalClip.source === "instagram" && !finalClip.direct_mp4) {
+          const cached = igMp4Cache.get(finalClip.id);
+          if (cached) {
+            finalClip.direct_mp4 = cached;
+          } else {
+            btn.textContent = "⏳...";
+            const mp4 = await resolveInstagramDirectMp4(finalClip.url);
+            if (mp4) finalClip.direct_mp4 = mp4;
+          }
         }
-        chrome.runtime.sendMessage({ type: "PICK_SINGLE_VIDEO", clip: finalClip }, (resp) => {
+        chrome.runtime.sendMessage({ type: "PICK_SINGLE_VIDEO", clip: finalClip, toggle: true }, (resp) => {
           if (resp?.full) {
             btn.textContent = "⚠️ Full (5/5)";
             btn.style.background = "#ef4444";
             btn.style.color = "#fff";
+            flashFloatingClearBar();
             setTimeout(() => syncButtonVisual(btn, finalClip.id), 1500);
             return;
           }
           if (Array.isArray(resp?.picked)) {
             updatePickedCache(resp.picked);
+          } else if (resp?.removed) {
+            pickedOrderMap.delete(finalClip.id);
+            pickedCount = resp?.count ?? pickedOrderMap.size;
+            syncAllPickButtons();
           } else {
             if (!pickedOrderMap.has(finalClip.id)) {
               pickedOrderMap.set(finalClip.id, pickedOrderMap.size + 1);
@@ -435,6 +927,7 @@
         ...badgeHost.querySelectorAll(`[${PICK_BAR_ATTR}]`),
       ];
       if (existingBars.some((el) => el.getAttribute(PICK_BAR_ATTR) === clip.id)) {
+        bindCardHoverPreview(badgeHost, infoHost, clip);
         continue;
       }
       // Remove stale bars if YouTube SPA recycled this DOM card for a different video
@@ -446,6 +939,7 @@
       if (style.position === "static") {
         badgeHost.style.position = "relative";
       }
+      bindCardHoverPreview(badgeHost, infoHost, clip);
 
       const bar = document.createElement("div");
       bar.setAttribute(PICK_BAR_ATTR, clip.id);
@@ -506,16 +1000,19 @@
     const existing = document.getElementById(FLOAT_BAR_ID);
     if (!isExtEnabled) {
       if (existing) existing.remove();
+      updateFloatingClearBar();
       return;
     }
     const currentClip = buildClipFromUrl(cleanUrl(location.href), null);
     if (!currentClip) {
       if (existing) existing.remove();
+      updateFloatingClearBar();
       return;
     }
 
     if (existing && existing.getAttribute("data-clip-id") === currentClip.id) {
       syncButtonVisual(existing, currentClip.id);
+      updateFloatingClearBar();
       return;
     }
     if (existing) existing.remove();
@@ -544,6 +1041,7 @@
     syncButtonVisual(bar, currentClip.id);
     attachStopAndPick(bar, currentClip);
     document.body.appendChild(bar);
+    updateFloatingClearBar();
   }
 
   function pushLiveVideos() {
@@ -611,6 +1109,10 @@
       if (changes.rss_ext_enabled) {
         applyEnabledState(changes.rss_ext_enabled.newValue);
       }
+      if (changes.rss_ext_hover_preview) {
+        isHoverPreviewEnabled = changes.rss_ext_hover_preview.newValue !== false;
+        if (!isHoverPreviewEnabled) stopActiveHoverPreview();
+      }
       if (changes.rss_ext_picked) {
         updatePickedCache(changes.rss_ext_picked.newValue);
       }
@@ -634,6 +1136,7 @@
     if (!isExtEnabled) return;
     if (location.href !== lastHref) {
       lastHref = location.href;
+      stopActiveHoverPreview();
       scheduleRefresh();
     }
   }, 900);
@@ -642,8 +1145,9 @@
     if (isExtEnabled) scheduleRefresh();
   });
 
-  chrome.storage.local.get(["rss_ext_enabled", "rss_ext_picked"], (res) => {
+  chrome.storage.local.get(["rss_ext_enabled", "rss_ext_hover_preview", "rss_ext_picked"], (res) => {
     isExtEnabled = res.rss_ext_enabled !== false;
+    isHoverPreviewEnabled = res.rss_ext_hover_preview !== false;
     updatePickedCache(res.rss_ext_picked);
     observer.observe(document.documentElement, { childList: true, subtree: true });
     if (isExtEnabled) {

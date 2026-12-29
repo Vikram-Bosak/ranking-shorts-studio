@@ -17,6 +17,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button id="btnClearAllTop" class="btn btn-sm clear-top-btn hidden" type="button" title="सभी चुने गए वीडियो हटाएँ / Unselect All">🗑 Clear (0/5)</button>
         <button id="btnPowerToggle" class="btn btn-sm power-btn power-on" type="button" title="पेज पर + Pick बटन ON/OFF करें">● ON</button>
         <button id="btnToggleSettings" class="btn btn-sm btn-ghost" type="button">⚙️ GitHub</button>
       </div>
@@ -58,6 +59,10 @@
           <input type="checkbox" id="cbSplitCommas" checked />
           <span>कॉमा (<code>,</code>) वाले हर कीवर्ड पर अलग-अलग टैब खोलें (Max 5)</span>
         </label>
+        <label class="kw-split-opt">
+          <input type="checkbox" id="cbHoverPreview" checked />
+          <span>वीडियो कार्ड पर माउस ले जाने से <strong>6 सेकंड</strong> प्रीव्यू प्ले करें (YT · TT · IG)</span>
+        </label>
         <div id="keywordChipsPreview" class="kw-chips hidden"></div>
       </form>
       <div class="scan-bar">
@@ -65,6 +70,11 @@
         <span id="statusText" class="hint">YouTube, TikTok व Instagram टैब्स खुलेंगे — वीडियो पर + Pick दबाएँ</span>
       </div>
     </section>
+
+    <div id="fullLimitBanner" class="full-banner hidden">
+      <span>⚠️ <strong>5/5 वीडियो चुने गए!</strong> नया जोड़ने के लिए किसी कार्ड पर <code>✓ #N</code> दबाकर Untick करें या सब हटाएँ।</span>
+      <button id="btnClearAllBanner" class="btn btn-sm clear-danger-btn" type="button">🗑 Clear All</button>
+    </div>
 
     <div id="filterTabs" class="filter-tabs">
       <button type="button" class="ftab active" data-src="all">All (0)</button>
@@ -97,11 +107,14 @@
         </div>
       </div>
       <div class="tray-title-row">
-        <span class="hint">🏷️ Video Title (वीडियो हेडर + MP4 फ़ाइल नाम — कार्ड से 📋 भी चुनें)</span>
-        <button id="btnCopyTopicTitle" class="btn btn-sm btn-ghost" type="button" title="Title कॉपी करें">📋 Copy</button>
+        <span class="hint">🏷️ Video Title <span id="topicModeBadge" class="topic-mode-badge hidden">🔒 Locked</span></span>
+        <div class="tray-title-btns">
+          <button id="btnClearTopicTitle" class="btn btn-sm btn-ghost" type="button" title="टाइटल साफ़ करें">✕</button>
+          <button id="btnCopyTopicTitle" class="btn btn-sm btn-ghost" type="button" title="Title कॉपी करें">📋 Copy</button>
+        </div>
       </div>
       <div class="tray-actions">
-        <input id="topicTitle" type="text" placeholder="Ranking Title (auto from keyword / 📋 from card)" />
+        <input id="topicTitle" type="text" placeholder="अपना Video Title यहाँ लिखें (यही वीडियो के ऊपर दिखेगा)" />
         <button id="btnSendStudio" class="btn btn-accent" type="button" disabled>
           🚀 Send 5 Clips to Rank Studio
         </button>
