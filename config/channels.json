@@ -3,7 +3,7 @@
   "window_start_hour_ist": 0,
   "window_end_hour_ist": 6,
   "uploaded_subfolder_name": "Uploaded",
-  "default_privacy_status": "unlisted",
+  "default_privacy_status": "public",
   "metadata_style": "aurashorts_clean",
   "append_shorts_hashtag": false,
   "title_prefix": "Ranking",
@@ -24,7 +24,7 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9",
       "youtube_refresh_token_env": "YT_REFRESH_TOKEN_THERANK_PULSE",
       "daily_limit": 5,
-      "privacy_status": "unlisted"
+      "privacy_status": "public"
     },
     {
       "id": "viralvibeshorts",
@@ -35,7 +35,7 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX",
       "youtube_refresh_token_env": "YT_REFRESH_TOKEN_VIRALVIBESHORTS",
       "daily_limit": 5,
-      "privacy_status": "unlisted"
+      "privacy_status": "public"
     },
     {
       "id": "channel3",
@@ -46,7 +46,7 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1AmOTjpcobp4MkzknPkQVYQ82PKmAfSiV",
       "youtube_refresh_token_env": "YT_REFRESH_TOKEN_CHANNEL3",
       "daily_limit": 5,
-      "privacy_status": "unlisted",
+      "privacy_status": "public",
       "note": "Placeholder — set enabled=true and add real YouTube URL + secret when ready. IShowSpeed Shorts Studio folder ID (if needed): 19skSuA8Bb9V5XA8K40SJdolTj-bWy0La"
     }
   ]

@@ -280,6 +280,7 @@
     .tag-err { background: rgba(239,68,68,.16); color: #fca5a5; }
     .tag-warn { background: rgba(245,158,11,.16); color: #fde68a; }
     .tag-unlisted { background: rgba(167,139,250,.18); color: #ddd6fe; }
+    .tag-public { background: rgba(34,197,94,.2); color: #86efac; }
     .tag-muted { background: rgba(148,163,184,.16); color: #cbd5e1; }
     .empty { color: var(--muted); font-size: 0.84rem; padding: 16px 0; text-align: center; }
     .footer-note { margin-top: 22px; text-align: center; font-size: 0.76rem; color: var(--muted); }
@@ -290,7 +291,7 @@
     <header>
       <div class="brand">
         <h1>📺 YouTube Drive Auto Uploader — Live Activity</h1>
-        <p>Google Drive → Title &amp; Description → YouTube (<strong>Unlisted</strong>) → Move to <code>Uploaded/</code></p>
+        <p>Google Drive → Clean Title &amp; Hashtags → YouTube (<strong>Public</strong>) → Move to <code>Uploaded/</code></p>
       </div>
       <div class="head-actions">
         <a class="btn" href="index.html">← Studio</a>
@@ -330,7 +331,7 @@
           <option value="5">5 videos / channel</option>
         </select>
         <select id="runMode">
-          <option value="live">Live Upload (Unlisted)</option>
+          <option value="live">Live Upload (Public)</option>
           <option value="dry">Dry Run (सिर्फ Check)</option>
         </select>
         <button id="btnStartUpload" class="btn btn-start" type="button">🚀 Start Upload Now</button>
@@ -379,7 +380,7 @@
       <div class="kpi">
         <div class="label">Next Slot (IST)</div>
         <div class="value" style="font-size:1rem;" id="kpiNext">—</div>
-        <div class="sub">Privacy: <strong style="color:#ddd6fe;" id="kpiPrivacy">unlisted</strong></div>
+        <div class="sub">Privacy: <strong style="color:#86efac;" id="kpiPrivacy">public</strong></div>
       </div>
     </div>
 
@@ -599,7 +600,7 @@
       els.kpiPending.textContent = sum.total_pending ?? "—";
       els.kpiFailed.textContent = sum.total_failed ?? 0;
       els.kpiNext.textContent = status.next_scheduled_ist || "12:05 AM IST";
-      els.kpiPrivacy.textContent = sum.privacy_mode || "unlisted";
+      els.kpiPrivacy.textContent = sum.privacy_mode || "public";
       els.runMeta.textContent = status.trigger && status.trigger !== "none"
         ? `Trigger: ${status.trigger}${status.started_at_ist ? " · Started: " + status.started_at_ist : ""}`
         : "";
@@ -624,7 +625,7 @@
             <div class="ch-top">
               <div class="ch-name">${esc(ch.name)}</div>
               <div style="display:flex; gap:6px; align-items:center;">
-                <span class="tag tag-unlisted">${esc(ch.privacy_status || "unlisted")}</span>
+                <span class="tag ${String(ch.privacy_status || "public").toLowerCase() === "public" ? "tag-public" : "tag-unlisted"}">${esc(ch.privacy_status || "public")}</span>
                 ${badge}
               </div>
             </div>
@@ -704,7 +705,7 @@
               <div style="color:var(--muted);font-size:0.72rem;">${esc(r.drive_file_name || "")}</div>
             </td>
             <td>${r.size_mb ? esc(r.size_mb) + " MB" : "—"}</td>
-            <td><span class="tag tag-unlisted">${esc(r.privacy_status || "unlisted")}</span></td>
+            <td><span class="tag ${String(r.privacy_status || "public").toLowerCase() === "public" ? "tag-public" : "tag-unlisted"}">${esc(r.privacy_status || "public")}</span></td>
             <td>${statusTag}</td>
             <td>${movedTag}</td>
             <td>${linkOrErr}</td>

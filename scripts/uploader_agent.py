@@ -577,7 +577,7 @@ class Tracker:
                 "youtube_url": ch.get("youtube_url", ""),
                 "drive_folder_id": ch.get("drive_folder_id", ""),
                 "drive_folder_url": ch.get("drive_folder_url", ""),
-                "privacy_status": ch.get("privacy_status", self.config.get("default_privacy_status", "unlisted")),
+                "privacy_status": ch.get("privacy_status", self.config.get("default_privacy_status", "public")),
                 "daily_limit": int(ch.get("daily_limit", 5)),
                 "uploaded_today": up_today,
                 "total_uploaded": up_total,
@@ -608,7 +608,7 @@ class Tracker:
                 "total_uploaded": total_uploaded_all,
                 "total_failed": total_failed_all,
                 "total_pending": total_pending,
-                "privacy_mode": str(self.config.get("default_privacy_status", "unlisted")),
+                "privacy_mode": str(self.config.get("default_privacy_status", "public")),
                 "alert_count": len(alerts),
             },
             "alerts": alerts,
@@ -834,7 +834,7 @@ def main() -> int:
 
         folder_id = ch["drive_folder_id"]
         daily_limit = int(ch.get("daily_limit", 5))
-        privacy_status = str(ch.get("privacy_status", config.get("default_privacy_status", "unlisted"))).lower()
+        privacy_status = str(ch.get("privacy_status", config.get("default_privacy_status", "public"))).lower()
         today_str = now_ist(tz).strftime("%Y-%m-%d")
         done_today = count_today_uploads(tracker.history, ch_id, today_str)
 
@@ -974,6 +974,12 @@ def main() -> int:
                 yt_url = f"https://www.youtube.com/watch?v={yt_id}" if yt_id else ""
                 actual_privacy = yt_resp.get("status", {}).get("privacyStatus", privacy_status)
                 tracker.log("UPLOAD_DONE", f"✅ Upload सफल! {yt_url} (privacy: {actual_privacy})")
+                if privacy_status == "public" and actual_privacy != "public":
+                    tracker.log(
+                        "PRIVACY_WARN",
+                        f"⚠️ YouTube ने privacy को '{actual_privacy}' पर रख दिया (requested: 'public') — Google Cloud API Audit या Channel restriction check करें।",
+                        level="warn",
+                    )
 
                 # Mark uploaded immediately in state.json to guarantee no duplicates
                 finish_dt = now_ist(tz)
