@@ -1,22 +1,22 @@
 {
-  "state": "IDLE",
-  "current_step": "Waiting for first scheduled run (12:00 AM – 6:00 AM IST)",
+  "state": "DRY_RUN_OK",
+  "current_step": "Dry run complete — Drive scan OK.",
   "active_channel": "",
   "active_video": "",
-  "trigger": "none",
-  "run_url": "",
+  "trigger": "workflow_dispatch",
+  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52445671373",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (12:00 AM – 6:00 AM IST)",
-  "started_at_ist": "",
-  "updated_at_ist": "",
-  "updated_at_iso": "",
-  "today_ist": "",
-  "next_scheduled_ist": "12:05 AM IST",
+  "started_at_ist": "2026-12-29 09:33:37 AM IST",
+  "updated_at_ist": "2026-12-29 09:33:38 AM IST",
+  "updated_at_iso": "2026-12-29T09:33:38+05:30",
+  "today_ist": "2026-12-29",
+  "next_scheduled_ist": "2026-12-30 12:05:00 AM IST",
   "summary": {
     "uploaded_today": 0,
     "total_uploaded": 0,
     "total_failed": 0,
-    "total_pending": 0,
+    "total_pending": 2,
     "privacy_mode": "unlisted"
   },
   "last_error": "",
@@ -32,11 +32,11 @@
       "daily_limit": 5,
       "uploaded_today": 0,
       "total_uploaded": 0,
-      "pending_count": null,
+      "pending_count": 1,
       "last_video_title": "",
       "last_youtube_url": "",
       "last_uploaded_at_ist": "",
-      "last_status": "idle",
+      "last_status": "dry_run_ok",
       "last_error": ""
     },
     "viralvibeshorts": {
@@ -50,11 +50,11 @@
       "daily_limit": 5,
       "uploaded_today": 0,
       "total_uploaded": 0,
-      "pending_count": null,
+      "pending_count": 1,
       "last_video_title": "",
       "last_youtube_url": "",
       "last_uploaded_at_ist": "",
-      "last_status": "idle",
+      "last_status": "dry_run_ok",
       "last_error": ""
     },
     "channel3": {
@@ -76,5 +76,69 @@
       "last_error": ""
     }
   },
-  "logs": []
+  "logs": [
+    {
+      "time_ist": "2026-12-29 09:33:37 AM IST",
+      "timestamp": "2026-12-29T09:33:37+05:30",
+      "step": "DRIVE_AUTH",
+      "level": "info",
+      "message": "Connecting to Google Drive API..."
+    },
+    {
+      "time_ist": "2026-12-29 09:33:37 AM IST",
+      "timestamp": "2026-12-29T09:33:37+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @TheRank_Pulse (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
+    },
+    {
+      "time_ist": "2026-12-29 09:33:38 AM IST",
+      "timestamp": "2026-12-29T09:33:38+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@TheRank_Pulse: 1 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2026-12-29 09:33:38 AM IST",
+      "timestamp": "2026-12-29T09:33:38+05:30",
+      "step": "DRY_RUN",
+      "level": "info",
+      "message": "@TheRank_Pulse: Would upload 1 video(s) as 'unlisted': Crazy_Trampoline_Accidents.mp4"
+    },
+    {
+      "time_ist": "2026-12-29 09:33:38 AM IST",
+      "timestamp": "2026-12-29T09:33:38+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
+    },
+    {
+      "time_ist": "2026-12-29 09:33:38 AM IST",
+      "timestamp": "2026-12-29T09:33:38+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@ViralVibeShorts-f4d: 1 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2026-12-29 09:33:38 AM IST",
+      "timestamp": "2026-12-29T09:33:38+05:30",
+      "step": "DRY_RUN",
+      "level": "info",
+      "message": "@ViralVibeShorts-f4d: Would upload 1 video(s) as 'unlisted': Craziest_Car_Revving_Moments.mp4"
+    },
+    {
+      "time_ist": "2026-12-29 09:33:38 AM IST",
+      "timestamp": "2026-12-29T09:33:38+05:30",
+      "step": "CHANNEL_SKIP",
+      "level": "info",
+      "message": "@Channel3 is disabled in config/channels.json."
+    },
+    {
+      "time_ist": "2026-12-29 09:33:38 AM IST",
+      "timestamp": "2026-12-29T09:33:38+05:30",
+      "step": "DONE",
+      "level": "info",
+      "message": "Dry run complete — Drive scan OK."
+    }
+  ]
 }
