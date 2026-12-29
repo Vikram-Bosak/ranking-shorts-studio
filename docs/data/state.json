@@ -1,3 +1,22 @@
 {
-  "uploaded_files": {}
+  "uploaded_files": {
+    "1AyoiLTsaArXwRD0ko7QAo8dxGV4Zzpvd": {
+      "channel_id": "therank_pulse",
+      "channel_name": "@TheRank_Pulse",
+      "file_name": "Crazy_Trampoline_Accidents.mp4",
+      "youtube_id": "f1KuwzMenSE",
+      "youtube_url": "https://www.youtube.com/watch?v=f1KuwzMenSE",
+      "privacy_status": "unlisted",
+      "uploaded_at_ist": "2026-12-29 10:13:23 AM IST"
+    },
+    "1WI2k8PdMP6tiGoKbHVhbone0a1SLW58l": {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "file_name": "Craziest_Car_Revving_Moments.mp4",
+      "youtube_id": "61MLJa1dJqc",
+      "youtube_url": "https://www.youtube.com/watch?v=61MLJa1dJqc",
+      "privacy_status": "unlisted",
+      "uploaded_at_ist": "2026-12-29 10:13:32 AM IST"
+    }
+  }
 }
