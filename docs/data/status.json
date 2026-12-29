@@ -1,25 +1,25 @@
 {
-  "state": "CHECK_NO_VIDEOS",
-  "current_step": "⚠️ @TheRank_Pulse: Folder में कोई video उपलब्ध नहीं है",
-  "active_channel": "@TheRank_Pulse",
-  "active_video": "",
+  "state": "DOWNLOADING",
+  "current_step": "⬇️ @ViralVibeShorts-f4d: Downloading 'Funniest_LEGO_Fails_Ever.mp4' → Title: \"Ranking Funniest Lego Fails Ever\"",
+  "active_channel": "@ViralVibeShorts-f4d",
+  "active_video": "Funniest_LEGO_Fails_Ever.mp4",
   "trigger": "workflow_dispatch",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52529995711",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-29 06:54:17 PM IST",
-  "updated_at_ist": "2026-12-29 06:54:17 PM IST",
-  "updated_at_iso": "2026-12-29T18:54:17+05:30",
+  "updated_at_ist": "2026-12-29 06:54:19 PM IST",
+  "updated_at_iso": "2026-12-29T18:54:19+05:30",
   "today_ist": "2026-12-30",
   "next_scheduled_ist": "2026-12-30 (00:00–06:00 IST)",
   "summary": {
     "uploaded_today": 0,
     "total_uploaded": 2,
     "total_failed": 2,
-    "total_pending": 0,
+    "total_pending": 1,
     "privacy_mode": "schedule",
     "target_night_ist": "2026-12-30",
-    "alert_count": 2
+    "alert_count": 1
   },
   "alerts": [
     {
@@ -29,14 +29,6 @@
       "code": "NO_VIDEOS_AVAILABLE",
       "message": "@TheRank_Pulse के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
-    },
-    {
-      "channel_id": "viralvibeshorts",
-      "channel_name": "@ViralVibeShorts-f4d",
-      "level": "warning",
-      "code": "NO_VIDEOS_AVAILABLE",
-      "message": "@ViralVibeShorts-f4d के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
-      "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
     }
   ],
   "last_error": "",
@@ -70,7 +62,7 @@
       "daily_limit": 5,
       "uploaded_today": 0,
       "total_uploaded": 1,
-      "pending_count": 0,
+      "pending_count": 1,
       "last_video_title": "Craziest Car Revving Moments #Shorts",
       "last_youtube_url": "https://www.youtube.com/watch?v=61MLJa1dJqc",
       "last_uploaded_at_ist": "2026-12-29 10:13:32 AM IST",
@@ -124,6 +116,76 @@
       "step": "ALERT_NO_VIDEO",
       "level": "warn",
       "message": "⚠️ ALERT: @TheRank_Pulse के Drive folder में कोई video उपलब्ध नहीं है!"
+    },
+    {
+      "time_ist": "2026-12-29 06:54:18 PM IST",
+      "timestamp": "2026-12-29T18:54:18+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
+    },
+    {
+      "time_ist": "2026-12-29 06:54:19 PM IST",
+      "timestamp": "2026-12-29T18:54:19+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@ViralVibeShorts-f4d: 1 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2026-12-29 06:54:19 PM IST",
+      "timestamp": "2026-12-29T18:54:19+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@ViralVibeShorts-f4d: YouTube API से connect हो रहा है..."
+    },
+    {
+      "time_ist": "2026-12-29 06:54:19 PM IST",
+      "timestamp": "2026-12-29T18:54:19+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@ViralVibeShorts-f4d: YouTube connection ready ✅"
+    },
+    {
+      "time_ist": "2026-12-29 06:54:19 PM IST",
+      "timestamp": "2026-12-29T18:54:19+05:30",
+      "step": "PICK_VIDEO",
+      "level": "info",
+      "message": "🎲 @ViralVibeShorts-f4d: Random video चुनी गई → 'Funniest_LEGO_Fails_Ever.mp4' (19.04 MB)"
+    },
+    {
+      "time_ist": "2026-12-29 06:54:19 PM IST",
+      "timestamp": "2026-12-29T18:54:19+05:30",
+      "step": "PREPARE_TITLE",
+      "level": "info",
+      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Funniest Lego Fails Ever\" (32 chars)"
+    },
+    {
+      "time_ist": "2026-12-29 06:54:19 PM IST",
+      "timestamp": "2026-12-29T18:54:19+05:30",
+      "step": "PREPARE_DESC",
+      "level": "info",
+      "message": "📝 Clean Description (सिर्फ hashtags) → \"#ranking #shorts #viral #funniest #lego #fails #funniestlego\""
+    },
+    {
+      "time_ist": "2026-12-29 06:54:19 PM IST",
+      "timestamp": "2026-12-29T18:54:19+05:30",
+      "step": "PICK_SLOT",
+      "level": "info",
+      "message": "⏰ YouTube Schedule Time तय हुआ → 2026-12-30 01:20:39 AM IST (UTC: 2026-12-29T19:50:39Z)"
+    },
+    {
+      "time_ist": "2026-12-29 06:54:19 PM IST",
+      "timestamp": "2026-12-29T18:54:19+05:30",
+      "step": "META_AUDIT",
+      "level": "info",
+      "message": "🏷️ Backend Tags (8) → funniest lego fails ever, ranking, shorts, ranking moments, viral shorts, funniest, lego, fails | Mode: SCHEDULE"
+    },
+    {
+      "time_ist": "2026-12-29 06:54:19 PM IST",
+      "timestamp": "2026-12-29T18:54:19+05:30",
+      "step": "DOWNLOAD",
+      "level": "info",
+      "message": "⬇️ Google Drive से 'Funniest_LEGO_Fails_Ever.mp4' (19.04 MB) download शुरू..."
     }
   ]
 }
