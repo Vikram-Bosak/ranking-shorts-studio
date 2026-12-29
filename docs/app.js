@@ -1,9 +1,24 @@
 const WORKFLOW_FILE = "generate-ranking-short.yml";
 const DEFAULT_DRIVE_FOLDERS = [
   { name: "@TheRank_Pulse", folder_url: "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9" },
-  { name: "@ViralVibeShorts-f4d", folder_url: "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX" },
-  { name: "@Channel3", folder_url: "https://drive.google.com/drive/folders/1AmOTjpcobp4MkzknPkQVYQ82PKmAfSiV" },
+  { name: "@ViralVibe", folder_url: "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX" },
 ];
+const REMOVED_CHANNEL_ALIASES = new Map([
+  ["@viralvibeshorts-f4d", "@ViralVibe"],
+  ["viralvibeshorts-f4d", "@ViralVibe"],
+  ["@channel3", ""],
+  ["channel3", ""],
+]);
+
+function normalizeChannelHandle(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const lower = s.toLowerCase();
+  if (REMOVED_CHANNEL_ALIASES.has(lower)) {
+    return REMOVED_CHANNEL_ALIASES.get(lower);
+  }
+  return s;
+}
 
 const els = {
   btnThemeToggle: document.getElementById("btnThemeToggle"),
@@ -137,22 +152,23 @@ function consumeExtensionPayloadFromHash() {
     if (payload.branch) localStorage.setItem("rss_branch", String(payload.branch).trim());
     if (payload.token) localStorage.setItem("rss_token", String(payload.token).trim());
     if (Array.isArray(payload.channels) && payload.channels.length) {
-      const incoming = payload.channels.map((c) => String(c || "").trim()).filter(Boolean);
+      const incoming = payload.channels.map((c) => normalizeChannelHandle(c)).filter(Boolean);
       const merged = [...new Set([...loadSavedChannels(), ...incoming])];
       saveChannelsList(merged);
     }
     if (Array.isArray(payload.drive_folders) && payload.drive_folders.length) {
-      saveDriveFolders([0, 1, 2].map((i) => ({
-        name: String(payload.drive_folders[i]?.name || payload.channels?.[i] || `Channel ${i + 1}`),
-        folder_url: extractDriveFolderUrl(
-          payload.drive_folders[i]?.folder_url ||
-          payload.drive_folders[i]?.url ||
-          payload.drive_folders[i]?.folder_id || ""
-        ),
-      })));
+      const nextFolders = payload.drive_folders
+        .map((f, i) => ({
+          name: normalizeChannelHandle(f?.name || payload.channels?.[i] || DEFAULT_DRIVE_FOLDERS[i]?.name || ""),
+          folder_url: extractDriveFolderUrl(f?.folder_url || f?.url || f?.folder_id || DEFAULT_DRIVE_FOLDERS[i]?.folder_url || ""),
+        }))
+        .filter((f) => f.name);
+      if (nextFolders.length) saveDriveFolders(nextFolders);
     }
     if (payload.watermark) {
-      localStorage.setItem("rss_active_channel", String(payload.watermark).trim());
+      const normalizedWm = normalizeChannelHandle(payload.watermark) || DEFAULT_CHANNELS[0];
+      localStorage.setItem("rss_active_channel", normalizedWm);
+      syncDriveFolderFromWatermark(normalizedWm, false);
     }
     if (payload.topic) {
       localStorage.setItem("rss_studio_topic", String(payload.topic).trim());
@@ -189,18 +205,18 @@ function guessRepoFromPagesUrl() {
   return "";
 }
 
-const DEFAULT_CHANNELS = ["@TheRank_Pulse", "@ViralVibeShorts-f4d", "@ViralVibe"];
+const DEFAULT_CHANNELS = ["@TheRank_Pulse", "@ViralVibe"];
 
 function loadSavedChannels() {
   let saved = [];
   try {
     const raw = JSON.parse(localStorage.getItem("rss_channels") || "[]");
     if (Array.isArray(raw) && raw.length) {
-      saved = raw.map((c) => String(c || "").trim()).filter(Boolean);
+      saved = raw.map((c) => normalizeChannelHandle(c)).filter(Boolean);
     }
   } catch {}
   const merged = [...new Set([...DEFAULT_CHANNELS, ...saved])];
-  if (merged.length !== saved.length || merged.some((c, i) => c !== saved[i])) {
+  if (JSON.stringify(merged) !== localStorage.getItem("rss_channels")) {
     saveChannelsList(merged);
   }
   return merged;
@@ -212,15 +228,16 @@ function saveChannelsList(list) {
 
 function renderChannelPresets() {
   const list = loadSavedChannels();
-  const current = els.watermark.value.trim();
+  const current = normalizeChannelHandle(els.watermark.value) || DEFAULT_CHANNELS[0];
   els.channelPresets.innerHTML = "";
   for (const ch of list) {
     const pill = document.createElement("span");
-    pill.className = `ch-pill ${ch === current ? "active" : ""}`;
+    pill.className = `ch-pill ${ch.toLowerCase() === current.toLowerCase() ? "active" : ""}`;
     pill.textContent = ch;
     pill.addEventListener("click", () => {
       els.watermark.value = ch;
       localStorage.setItem("rss_active_channel", ch);
+      syncDriveFolderFromWatermark(ch, true);
       renderChannelPresets();
       updatePreview();
     });
@@ -244,12 +261,17 @@ function loadSettings() {
   const savedRepo = localStorage.getItem("rss_repo") || guessRepoFromPagesUrl();
   const savedBranch = localStorage.getItem("rss_branch") || "main";
   const savedToken = localStorage.getItem("rss_token") || "";
-  const savedChannel = localStorage.getItem("rss_active_channel");
+  const rawChannel = localStorage.getItem("rss_active_channel");
+  const savedChannel = rawChannel !== null ? normalizeChannelHandle(rawChannel) || DEFAULT_CHANNELS[0] : null;
   const savedTopic = localStorage.getItem("rss_studio_topic") || "";
   els.ghRepo.value = savedRepo;
   els.ghBranch.value = savedBranch;
   els.ghToken.value = savedToken;
-  if (savedChannel !== null) els.watermark.value = savedChannel;
+  if (savedChannel !== null) {
+    els.watermark.value = savedChannel;
+    if (savedChannel !== rawChannel) localStorage.setItem("rss_active_channel", savedChannel);
+  }
+  syncDriveFolderFromWatermark(els.watermark.value, false);
   if (els.topicTitle && savedTopic) els.topicTitle.value = savedTopic;
   loadStudioClips();
   renderSelectedClipsBox();
@@ -430,10 +452,8 @@ async function resolvePlayablePreviewUrl(outName) {
   return null;
 }
 
-function getThreeChannelNames() {
-  const saved = loadSavedChannels().filter((c) => c && c.trim());
-  const defaults = ["@TheRank_Pulse", "@ViralVibeShorts-f4d", "@Channel3"];
-  return [0, 1, 2].map((i) => saved[i] || defaults[i] || `@Channel${i + 1}`);
+function getChannelFolderDefaults() {
+  return DEFAULT_DRIVE_FOLDERS;
 }
 
 function extractDriveFolderUrl(raw) {
@@ -451,39 +471,84 @@ function loadDriveFolders() {
     const raw = JSON.parse(localStorage.getItem("rss_drive_folders") || "[]");
     if (Array.isArray(raw)) saved = raw;
   } catch {}
-  const names = getThreeChannelNames();
-  return [0, 1, 2].map((i) => {
-    const item = saved[i] || {};
-    const def = DEFAULT_DRIVE_FOLDERS[i] || {};
+
+  const normalizedSaved = saved
+    .map((item) => ({
+      name: normalizeChannelHandle(item?.name || ""),
+      folder_url: extractDriveFolderUrl(item?.folder_url || item?.url || item?.folder_id || ""),
+    }))
+    .filter((item) => item.name);
+
+  const byName = new Map(normalizedSaved.map((item) => [item.name.toLowerCase(), item]));
+  const result = DEFAULT_DRIVE_FOLDERS.map((def) => {
+    const existing = byName.get(def.name.toLowerCase());
     return {
-      name: String(item.name || def.name || names[i] || `Channel ${i + 1}`),
-      folder_url: extractDriveFolderUrl(item.folder_url || item.url || item.folder_id || def.folder_url || ""),
+      name: def.name,
+      folder_url: existing?.folder_url || def.folder_url,
     };
   });
+
+  // Keep any genuinely custom user-added folders (excluding removed placeholders)
+  for (const item of normalizedSaved) {
+    if (!result.some((r) => r.name.toLowerCase() === item.name.toLowerCase())) {
+      result.push(item);
+    }
+  }
+
+  if (JSON.stringify(result) !== localStorage.getItem("rss_drive_folders")) {
+    saveDriveFolders(result);
+  }
+  return result;
 }
 
 function saveDriveFolders(list) {
   localStorage.setItem("rss_drive_folders", JSON.stringify(list));
 }
 
+function findDriveFolderIndexByWatermark(watermark) {
+  const normalized = normalizeChannelHandle(watermark).toLowerCase();
+  if (!normalized) return -1;
+  const bare = normalized.replace(/^@/, "");
+  const list = loadDriveFolders();
+  return list.findIndex((f) => {
+    const fn = String(f.name || "").trim().toLowerCase();
+    return fn === normalized || fn.replace(/^@/, "") === bare;
+  });
+}
+
+function syncDriveFolderFromWatermark(watermark, rerender = true) {
+  const idx = findDriveFolderIndexByWatermark(watermark);
+  if (idx >= 0) {
+    localStorage.setItem("rss_active_drive_folder_idx", String(idx));
+    if (rerender) renderDriveFolders();
+    return true;
+  }
+  return false;
+}
+
 function getActiveDriveFolderIndex() {
+  const list = loadDriveFolders();
   const idx = Number(localStorage.getItem("rss_active_drive_folder_idx"));
-  return Number.isInteger(idx) && idx >= 0 && idx < 3 ? idx : 0;
+  if (Number.isInteger(idx) && idx >= 0 && idx < list.length) return idx;
+  return 0;
 }
 
 function getTargetDriveFolder() {
   const list = loadDriveFolders();
-  return { index: getActiveDriveFolderIndex(), ...list[getActiveDriveFolderIndex()] };
+  const idx = getActiveDriveFolderIndex();
+  return { index: idx, ...(list[idx] || DEFAULT_DRIVE_FOLDERS[0]) };
 }
 
 function updatePreflightSummary() {
   const box = document.getElementById("preflightSummary");
   if (!box) return;
   const folder = getTargetDriveFolder();
+  const wm = normalizeChannelHandle(els.watermark?.value) || folder.name;
   const title = (els.topicTitle?.value || "").trim() || "Ranking Viral Moments (Auto)";
   box.innerHTML = `
+    <div>🏷️ <strong>Watermark / Channel:</strong> ${esc(wm)}</div>
     <div>📂 <strong>Target Google Drive Folder:</strong> ${esc(folder.name)}${folder.folder_url ? ` <a href="${esc(folder.folder_url)}" target="_blank" rel="noopener">Open ↗</a>` : " <span class=\"hint\">(लिंक सेट नहीं)</span>"}</div>
-    <div>🏷️ <strong>Video Title / Header / MP4 Name:</strong> ${esc(title)}</div>
+    <div>🎬 <strong>Video Title / Header / MP4 Name:</strong> ${esc(title)}</div>
   `;
 }
 
@@ -503,16 +568,25 @@ function renderDriveFolders() {
         <strong>${esc(folder.name)}</strong>
         ${idx === activeIdx ? `<span class="drive-folder-badge">✓ Target</span>` : ""}
       </div>
-      <div class="drive-folder-sub">${folder.folder_url ? "Google Drive फ़ोल्डर सेट है — क्लिक करके वीडियो देखें" : "Drive लिंक सेट नहीं — ✏️ Edit 3 Folders से जोड़ें"}</div>
+      <div class="drive-folder-sub">${folder.folder_url ? "Google Drive फ़ोल्डर सेट है — क्लिक करके वीडियो देखें" : "Drive लिंक सेट नहीं — ✏️ Edit Folders से जोड़ें"}</div>
       <div class="drive-folder-actions">
         <button type="button" class="btn btn-secondary btn-sm" data-select-folder="${idx}">${idx === activeIdx ? "✓ Selected" : "Select Target"}</button>
         ${folder.folder_url ? `<a class="btn btn-primary btn-sm" style="text-decoration:none;" href="${esc(folder.folder_url)}" target="_blank" rel="noopener">📂 Open Folder ↗</a>` : ""}
       </div>
     `;
+    const selectFolderAndWatermark = () => {
+      localStorage.setItem("rss_active_drive_folder_idx", String(idx));
+      if (folder.name && els.watermark) {
+        els.watermark.value = folder.name;
+        localStorage.setItem("rss_active_channel", folder.name);
+        renderChannelPresets();
+        updatePreview();
+      }
+      renderDriveFolders();
+    };
     card.addEventListener("click", (e) => {
       if (e.target.closest("[data-select-folder]") || e.target.closest("a")) return;
-      localStorage.setItem("rss_active_drive_folder_idx", String(idx));
-      renderDriveFolders();
+      selectFolderAndWatermark();
       if (folder.folder_url) {
         window.open(folder.folder_url, "_blank", "noopener");
       } else {
@@ -522,8 +596,7 @@ function renderDriveFolders() {
     });
     card.querySelector("[data-select-folder]")?.addEventListener("click", (e) => {
       e.stopPropagation();
-      localStorage.setItem("rss_active_drive_folder_idx", String(idx));
-      renderDriveFolders();
+      selectFolderAndWatermark();
     });
     els.driveFoldersGrid.appendChild(card);
   });
@@ -543,15 +616,17 @@ function renderDriveFoldersEditBox() {
         </div>
       `).join("")}
     </div>
-    <button type="button" id="btnSaveDriveFolders" class="btn btn-primary btn-sm">Save 3 Folders</button>
+    <button type="button" id="btnSaveDriveFolders" class="btn btn-primary btn-sm">Save Folders</button>
   `;
   box.querySelector("#btnSaveDriveFolders")?.addEventListener("click", () => {
-    const updated = list.map((_, i) => ({
-      name: (box.querySelector(`input[data-folder-name="${i}"]`)?.value || "").trim() || `Channel ${i + 1}`,
-      folder_url: extractDriveFolderUrl(box.querySelector(`input[data-folder-url="${i}"]`)?.value || ""),
-    }));
+    const updated = list
+      .map((_, i) => ({
+        name: normalizeChannelHandle(box.querySelector(`input[data-folder-name="${i}"]`)?.value || "") || DEFAULT_DRIVE_FOLDERS[i]?.name || `Channel ${i + 1}`,
+        folder_url: extractDriveFolderUrl(box.querySelector(`input[data-folder-url="${i}"]`)?.value || ""),
+      }))
+      .filter((f) => f.name);
     saveDriveFolders(updated);
-    const merged = [...new Set([...loadSavedChannels(), ...updated.map((f) => f.name).filter(Boolean)])];
+    const merged = [...new Set([...DEFAULT_CHANNELS, ...updated.map((f) => f.name).filter(Boolean)])];
     saveChannelsList(merged);
     loadSettings();
     box.classList.add("hidden");
@@ -959,8 +1034,12 @@ async function triggerGeneration() {
   }
 
   const topic = els.topicTitle.value.trim() || "Ranking Viral Moments";
+  const watermark = normalizeChannelHandle(els.watermark.value) || DEFAULT_CHANNELS[0];
+  els.watermark.value = watermark;
+  syncDriveFolderFromWatermark(watermark, true);
   const targetFolder = getTargetDriveFolder();
   localStorage.setItem("rss_studio_topic", topic);
+  localStorage.setItem("rss_active_channel", watermark);
 
   const payload = {
     ref: branch,
@@ -971,7 +1050,7 @@ async function triggerGeneration() {
       title_white: els.titleWhite.value.trim(),
       title_accent: els.titleAccent.value.trim(),
       title_cyan: els.titleCyan.value.trim(),
-      watermark: els.watermark.value.trim(),
+      watermark,
       labels_json: JSON.stringify(getRankConfig()),
       drive_folder_id: targetFolder.folder_url || "",
       drive_folder_name: targetFolder.name,
@@ -1040,7 +1119,9 @@ els.hookDuration.addEventListener("input", () => {
 [els.titleWhite, els.titleAccent, els.titleCyan, els.watermark].forEach((el) => {
   el.addEventListener("input", () => {
     if (el === els.watermark) {
-      localStorage.setItem("rss_active_channel", els.watermark.value.trim());
+      const cleaned = normalizeChannelHandle(els.watermark.value);
+      localStorage.setItem("rss_active_channel", cleaned);
+      syncDriveFolderFromWatermark(cleaned, true);
       renderChannelPresets();
     }
     updatePreview();
@@ -1048,14 +1129,16 @@ els.hookDuration.addEventListener("input", () => {
 });
 
 els.btnSaveChannel.addEventListener("click", () => {
-  const name = els.watermark.value.trim();
+  const name = normalizeChannelHandle(els.watermark.value);
   if (!name) return;
+  els.watermark.value = name;
   const list = loadSavedChannels();
-  if (!list.includes(name)) {
+  if (!list.some((x) => x.toLowerCase() === name.toLowerCase())) {
     list.push(name);
     saveChannelsList(list);
   }
   localStorage.setItem("rss_active_channel", name);
+  syncDriveFolderFromWatermark(name, true);
   renderChannelPresets();
   updatePreview();
 });
