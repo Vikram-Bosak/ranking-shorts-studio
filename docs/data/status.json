@@ -1,22 +1,22 @@
 {
-  "state": "MOVING_FILE",
-  "current_step": "📁 Moving 'Playground_Moments_Nobody_Expected.mp4' → 'Uploaded/'...",
-  "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Playground_Moments_Nobody_Expected.mp4",
+  "state": "COMPLETED",
+  "current_step": "Run complete — 2 video(s) scheduled on YouTube for night 2026-12-30 (12–6 AM IST).",
+  "active_channel": "",
+  "active_video": "",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52621004019",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-30 03:19:08 AM IST",
-  "updated_at_ist": "2026-12-30 03:19:35 AM IST",
-  "updated_at_iso": "2026-12-30T03:19:35+05:30",
+  "updated_at_ist": "2026-12-30 03:19:37 AM IST",
+  "updated_at_iso": "2026-12-30T03:19:37+05:30",
   "today_ist": "2026-12-30",
   "next_scheduled_ist": "2026-12-30 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 3,
-    "total_uploaded": 5,
+    "uploaded_today": 4,
+    "total_uploaded": 6,
     "total_failed": 2,
-    "total_pending": 5,
+    "total_pending": 4,
     "privacy_mode": "schedule",
     "target_night_ist": "2026-12-30",
     "required_hashtag": "#usa",
@@ -55,13 +55,13 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 1,
-      "total_uploaded": 2,
-      "pending_count": 3,
-      "last_video_title": "Ranking Funniest Lego Fails Ever",
-      "last_youtube_url": "https://www.youtube.com/watch?v=n4QPHAEXLKE",
-      "last_uploaded_at_ist": "2026-12-30 01:20:39 AM IST",
-      "last_status": "no_pending_videos",
+      "uploaded_today": 2,
+      "total_uploaded": 3,
+      "pending_count": 2,
+      "last_video_title": "Ranking Playground Moments Nobody Expected #usa",
+      "last_youtube_url": "https://www.youtube.com/watch?v=GcSMHEalgdc",
+      "last_uploaded_at_ist": "2026-12-30 05:16:39 AM IST",
+      "last_status": "scheduled",
       "last_error": ""
     },
     "channel3": {
@@ -293,6 +293,27 @@
       "step": "MOVE_FILE",
       "level": "info",
       "message": "📁 'Playground_Moments_Nobody_Expected.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
+    },
+    {
+      "time_ist": "2026-12-30 03:19:37 AM IST",
+      "timestamp": "2026-12-30T03:19:37+05:30",
+      "step": "MOVE_DONE",
+      "level": "info",
+      "message": "✅ 'Playground_Moments_Nobody_Expected.mp4' → 'Uploaded/' move हो गई!"
+    },
+    {
+      "time_ist": "2026-12-30 03:19:37 AM IST",
+      "timestamp": "2026-12-30T03:19:37+05:30",
+      "step": "CHANNEL_SKIP",
+      "level": "info",
+      "message": "@Channel3 is disabled in config/channels.json."
+    },
+    {
+      "time_ist": "2026-12-30 03:19:37 AM IST",
+      "timestamp": "2026-12-30T03:19:37+05:30",
+      "step": "DONE",
+      "level": "info",
+      "message": "Run complete — 2 video(s) scheduled on YouTube for night 2026-12-30 (12–6 AM IST)."
     }
   ]
 }
