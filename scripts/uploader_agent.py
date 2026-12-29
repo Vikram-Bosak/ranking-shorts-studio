@@ -468,11 +468,11 @@ def list_pending_videos(drive, folder_id: str, uploaded_ids: set[str]) -> list[d
 
 def get_or_create_uploaded_folder(drive, parent_folder_id: str, subfolder_name: str) -> str:
     safe_parent = escape_drive_query_value(parent_folder_id)
-    safe_name = escape_drive_query_value(subfolder_name)
+    target_norm = subfolder_name.strip().lower()
+    # List subfolders under parent and match case-insensitively / ignoring trailing spaces
     query = (
         f"'{safe_parent}' in parents "
         f"and mimeType = 'application/vnd.google-apps.folder' "
-        f"and name = '{safe_name}' "
         f"and trashed = false"
     )
     resp = (
@@ -480,21 +480,21 @@ def get_or_create_uploaded_folder(drive, parent_folder_id: str, subfolder_name: 
         .list(
             q=query,
             fields="files(id, name)",
-            pageSize=10,
+            pageSize=50,
             supportsAllDrives=True,
             includeItemsFromAllDrives=True,
         )
         .execute()
     )
-    existing = resp.get("files", [])
-    if existing:
-        return existing[0]["id"]
+    for folder in resp.get("files", []):
+        if str(folder.get("name", "")).strip().lower() == target_norm:
+            return folder["id"]
 
     created = (
         drive.files()
         .create(
             body={
-                "name": subfolder_name,
+                "name": subfolder_name.strip(),
                 "mimeType": "application/vnd.google-apps.folder",
                 "parents": [parent_folder_id],
             },

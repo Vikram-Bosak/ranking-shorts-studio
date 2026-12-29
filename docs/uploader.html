@@ -297,8 +297,9 @@
       <div class="head-actions">
         <a class="btn" href="index.html">← Studio</a>
         <span id="statePill" class="pill"><span class="dot"></span>Loading...</span>
-        <button id="btnRefresh" class="btn" type="button">🔄 Live Refresh</button>
-        <a id="runLogBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">⚙️ Action Console</a>
+        <button id="btnRefresh" class="btn" type="button" title="Reload latest tracking JSON from GitHub">↻ Reload UI</button>
+        <button id="btnScanDrive" class="btn btn-primary" type="button" title="Trigger real Google Drive folder scan right now">🔍 Scan Drive Now</button>
+        <a id="runLogBtn" class="btn" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">⚙️ Action Console</a>
       </div>
     </header>
 
@@ -465,6 +466,7 @@
       filterStatus: document.getElementById("filterStatus"),
       filterSearch: document.getElementById("filterSearch"),
       btnRefresh: document.getElementById("btnRefresh"),
+      btnScanDrive: document.getElementById("btnScanDrive"),
       btnToggleToken: document.getElementById("btnToggleToken"),
       tokenBox: document.getElementById("tokenBox"),
       patInput: document.getElementById("patInput"),
@@ -572,8 +574,11 @@
       }
       els.alertsBox.innerHTML = alerts.map((a) => `
         <div class="alert-box ${a.level === "error" ? "error" : ""}">
-          <div>⚠️ ALERT: ${esc(a.message)}</div>
-          ${a.drive_folder_url ? `<a class="btn" href="${esc(a.drive_folder_url)}" target="_blank" rel="noopener">📁 Folder खोलें</a>` : ""}
+          <div>⚠️ ALERT: ${esc(a.message)} <span style="opacity:.8;font-weight:400;font-size:0.78rem;">(Last scan: ${esc(status.updated_at_ist || "—")})</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" type="button" onclick="triggerDriveScan()">🔍 Scan Drive Again</button>
+            ${a.drive_folder_url ? `<a class="btn" href="${esc(a.drive_folder_url)}" target="_blank" rel="noopener">📁 Folder खोलें</a>` : ""}
+          </div>
         </div>`).join("");
     }
 
@@ -806,16 +811,15 @@
       els.controlMsg.className = `control-msg ${cls}`;
     }
 
-    async function triggerManualUpload() {
+    async function triggerWorkflow(isDry, channelVal, countVal, triggerBtn) {
       const pat = getSavedPat();
       if (!pat) {
         els.tokenBox.classList.add("open");
-        setControlMsg("पहले GitHub Token save करें (या '↗️ GitHub Actions' बटन से चलाएँ)।", "err");
+        setControlMsg("Drive को लाइव scan या schedule करने के लिए पहले 🔑 GitHub Token save करें (या '↗️ GitHub Actions' से चलाएँ)।", "err");
         return;
       }
-      const isDry = els.runMode.value === "dry";
-      els.btnStartUpload.disabled = true;
-      setControlMsg("🚀 GitHub Actions को trigger भेजा जा रहा है...", "");
+      if (triggerBtn) triggerBtn.disabled = true;
+      setControlMsg(isDry ? "🔍 Google Drive live scan शुरू हो रहा है..." : "🚀 GitHub Actions को trigger भेजा जा रहा है...", "");
       try {
         const res = await fetch(
           `https://api.github.com/repos/${REPO_INFO.owner}/${REPO_INFO.repo}/actions/workflows/youtube-uploader.yml/dispatches`,
@@ -830,8 +834,8 @@
               ref: "main",
               inputs: {
                 dry_run: isDry,
-                channel_filter: els.runChannel.value,
-                max_per_channel: els.runCount.value,
+                channel_filter: channelVal,
+                max_per_channel: countVal,
               },
             }),
           }
@@ -843,8 +847,8 @@
         isCurrentlyRunning = true;
         setControlMsg(
           isDry
-            ? "✅ Dry Run start हो गया! ~15–25 सेकंड में live log नीचे दिखेगा।"
-            : "✅ Upload start हो गया! Live activity हर 10 सेकंड में अपडेट होगी।",
+            ? "✅ Live Drive Scan शुरू हो गया! ~25–35 सेकंड में नया pending count अपने आप दिखेगा।"
+            : "✅ YouTube Schedule शुरू हो गया! Live activity हर 10 सेकंड में अपडेट होगी।",
           "ok"
         );
         setTimeout(() => loadData(true), 5000);
@@ -852,11 +856,23 @@
       } catch (err) {
         setControlMsg(`❌ Trigger failed: ${err.message}`, "err");
       } finally {
-        els.btnStartUpload.disabled = false;
+        if (triggerBtn) triggerBtn.disabled = false;
       }
     }
 
-    els.btnRefresh.addEventListener("click", () => loadData(true));
+    function triggerDriveScan() {
+      return triggerWorkflow(true, "all", "5", els.btnScanDrive);
+    }
+
+    function triggerManualUpload() {
+      return triggerWorkflow(els.runMode.value === "dry", els.runChannel.value, els.runCount.value, els.btnStartUpload);
+    }
+
+    els.btnRefresh.addEventListener("click", () => {
+      setControlMsg("↻ Latest status JSON reload हो रहा है...", "");
+      loadData(true);
+    });
+    els.btnScanDrive.addEventListener("click", triggerDriveScan);
     els.filterChannel.addEventListener("change", renderHistory);
     els.filterStatus.addEventListener("change", renderHistory);
     els.filterSearch.addEventListener("input", renderHistory);
