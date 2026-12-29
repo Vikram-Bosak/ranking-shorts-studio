@@ -1,0 +1,128 @@
+name: YouTube Drive Auto Uploader (12 AM - 6 AM IST)
+
+on:
+  schedule:
+    # 5 daily random-jittered slots strictly inside 12:00 AM - 6:00 AM IST (18:30 - 00:30 UTC)
+    - cron: "35 18 * * *" # 12:05 AM IST (+ 0..35m random delay)
+    - cron: "45 19 * * *" # 01:15 AM IST (+ 0..35m random delay)
+    - cron: "55 20 * * *" # 02:25 AM IST (+ 0..35m random delay)
+    - cron: "5 22 * * *"  # 03:35 AM IST (+ 0..35m random delay)
+    - cron: "15 23 * * *" # 04:45 AM IST (+ 0..35m random delay)
+
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run only (scan Drive, do NOT upload or move)"
+        type: boolean
+        default: false
+      skip_jitter:
+        description: "Skip random delay and run immediately"
+        type: boolean
+        default: true
+      channel_filter:
+        description: "Which channel to run"
+        type: choice
+        default: all
+        options:
+          - all
+          - "@TheRank_Pulse"
+          - "@ViralVibeShorts-f4d"
+          - "@Channel3"
+      max_per_channel:
+        description: "Videos to upload per channel in this run"
+        type: choice
+        default: "1"
+        options:
+          - "1"
+          - "2"
+          - "5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: youtube-drive-uploader
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-uploader.txt
+
+      - name: Push live RUNNING status to tracking page
+        if: ${{ github.event_name == 'schedule' || inputs.dry_run != true }}
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+        run: |
+          python scripts/uploader_agent.py \
+            --trigger "${{ github.event_name }}" \
+            --write-running-only
+          git config user.name "youtube-uploader-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/status.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(tracking): mark uploader run started"
+            git pull --rebase origin "${{ github.ref_name }}" || true
+            git push origin "HEAD:${{ github.ref_name }}" || true
+          fi
+
+      - name: Run Drive -> YouTube (Unlisted) Uploader Agent
+        id: agent
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN_THERANK_PULSE: ${{ secrets.YT_REFRESH_TOKEN_THERANK_PULSE }}
+          YT_REFRESH_TOKEN_VIRALVIBESHORTS: ${{ secrets.YT_REFRESH_TOKEN_VIRALVIBESHORTS }}
+          YT_REFRESH_TOKEN_CHANNEL3: ${{ secrets.YT_REFRESH_TOKEN_CHANNEL3 }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+        run: |
+          args=(--trigger "${{ github.event_name }}")
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            args+=(--enforce-window --max-jitter-minutes 35 --max-per-channel 1 --channel-filter all)
+          else
+            if [ "${{ inputs.dry_run }}" = "true" ]; then
+              args+=(--dry-run)
+            fi
+            if [ "${{ inputs.skip_jitter }}" != "true" ]; then
+              args+=(--max-jitter-minutes 20)
+            fi
+            args+=(--channel-filter "${{ inputs.channel_filter }}" --max-per-channel "${{ inputs.max_per_channel }}")
+          fi
+          echo "Running: python scripts/uploader_agent.py ${args[*]}"
+          python scripts/uploader_agent.py "${args[@]}"
+
+      - name: Commit and push live tracking JSON (always)
+        if: always()
+        run: |
+          git config user.name "youtube-uploader-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/status.json docs/data/history.json docs/data/state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(tracking): update YouTube uploader status & history"
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin "HEAD:${{ github.ref_name }}"
+          else
+            echo "No tracking changes to commit."
+          fi

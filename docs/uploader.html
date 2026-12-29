@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Drive Auto Uploader — Live Tracking (IST)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #121826;
+      --surface-2: #192133;
+      --border: #263148;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --unlisted: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #17203a 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      background: rgba(18, 24, 38, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(8px);
+      margin-bottom: 18px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .head-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .pill.ok { border-color: rgba(34,197,94,.45); color: #86efac; }
+    .pill.ok .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .pill.run { border-color: rgba(34,211,238,.5); color: #67e8f9; }
+    .pill.run .dot { background: var(--accent-2); animation: pulse 1.2s infinite; }
+    .pill.warn { border-color: rgba(245,158,11,.5); color: #fcd34d; }
+    .pill.warn .dot { background: var(--warn); }
+    .pill.err { border-color: rgba(239,68,68,.5); color: #fca5a5; }
+    .pill.err .dot { background: var(--err); }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); background: #202a42; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      border-color: transparent;
+    }
+    .banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 18px;
+      font-size: 0.86rem;
+    }
+    .banner strong { color: var(--accent-2); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .value { margin-top: 6px; font-size: 1.45rem; font-weight: 800; }
+    .kpi .sub { margin-top: 2px; font-size: 0.75rem; color: var(--muted); }
+    .section-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin: 22px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .channels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+    }
+    .ch-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ch-card.disabled { opacity: 0.65; }
+    .ch-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ch-name { font-size: 1rem; font-weight: 700; }
+    .progress-wrap {
+      height: 8px;
+      border-radius: 999px;
+      background: #0f1523;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .ch-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .ch-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ch-last {
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px dashed var(--border);
+      padding-top: 8px;
+    }
+    .ch-last a { color: #93c5fd; text-decoration: none; }
+    .ch-err { color: #fca5a5; font-size: 0.76rem; background: rgba(239,68,68,.12); padding: 6px 8px; border-radius: 8px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .logs {
+      max-height: 250px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-row {
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .log-time { color: var(--muted); }
+    .log-step { color: var(--accent-2); font-weight: 700; }
+    .log-row.error { background: rgba(239,68,68,.14); color: #fecaca; }
+    .log-row.warn { background: rgba(245,158,11,.14); color: #fde68a; }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    select, input[type="text"] {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 780px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+    td a { color: #93c5fd; text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .tag-ok { background: rgba(34,197,94,.16); color: #86efac; }
+    .tag-err { background: rgba(239,68,68,.16); color: #fca5a5; }
+    .tag-unlisted { background: rgba(167,139,250,.18); color: #ddd6fe; }
+    .tag-muted { background: rgba(148,163,184,.16); color: #cbd5e1; }
+    .empty { color: var(--muted); font-size: 0.84rem; padding: 16px 0; text-align: center; }
+    .footer-note {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>📺 YouTube Drive Auto Uploader — Live Tracking</h1>
+        <p>Google Drive → YouTube (<strong>Unlisted</strong>) → Move to <code>Uploaded</code> · Window: 12:00 AM – 6:00 AM IST</p>
+      </div>
+      <div class="head-actions">
+        <span id="statePill" class="pill"><span class="dot"></span>Loading...</span>
+        <button id="btnRefresh" class="btn" type="button">🔄 Refresh</button>
+        <a id="runLogBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">⚙️ Live Action Logs</a>
+      </div>
+    </header>
+
+    <div class="banner">
+      <div><strong>Live Step:</strong> <span id="currentStep">—</span></div>
+      <div><strong>IST Clock:</strong> <span id="istClock">—</span> · <strong>Last Sync:</strong> <span id="lastUpdated">—</span></div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Uploaded Today (IST)</div>
+        <div class="value" id="kpiToday">0</div>
+        <div class="sub">Target: 5/day per active channel</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Total Uploaded</div>
+        <div class="value" id="kpiTotal">0</div>
+        <div class="sub">All-time successful uploads</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Pending in Drive</div>
+        <div class="value" id="kpiPending">—</div>
+        <div class="sub">Waiting for 12–6 AM IST slots</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Errors / Failed</div>
+        <div class="value" id="kpiFailed">0</div>
+        <div class="sub">Check history table for details</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Next Slot (IST)</div>
+        <div class="value" style="font-size:1rem;" id="kpiNext">—</div>
+        <div class="sub">Privacy: <strong style="color:#ddd6fe;" id="kpiPrivacy">unlisted</strong></div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>🎯 Connected Channels &amp; Drive Folders</span>
+      <span style="font-size:0.78rem; color:var(--muted);">Auto-refresh every 30s</span>
+    </div>
+    <div id="channelsGrid" class="channels-grid"></div>
+
+    <div class="section-title">
+      <span>🛰️ Latest Run Timeline (कब क्या हुआ)</span>
+      <span id="runMeta" style="font-size:0.78rem; color:var(--muted);"></span>
+    </div>
+    <div class="card">
+      <div id="logsBox" class="logs"><div class="empty">अभी कोई run log उपलब्ध नहीं है।</div></div>
+    </div>
+
+    <div class="section-title">
+      <span>📜 Upload History</span>
+      <span id="historyCount" style="font-size:0.78rem; color:var(--muted);">0 entries</span>
+    </div>
+    <div class="card">
+      <div class="filters">
+        <select id="filterChannel">
+          <option value="all">All Channels</option>
+        </select>
+        <select id="filterStatus">
+          <option value="all">All Status</option>
+          <option value="uploaded">Uploaded</option>
+          <option value="failed">Failed</option>
+        </select>
+        <input id="filterSearch" type="text" placeholder="Search video title or file..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time (IST)</th>
+              <th>Channel</th>
+              <th>Video / File</th>
+              <th>Size</th>
+              <th>Privacy</th>
+              <th>Status</th>
+              <th>Moved</th>
+              <th>Link / Error</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="8" class="empty">अभी कोई upload इतिहास नहीं है।</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      Powered by GitHub Actions + GitHub Pages · No secrets stored in frontend or JSON · IST (Asia/Kolkata)
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      statePill: document.getElementById("statePill"),
+      currentStep: document.getElementById("currentStep"),
+      istClock: document.getElementById("istClock"),
+      lastUpdated: document.getElementById("lastUpdated"),
+      runLogBtn: document.getElementById("runLogBtn"),
+      kpiToday: document.getElementById("kpiToday"),
+      kpiTotal: document.getElementById("kpiTotal"),
+      kpiPending: document.getElementById("kpiPending"),
+      kpiFailed: document.getElementById("kpiFailed"),
+      kpiNext: document.getElementById("kpiNext"),
+      kpiPrivacy: document.getElementById("kpiPrivacy"),
+      channelsGrid: document.getElementById("channelsGrid"),
+      logsBox: document.getElementById("logsBox"),
+      runMeta: document.getElementById("runMeta"),
+      historyCount: document.getElementById("historyCount"),
+      historyBody: document.getElementById("historyBody"),
+      filterChannel: document.getElementById("filterChannel"),
+      filterStatus: document.getElementById("filterStatus"),
+      filterSearch: document.getElementById("filterSearch"),
+      btnRefresh: document.getElementById("btnRefresh"),
+    };
+
+    let fullHistory = [];
+
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function stateClass(state) {
+      const s = String(state || "").toUpperCase();
+      if (["RUNNING", "CHECKING_DRIVE", "DOWNLOADING", "UPLOADING", "MOVING_FILE", "WAITING_JITTER"].includes(s)) return "run";
+      if (["COMPLETED", "DRY_RUN_OK", "IDLE"].includes(s)) return "ok";
+      if (["SKIPPED_OUTSIDE_WINDOW", "PARTIAL_ERROR"].includes(s)) return "warn";
+      if (["FAILED", "ERROR"].includes(s)) return "err";
+      return "";
+    }
+
+    function updateClock() {
+      try {
+        els.istClock.textContent = new Intl.DateTimeFormat("en-IN", {
+          timeZone: "Asia/Kolkata",
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true,
+        }).format(new Date()) + " IST";
+      } catch {
+        els.istClock.textContent = new Date().toLocaleTimeString();
+      }
+    }
+
+    function renderStatus(status) {
+      const st = status.state || "IDLE";
+      els.statePill.className = `pill ${stateClass(st)}`;
+      els.statePill.innerHTML = `<span class="dot"></span>${esc(st)}`;
+      els.currentStep.textContent = status.current_step || "—";
+      els.lastUpdated.textContent = status.updated_at_ist || "Not run yet";
+
+      if (status.run_url) {
+        els.runLogBtn.href = status.run_url;
+        els.runLogBtn.style.display = "inline-flex";
+      } else {
+        els.runLogBtn.style.display = "none";
+      }
+
+      const sum = status.summary || {};
+      els.kpiToday.textContent = sum.uploaded_today ?? 0;
+      els.kpiTotal.textContent = sum.total_uploaded ?? 0;
+      els.kpiPending.textContent = sum.total_pending ?? "—";
+      els.kpiFailed.textContent = sum.total_failed ?? 0;
+      els.kpiNext.textContent = status.next_scheduled_ist || "12:05 AM IST";
+      els.kpiPrivacy.textContent = sum.privacy_mode || "unlisted";
+      els.runMeta.textContent = status.trigger && status.trigger !== "none"
+        ? `Trigger: ${status.trigger}${status.started_at_ist ? " · Started: " + status.started_at_ist : ""}`
+        : "";
+
+      const channels = Object.values(status.channels || {});
+      els.channelsGrid.innerHTML = channels.map((ch) => {
+        const limit = ch.daily_limit || 5;
+        const done = ch.uploaded_today || 0;
+        const pct = Math.min(100, Math.round((done / limit) * 100));
+        const pendingText = ch.pending_count === null || ch.pending_count === undefined ? "—" : ch.pending_count;
+        const badge = ch.enabled
+          ? `<span class="tag tag-ok">ACTIVE</span>`
+          : `<span class="tag tag-muted">PAUSED</span>`;
+        const lastBlock = ch.last_youtube_url
+          ? `Last: <a href="${esc(ch.last_youtube_url)}" target="_blank" rel="noopener">${esc(ch.last_video_title || "Watch Video")}</a> (${esc(ch.last_uploaded_at_ist || "")})`
+          : `Last upload: abhi tak koi nahi`;
+        const errBlock = ch.last_error ? `<div class="ch-err">⚠️ ${esc(ch.last_error)}</div>` : "";
+        return `
+          <div class="ch-card ${ch.enabled ? "" : "disabled"}">
+            <div class="ch-top">
+              <div class="ch-name">${esc(ch.name)}</div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="tag tag-unlisted">${esc(ch.privacy_status || "unlisted")}</span>
+                ${badge}
+              </div>
+            </div>
+            <div class="ch-stats">
+              <span>Today: <strong>${done} / ${limit}</strong></span>
+              <span>Pending in Drive: <strong>${pendingText}</strong></span>
+              <span>Total: <strong>${ch.total_uploaded || 0}</strong></span>
+            </div>
+            <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+            <div class="ch-links">
+              ${ch.youtube_url ? `<a class="btn" href="${esc(ch.youtube_url)}" target="_blank" rel="noopener">▶ YouTube</a>` : ""}
+              ${ch.drive_folder_url ? `<a class="btn" href="${esc(ch.drive_folder_url)}" target="_blank" rel="noopener">📁 Drive Folder</a>` : ""}
+            </div>
+            ${errBlock}
+            <div class="ch-last">${lastBlock}</div>
+          </div>`;
+      }).join("");
+
+      const currentVal = els.filterChannel.value || "all";
+      const opts = [`<option value="all">All Channels</option>`]
+        .concat(channels.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`));
+      els.filterChannel.innerHTML = opts.join("");
+      els.filterChannel.value = currentVal;
+
+      const logs = Array.isArray(status.logs) ? status.logs : [];
+      if (!logs.length) {
+        els.logsBox.innerHTML = `<div class="empty">अभी कोई run log उपलब्ध नहीं है।</div>`;
+      } else {
+        els.logsBox.innerHTML = logs.slice().reverse().map((l) => `
+          <div class="log-row ${esc(l.level || "info")}">
+            <span class="log-time">${esc(l.time_ist)}</span>
+            <span class="log-step">[${esc(l.step)}]</span>
+            <span>${esc(l.message)}</span>
+          </div>`).join("");
+      }
+    }
+
+    function renderHistory() {
+      const ch = els.filterChannel.value;
+      const st = els.filterStatus.value;
+      const q = els.filterSearch.value.trim().toLowerCase();
+
+      const rows = fullHistory.filter((item) => {
+        if (ch !== "all" && item.channel_id !== ch) return false;
+        if (st !== "all" && item.status !== st) return false;
+        if (q) {
+          const hay = `${item.title || ""} ${item.drive_file_name || ""} ${item.channel_name || ""} ${item.error || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      els.historyCount.textContent = `${rows.length} entries`;
+      if (!rows.length) {
+        els.historyBody.innerHTML = `<tr><td colspan="8" class="empty">No matching upload records.</td></tr>`;
+        return;
+      }
+
+      els.historyBody.innerHTML = rows.map((r) => {
+        const statusTag = r.status === "uploaded"
+          ? `<span class="tag tag-ok">uploaded</span>`
+          : `<span class="tag tag-err">failed</span>`;
+        const movedTag = r.moved_to_uploaded
+          ? `<span class="tag tag-ok">Yes</span>`
+          : `<span class="tag tag-muted">No</span>`;
+        const linkOrErr = r.youtube_url
+          ? `<a href="${esc(r.youtube_url)}" target="_blank" rel="noopener">▶ Watch (${esc(r.duration_sec ?? 0)}s)</a>${r.error ? `<div style="color:#fcd34d;font-size:0.72rem;">${esc(r.error)}</div>` : ""}`
+          : `<span style="color:#fca5a5;font-size:0.75rem;">${esc(r.error || "—")}</span>`;
+        return `
+          <tr>
+            <td>${esc(r.time_ist || "—")}</td>
+            <td><strong>${esc(r.channel_name || "")}</strong></td>
+            <td>
+              <div>${esc(r.title || "—")}</div>
+              <div style="color:var(--muted);font-size:0.72rem;">${esc(r.drive_file_name || "")}</div>
+            </td>
+            <td>${r.size_mb ? esc(r.size_mb) + " MB" : "—"}</td>
+            <td><span class="tag tag-unlisted">${esc(r.privacy_status || "unlisted")}</span></td>
+            <td>${statusTag}</td>
+            <td>${movedTag}</td>
+            <td>${linkOrErr}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    async function fetchJsonSafe(url) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch {
+        return null;
+      }
+    }
+
+    function detectRawBase() {
+      const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+      if (!m) return null;
+      const owner = m[1];
+      const parts = location.pathname.split("/").filter(Boolean);
+      const repo = parts.length > 0 && !parts[0].endsWith(".html") ? parts[0] : `${owner}.github.io`;
+      return `https://raw.githubusercontent.com/${owner}/${repo}/main/docs/data`;
+    }
+
+    async function loadData() {
+      const bust = `?t=${Date.now()}`;
+      const rawBase = detectRawBase();
+      const statusUrls = [`./data/status.json${bust}`];
+      const historyUrls = [`./data/history.json${bust}`];
+      if (rawBase) {
+        statusUrls.unshift(`${rawBase}/status.json${bust}`);
+        historyUrls.unshift(`${rawBase}/history.json${bust}`);
+      }
+
+      const [statusResults, historyResults] = await Promise.all([
+        Promise.all(statusUrls.map(fetchJsonSafe)),
+        Promise.all(historyUrls.map(fetchJsonSafe)),
+      ]);
+
+      // Pick the freshest status JSON (raw updates instantly on push for public repos)
+      const validStatuses = statusResults.filter((x) => x && typeof x === "object");
+      if (validStatuses.length) {
+        validStatuses.sort((a, b) => String(b.updated_at_iso || "").localeCompare(String(a.updated_at_iso || "")));
+        renderStatus(validStatuses[0]);
+      } else {
+        els.statePill.className = "pill err";
+        els.statePill.innerHTML = `<span class="dot"></span>Load Error`;
+        els.currentStep.textContent = "Could not load tracking JSON (check GitHub Pages / docs/data/).";
+      }
+
+      const validHistories = historyResults.filter((x) => Array.isArray(x));
+      if (validHistories.length) {
+        validHistories.sort((a, b) => {
+          const tsCmp = String(b[0]?.timestamp_iso || "").localeCompare(String(a[0]?.timestamp_iso || ""));
+          return tsCmp !== 0 ? tsCmp : b.length - a.length;
+        });
+        fullHistory = validHistories[0];
+        renderHistory();
+      }
+    }
+
+    els.btnRefresh.addEventListener("click", loadData);
+    els.filterChannel.addEventListener("change", renderHistory);
+    els.filterStatus.addEventListener("change", renderHistory);
+    els.filterSearch.addEventListener("input", renderHistory);
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    loadData();
+    setInterval(loadData, 30000);
+  </script>
+</body>
+</html>
