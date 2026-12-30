@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @TheRank_Pulse: Uploading \"Ranking Hilarious Spider Reactions #usa\" → YouTube Schedule (2026-12-31 01:52:25 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Hilarious_Spider_Reactions.mp4' → 'Uploaded/'...",
   "active_channel": "@TheRank_Pulse",
-  "active_video": "Ranking Hilarious Spider Reactions #usa",
+  "active_video": "Hilarious_Spider_Reactions.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52664600315",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-30 08:09:52 AM IST",
-  "updated_at_ist": "2026-12-30 08:10:05 AM IST",
-  "updated_at_iso": "2026-12-30T08:10:05+05:30",
+  "updated_at_ist": "2026-12-30 08:10:09 AM IST",
+  "updated_at_iso": "2026-12-30T08:10:09+05:30",
   "today_ist": "2026-12-31",
   "next_scheduled_ist": "2026-12-31 (00:00–06:00 IST)",
   "summary": {
@@ -279,6 +279,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @TheRank_Pulse: YouTube Schedule (2026-12-31 01:52:25 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2026-12-30 08:10:09 AM IST",
+      "timestamp": "2026-12-30T08:10:09+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=9TaOJOY5ZV0 → Live होगा: 2026-12-31 01:52:25 AM IST (publishAt: 2026-12-30T20:22:25Z)"
+    },
+    {
+      "time_ist": "2026-12-30 08:10:09 AM IST",
+      "timestamp": "2026-12-30T08:10:09+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Hilarious_Spider_Reactions.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
