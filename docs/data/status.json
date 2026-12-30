@@ -1,15 +1,15 @@
 {
-  "state": "COMPLETED",
-  "current_step": "Run complete — 2 video(s) scheduled on YouTube for night 2026-12-31 (12–6 AM IST).",
+  "state": "RUNNING",
+  "current_step": "Initializing runner & checking schedule window...",
   "active_channel": "",
   "active_video": "",
   "trigger": "schedule",
-  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52664600315",
+  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52732373084",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
-  "started_at_ist": "2026-12-30 08:09:52 AM IST",
-  "updated_at_ist": "2026-12-30 08:10:11 AM IST",
-  "updated_at_iso": "2026-12-30T08:10:11+05:30",
+  "started_at_ist": "2026-12-30 04:07:36 PM IST",
+  "updated_at_ist": "2026-12-30 04:07:36 PM IST",
+  "updated_at_iso": "2026-12-30T16:07:36+05:30",
   "today_ist": "2026-12-31",
   "next_scheduled_ist": "2026-12-31 (00:00–06:00 IST)",
   "summary": {
@@ -85,235 +85,11 @@
   },
   "logs": [
     {
-      "time_ist": "2026-12-30 08:09:52 AM IST",
-      "timestamp": "2026-12-30T08:09:52+05:30",
-      "step": "DRIVE_AUTH",
+      "time_ist": "2026-12-30 04:07:36 PM IST",
+      "timestamp": "2026-12-30T16:07:36+05:30",
+      "step": "START",
       "level": "info",
-      "message": "Connecting to Google Drive API..."
-    },
-    {
-      "time_ist": "2026-12-30 08:09:52 AM IST",
-      "timestamp": "2026-12-30T08:09:52+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
-    },
-    {
-      "time_ist": "2026-12-30 08:09:53 AM IST",
-      "timestamp": "2026-12-30T08:09:53+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: 2 pending video(s) found | Uploaded today: 0/5."
-    },
-    {
-      "time_ist": "2026-12-30 08:09:53 AM IST",
-      "timestamp": "2026-12-30T08:09:53+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: YouTube API से connect हो रहा है..."
-    },
-    {
-      "time_ist": "2026-12-30 08:09:53 AM IST",
-      "timestamp": "2026-12-30T08:09:53+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: YouTube connection ready ✅"
-    },
-    {
-      "time_ist": "2026-12-30 08:09:53 AM IST",
-      "timestamp": "2026-12-30T08:09:53+05:30",
-      "step": "PICK_VIDEO",
-      "level": "info",
-      "message": "🎲 @ViralVibeShorts-f4d: Random video चुनी गई → 'Awkward_Love_Moments.mp4' (22.64 MB)"
-    },
-    {
-      "time_ist": "2026-12-30 08:09:53 AM IST",
-      "timestamp": "2026-12-30T08:09:53+05:30",
-      "step": "PREPARE_TITLE",
-      "level": "info",
-      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Awkward Love Moments #usa\" (33 chars)"
-    },
-    {
-      "time_ist": "2026-12-30 08:09:53 AM IST",
-      "timestamp": "2026-12-30T08:09:53+05:30",
-      "step": "PREPARE_DESC",
-      "level": "info",
-      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #viral #awkward #love #moments #awkwardlove\""
-    },
-    {
-      "time_ist": "2026-12-30 08:09:53 AM IST",
-      "timestamp": "2026-12-30T08:09:53+05:30",
-      "step": "PICK_SLOT",
-      "level": "info",
-      "message": "⏰ YouTube Schedule Time तय हुआ → 2026-12-31 12:48:06 AM IST (UTC: 2026-12-30T19:18:06Z)"
-    },
-    {
-      "time_ist": "2026-12-30 08:09:53 AM IST",
-      "timestamp": "2026-12-30T08:09:53+05:30",
-      "step": "META_AUDIT",
-      "level": "info",
-      "message": "🏷️ Backend Tags (9) → awkward love moments usa, usa, ranking, shorts, ranking moments, viral shorts, awkward, love, moments | Mode: SCHEDULE"
-    },
-    {
-      "time_ist": "2026-12-30 08:09:53 AM IST",
-      "timestamp": "2026-12-30T08:09:53+05:30",
-      "step": "DOWNLOAD",
-      "level": "info",
-      "message": "⬇️ Google Drive से 'Awkward_Love_Moments.mp4' (22.64 MB) download शुरू..."
-    },
-    {
-      "time_ist": "2026-12-30 08:09:56 AM IST",
-      "timestamp": "2026-12-30T08:09:56+05:30",
-      "step": "DOWNLOAD_DONE",
-      "level": "info",
-      "message": "✅ Download पूरा हुआ: 'Awkward_Love_Moments.mp4'"
-    },
-    {
-      "time_ist": "2026-12-30 08:09:56 AM IST",
-      "timestamp": "2026-12-30T08:09:56+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2026-12-31 12:48:06 AM IST) upload शुरू..."
-    },
-    {
-      "time_ist": "2026-12-30 08:09:59 AM IST",
-      "timestamp": "2026-12-30T08:09:59+05:30",
-      "step": "UPLOAD_DONE",
-      "level": "info",
-      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=7CZqlFhWl54 → Live होगा: 2026-12-31 12:48:06 AM IST (publishAt: 2026-12-30T19:18:06Z)"
-    },
-    {
-      "time_ist": "2026-12-30 08:09:59 AM IST",
-      "timestamp": "2026-12-30T08:09:59+05:30",
-      "step": "MOVE_FILE",
-      "level": "info",
-      "message": "📁 'Awkward_Love_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
-    },
-    {
-      "time_ist": "2026-12-30 08:10:01 AM IST",
-      "timestamp": "2026-12-30T08:10:01+05:30",
-      "step": "MOVE_DONE",
-      "level": "info",
-      "message": "✅ 'Awkward_Love_Moments.mp4' → 'Uploaded/' move हो गई!"
-    },
-    {
-      "time_ist": "2026-12-30 08:10:01 AM IST",
-      "timestamp": "2026-12-30T08:10:01+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @TheRank_Pulse (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
-    },
-    {
-      "time_ist": "2026-12-30 08:10:02 AM IST",
-      "timestamp": "2026-12-30T08:10:02+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@TheRank_Pulse: 2 pending video(s) found | Uploaded today: 0/5."
-    },
-    {
-      "time_ist": "2026-12-30 08:10:02 AM IST",
-      "timestamp": "2026-12-30T08:10:02+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@TheRank_Pulse: YouTube API से connect हो रहा है..."
-    },
-    {
-      "time_ist": "2026-12-30 08:10:02 AM IST",
-      "timestamp": "2026-12-30T08:10:02+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@TheRank_Pulse: YouTube connection ready ✅"
-    },
-    {
-      "time_ist": "2026-12-30 08:10:02 AM IST",
-      "timestamp": "2026-12-30T08:10:02+05:30",
-      "step": "PICK_VIDEO",
-      "level": "info",
-      "message": "🎲 @TheRank_Pulse: Random video चुनी गई → 'Hilarious_Spider_Reactions.mp4' (19.18 MB)"
-    },
-    {
-      "time_ist": "2026-12-30 08:10:02 AM IST",
-      "timestamp": "2026-12-30T08:10:02+05:30",
-      "step": "PREPARE_TITLE",
-      "level": "info",
-      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Hilarious Spider Reactions #usa\" (39 chars)"
-    },
-    {
-      "time_ist": "2026-12-30 08:10:02 AM IST",
-      "timestamp": "2026-12-30T08:10:02+05:30",
-      "step": "PREPARE_DESC",
-      "level": "info",
-      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #viral #hilarious #spider #reactions #hilariousspider\""
-    },
-    {
-      "time_ist": "2026-12-30 08:10:02 AM IST",
-      "timestamp": "2026-12-30T08:10:02+05:30",
-      "step": "PICK_SLOT",
-      "level": "info",
-      "message": "⏰ YouTube Schedule Time तय हुआ → 2026-12-31 01:52:25 AM IST (UTC: 2026-12-30T20:22:25Z)"
-    },
-    {
-      "time_ist": "2026-12-30 08:10:02 AM IST",
-      "timestamp": "2026-12-30T08:10:02+05:30",
-      "step": "META_AUDIT",
-      "level": "info",
-      "message": "🏷️ Backend Tags (9) → hilarious spider reactions usa, usa, ranking, shorts, ranking moments, viral shorts, hilarious, spider, reactions | Mode: SCHEDULE"
-    },
-    {
-      "time_ist": "2026-12-30 08:10:02 AM IST",
-      "timestamp": "2026-12-30T08:10:02+05:30",
-      "step": "DOWNLOAD",
-      "level": "info",
-      "message": "⬇️ Google Drive से 'Hilarious_Spider_Reactions.mp4' (19.18 MB) download शुरू..."
-    },
-    {
-      "time_ist": "2026-12-30 08:10:05 AM IST",
-      "timestamp": "2026-12-30T08:10:05+05:30",
-      "step": "DOWNLOAD_DONE",
-      "level": "info",
-      "message": "✅ Download पूरा हुआ: 'Hilarious_Spider_Reactions.mp4'"
-    },
-    {
-      "time_ist": "2026-12-30 08:10:05 AM IST",
-      "timestamp": "2026-12-30T08:10:05+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "📤 @TheRank_Pulse: YouTube Schedule (2026-12-31 01:52:25 AM IST) upload शुरू..."
-    },
-    {
-      "time_ist": "2026-12-30 08:10:09 AM IST",
-      "timestamp": "2026-12-30T08:10:09+05:30",
-      "step": "UPLOAD_DONE",
-      "level": "info",
-      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=9TaOJOY5ZV0 → Live होगा: 2026-12-31 01:52:25 AM IST (publishAt: 2026-12-30T20:22:25Z)"
-    },
-    {
-      "time_ist": "2026-12-30 08:10:09 AM IST",
-      "timestamp": "2026-12-30T08:10:09+05:30",
-      "step": "MOVE_FILE",
-      "level": "info",
-      "message": "📁 'Hilarious_Spider_Reactions.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
-    },
-    {
-      "time_ist": "2026-12-30 08:10:11 AM IST",
-      "timestamp": "2026-12-30T08:10:11+05:30",
-      "step": "MOVE_DONE",
-      "level": "info",
-      "message": "✅ 'Hilarious_Spider_Reactions.mp4' → 'Uploaded/' move हो गई!"
-    },
-    {
-      "time_ist": "2026-12-30 08:10:11 AM IST",
-      "timestamp": "2026-12-30T08:10:11+05:30",
-      "step": "CHANNEL_SKIP",
-      "level": "info",
-      "message": "@Channel3 is disabled in config/channels.json."
-    },
-    {
-      "time_ist": "2026-12-30 08:10:11 AM IST",
-      "timestamp": "2026-12-30T08:10:11+05:30",
-      "step": "DONE",
-      "level": "info",
-      "message": "Run complete — 2 video(s) scheduled on YouTube for night 2026-12-31 (12–6 AM IST)."
+      "message": "GitHub Actions run started (trigger: schedule)."
     }
   ]
 }
