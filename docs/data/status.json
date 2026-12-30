@@ -1,30 +1,38 @@
 {
-  "state": "MOVING_FILE",
-  "current_step": "📁 Moving 'Ranking_Childhood_Playground_Moments.mp4' → 'Uploaded/'...",
-  "active_channel": "@TheRank_Pulse",
-  "active_video": "Ranking_Childhood_Playground_Moments.mp4",
+  "state": "COMPLETED",
+  "current_step": "Run complete — 2 video(s) scheduled on YouTube for night 2026-12-31 (12–6 AM IST).",
+  "active_channel": "",
+  "active_video": "",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52732373084",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-30 04:07:38 PM IST",
-  "updated_at_ist": "2026-12-30 04:07:57 PM IST",
-  "updated_at_iso": "2026-12-30T16:07:57+05:30",
+  "updated_at_ist": "2026-12-30 04:07:59 PM IST",
+  "updated_at_iso": "2026-12-30T16:07:59+05:30",
   "today_ist": "2026-12-31",
   "next_scheduled_ist": "2026-12-31 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 3,
-    "total_uploaded": 9,
+    "uploaded_today": 4,
+    "total_uploaded": 10,
     "total_failed": 2,
-    "total_pending": 1,
+    "total_pending": 0,
     "privacy_mode": "schedule",
     "target_night_ist": "2026-12-31",
     "required_hashtag": "#usa",
     "topic_cooldown_days": 30,
     "duplicates_skipped": 0,
-    "alert_count": 1
+    "alert_count": 2
   },
   "alerts": [
+    {
+      "channel_id": "therank_pulse",
+      "channel_name": "@TheRank_Pulse",
+      "level": "warning",
+      "code": "NO_VIDEOS_AVAILABLE",
+      "message": "@TheRank_Pulse के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
+    },
     {
       "channel_id": "viralvibeshorts",
       "channel_name": "@ViralVibeShorts-f4d",
@@ -46,12 +54,12 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 1,
-      "total_uploaded": 4,
-      "pending_count": 1,
-      "last_video_title": "Ranking Hilarious Spider Reactions #usa",
-      "last_youtube_url": "https://www.youtube.com/watch?v=9TaOJOY5ZV0",
-      "last_uploaded_at_ist": "2026-12-31 01:52:25 AM IST",
+      "uploaded_today": 2,
+      "total_uploaded": 5,
+      "pending_count": 0,
+      "last_video_title": "Ranking Childhood Playground Moments #usa",
+      "last_youtube_url": "https://www.youtube.com/watch?v=bcp7nQNudIE",
+      "last_uploaded_at_ist": "2026-12-31 03:31:27 AM IST",
       "last_status": "scheduled",
       "last_error": ""
     },
@@ -302,6 +310,27 @@
       "step": "MOVE_FILE",
       "level": "info",
       "message": "📁 'Ranking_Childhood_Playground_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
+    },
+    {
+      "time_ist": "2026-12-30 04:07:59 PM IST",
+      "timestamp": "2026-12-30T16:07:59+05:30",
+      "step": "MOVE_DONE",
+      "level": "info",
+      "message": "✅ 'Ranking_Childhood_Playground_Moments.mp4' → 'Uploaded/' move हो गई!"
+    },
+    {
+      "time_ist": "2026-12-30 04:07:59 PM IST",
+      "timestamp": "2026-12-30T16:07:59+05:30",
+      "step": "CHANNEL_SKIP",
+      "level": "info",
+      "message": "@Channel3 is disabled in config/channels.json."
+    },
+    {
+      "time_ist": "2026-12-30 04:07:59 PM IST",
+      "timestamp": "2026-12-30T16:07:59+05:30",
+      "step": "DONE",
+      "level": "info",
+      "message": "Run complete — 2 video(s) scheduled on YouTube for night 2026-12-31 (12–6 AM IST)."
     }
   ]
 }
