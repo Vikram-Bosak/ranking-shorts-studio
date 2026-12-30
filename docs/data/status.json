@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @TheRank_Pulse: Uploading \"Ranking Childhood Playground Moments #usa\" → YouTube Schedule (2026-12-31 03:31:27 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Ranking_Childhood_Playground_Moments.mp4' → 'Uploaded/'...",
   "active_channel": "@TheRank_Pulse",
-  "active_video": "Ranking Childhood Playground Moments #usa",
+  "active_video": "Ranking_Childhood_Playground_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52732373084",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-30 04:07:38 PM IST",
-  "updated_at_ist": "2026-12-30 04:07:53 PM IST",
-  "updated_at_iso": "2026-12-30T16:07:53+05:30",
+  "updated_at_ist": "2026-12-30 04:07:57 PM IST",
+  "updated_at_iso": "2026-12-30T16:07:57+05:30",
   "today_ist": "2026-12-31",
   "next_scheduled_ist": "2026-12-31 (00:00–06:00 IST)",
   "summary": {
@@ -288,6 +288,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @TheRank_Pulse: YouTube Schedule (2026-12-31 03:31:27 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2026-12-30 04:07:57 PM IST",
+      "timestamp": "2026-12-30T16:07:57+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=bcp7nQNudIE → Live होगा: 2026-12-31 03:31:27 AM IST (publishAt: 2026-12-30T22:01:27Z)"
+    },
+    {
+      "time_ist": "2026-12-30 04:07:57 PM IST",
+      "timestamp": "2026-12-30T16:07:57+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Ranking_Childhood_Playground_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
