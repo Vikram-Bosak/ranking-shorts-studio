@@ -1,15 +1,15 @@
 {
-  "state": "DOWNLOADING",
-  "current_step": "⬇️ @TheRank_Pulse: Downloading 'Ranking_Childhood_Playground_Moments.mp4' → Title: \"Ranking Childhood Playground Moments #usa\"",
+  "state": "UPLOADING",
+  "current_step": "📤 @TheRank_Pulse: Uploading \"Ranking Childhood Playground Moments #usa\" → YouTube Schedule (2026-12-31 03:31:27 AM IST)",
   "active_channel": "@TheRank_Pulse",
-  "active_video": "Ranking_Childhood_Playground_Moments.mp4",
+  "active_video": "Ranking Childhood Playground Moments #usa",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52732373084",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-30 04:07:38 PM IST",
-  "updated_at_ist": "2026-12-30 04:07:49 PM IST",
-  "updated_at_iso": "2026-12-30T16:07:49+05:30",
+  "updated_at_ist": "2026-12-30 04:07:53 PM IST",
+  "updated_at_iso": "2026-12-30T16:07:53+05:30",
   "today_ist": "2026-12-31",
   "next_scheduled_ist": "2026-12-31 (00:00–06:00 IST)",
   "summary": {
@@ -274,6 +274,20 @@
       "step": "DOWNLOAD",
       "level": "info",
       "message": "⬇️ Google Drive से 'Ranking_Childhood_Playground_Moments.mp4' (29.11 MB) download शुरू..."
+    },
+    {
+      "time_ist": "2026-12-30 04:07:53 PM IST",
+      "timestamp": "2026-12-30T16:07:53+05:30",
+      "step": "DOWNLOAD_DONE",
+      "level": "info",
+      "message": "✅ Download पूरा हुआ: 'Ranking_Childhood_Playground_Moments.mp4'"
+    },
+    {
+      "time_ist": "2026-12-30 04:07:53 PM IST",
+      "timestamp": "2026-12-30T16:07:53+05:30",
+      "step": "UPLOAD",
+      "level": "info",
+      "message": "📤 @TheRank_Pulse: YouTube Schedule (2026-12-31 03:31:27 AM IST) upload शुरू..."
     }
   ]
 }
