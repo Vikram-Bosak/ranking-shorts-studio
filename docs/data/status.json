@@ -1,24 +1,24 @@
 {
-  "state": "COMPLETED",
-  "current_step": "Run complete — 2 video(s) scheduled on YouTube for night 2026-12-30 (12–6 AM IST).",
+  "state": "RUNNING",
+  "current_step": "Initializing runner & checking schedule window...",
   "active_channel": "",
   "active_video": "",
   "trigger": "schedule",
-  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52621004019",
+  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52664600315",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
-  "started_at_ist": "2026-12-30 03:19:08 AM IST",
-  "updated_at_ist": "2026-12-30 03:19:37 AM IST",
-  "updated_at_iso": "2026-12-30T03:19:37+05:30",
-  "today_ist": "2026-12-30",
-  "next_scheduled_ist": "2026-12-30 (00:00–06:00 IST)",
+  "started_at_ist": "2026-12-30 08:09:50 AM IST",
+  "updated_at_ist": "2026-12-30 08:09:50 AM IST",
+  "updated_at_iso": "2026-12-30T08:09:50+05:30",
+  "today_ist": "2026-12-31",
+  "next_scheduled_ist": "2026-12-31 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 4,
+    "uploaded_today": 0,
     "total_uploaded": 6,
     "total_failed": 2,
     "total_pending": 4,
     "privacy_mode": "schedule",
-    "target_night_ist": "2026-12-30",
+    "target_night_ist": "2026-12-31",
     "required_hashtag": "#usa",
     "topic_cooldown_days": 30,
     "duplicates_skipped": 0,
@@ -37,7 +37,7 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 2,
+      "uploaded_today": 0,
       "total_uploaded": 3,
       "pending_count": 2,
       "last_video_title": "Ranking Unexpected Relationship Moments #usa",
@@ -55,7 +55,7 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 2,
+      "uploaded_today": 0,
       "total_uploaded": 3,
       "pending_count": 2,
       "last_video_title": "Ranking Playground Moments Nobody Expected #usa",
@@ -85,235 +85,11 @@
   },
   "logs": [
     {
-      "time_ist": "2026-12-30 03:19:08 AM IST",
-      "timestamp": "2026-12-30T03:19:08+05:30",
-      "step": "DRIVE_AUTH",
+      "time_ist": "2026-12-30 08:09:50 AM IST",
+      "timestamp": "2026-12-30T08:09:50+05:30",
+      "step": "START",
       "level": "info",
-      "message": "Connecting to Google Drive API..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:08 AM IST",
-      "timestamp": "2026-12-30T03:19:08+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @TheRank_Pulse (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:09 AM IST",
-      "timestamp": "2026-12-30T03:19:09+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@TheRank_Pulse: 3 pending video(s) found | Uploaded today: 1/5."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:09 AM IST",
-      "timestamp": "2026-12-30T03:19:09+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@TheRank_Pulse: YouTube API से connect हो रहा है..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:09 AM IST",
-      "timestamp": "2026-12-30T03:19:09+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@TheRank_Pulse: YouTube connection ready ✅"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:09 AM IST",
-      "timestamp": "2026-12-30T03:19:09+05:30",
-      "step": "PICK_VIDEO",
-      "level": "info",
-      "message": "🎲 @TheRank_Pulse: Random video चुनी गई → 'Unexpected_Relationship_Moments.mp4' (23.12 MB)"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:09 AM IST",
-      "timestamp": "2026-12-30T03:19:09+05:30",
-      "step": "PREPARE_TITLE",
-      "level": "info",
-      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Unexpected Relationship Moments #usa\" (44 chars)"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:09 AM IST",
-      "timestamp": "2026-12-30T03:19:09+05:30",
-      "step": "PREPARE_DESC",
-      "level": "info",
-      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #viral #unexpected #relationship #moments #unexpectedrelationship\""
-    },
-    {
-      "time_ist": "2026-12-30 03:19:09 AM IST",
-      "timestamp": "2026-12-30T03:19:09+05:30",
-      "step": "PICK_SLOT",
-      "level": "info",
-      "message": "⏰ YouTube Schedule Time तय हुआ → 2026-12-30 03:40:49 AM IST (UTC: 2026-12-29T22:10:49Z)"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:09 AM IST",
-      "timestamp": "2026-12-30T03:19:09+05:30",
-      "step": "META_AUDIT",
-      "level": "info",
-      "message": "🏷️ Backend Tags (9) → unexpected relationship moments usa, usa, ranking, shorts, ranking moments, viral shorts, unexpected, relationship, moments | Mode: SCHEDULE"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:09 AM IST",
-      "timestamp": "2026-12-30T03:19:09+05:30",
-      "step": "DOWNLOAD",
-      "level": "info",
-      "message": "⬇️ Google Drive से 'Unexpected_Relationship_Moments.mp4' (23.12 MB) download शुरू..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:14 AM IST",
-      "timestamp": "2026-12-30T03:19:14+05:30",
-      "step": "DOWNLOAD_DONE",
-      "level": "info",
-      "message": "✅ Download पूरा हुआ: 'Unexpected_Relationship_Moments.mp4'"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:14 AM IST",
-      "timestamp": "2026-12-30T03:19:14+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "📤 @TheRank_Pulse: YouTube Schedule (2026-12-30 03:40:49 AM IST) upload शुरू..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:17 AM IST",
-      "timestamp": "2026-12-30T03:19:17+05:30",
-      "step": "UPLOAD_DONE",
-      "level": "info",
-      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=2XhGZpRd0SM → Live होगा: 2026-12-30 03:40:49 AM IST (publishAt: 2026-12-29T22:10:49Z)"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:17 AM IST",
-      "timestamp": "2026-12-30T03:19:17+05:30",
-      "step": "MOVE_FILE",
-      "level": "info",
-      "message": "📁 'Unexpected_Relationship_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "MOVE_DONE",
-      "level": "info",
-      "message": "✅ 'Unexpected_Relationship_Moments.mp4' → 'Uploaded/' move हो गई!"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: 3 pending video(s) found | Uploaded today: 1/5."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: YouTube API से connect हो रहा है..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: YouTube connection ready ✅"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "PICK_VIDEO",
-      "level": "info",
-      "message": "🎲 @ViralVibeShorts-f4d: Random video चुनी गई → 'Playground_Moments_Nobody_Expected.mp4' (47.13 MB)"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "PREPARE_TITLE",
-      "level": "info",
-      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Playground Moments Nobody Expected #usa\" (47 chars)"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "PREPARE_DESC",
-      "level": "info",
-      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #viral #playground #moments #nobody #expected\""
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "PICK_SLOT",
-      "level": "info",
-      "message": "⏰ YouTube Schedule Time तय हुआ → 2026-12-30 05:16:39 AM IST (UTC: 2026-12-29T23:46:39Z)"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "META_AUDIT",
-      "level": "info",
-      "message": "🏷️ Backend Tags (10) → playground moments nobody expected usa, usa, ranking, shorts, ranking moments, viral shorts, playground, moments, nobody, expected | Mode: SCHEDULE"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:20 AM IST",
-      "timestamp": "2026-12-30T03:19:20+05:30",
-      "step": "DOWNLOAD",
-      "level": "info",
-      "message": "⬇️ Google Drive से 'Playground_Moments_Nobody_Expected.mp4' (47.13 MB) download शुरू..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:30 AM IST",
-      "timestamp": "2026-12-30T03:19:30+05:30",
-      "step": "DOWNLOAD_DONE",
-      "level": "info",
-      "message": "✅ Download पूरा हुआ: 'Playground_Moments_Nobody_Expected.mp4'"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:30 AM IST",
-      "timestamp": "2026-12-30T03:19:30+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2026-12-30 05:16:39 AM IST) upload शुरू..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:35 AM IST",
-      "timestamp": "2026-12-30T03:19:35+05:30",
-      "step": "UPLOAD_DONE",
-      "level": "info",
-      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=GcSMHEalgdc → Live होगा: 2026-12-30 05:16:39 AM IST (publishAt: 2026-12-29T23:46:39Z)"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:35 AM IST",
-      "timestamp": "2026-12-30T03:19:35+05:30",
-      "step": "MOVE_FILE",
-      "level": "info",
-      "message": "📁 'Playground_Moments_Nobody_Expected.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:37 AM IST",
-      "timestamp": "2026-12-30T03:19:37+05:30",
-      "step": "MOVE_DONE",
-      "level": "info",
-      "message": "✅ 'Playground_Moments_Nobody_Expected.mp4' → 'Uploaded/' move हो गई!"
-    },
-    {
-      "time_ist": "2026-12-30 03:19:37 AM IST",
-      "timestamp": "2026-12-30T03:19:37+05:30",
-      "step": "CHANNEL_SKIP",
-      "level": "info",
-      "message": "@Channel3 is disabled in config/channels.json."
-    },
-    {
-      "time_ist": "2026-12-30 03:19:37 AM IST",
-      "timestamp": "2026-12-30T03:19:37+05:30",
-      "step": "DONE",
-      "level": "info",
-      "message": "Run complete — 2 video(s) scheduled on YouTube for night 2026-12-30 (12–6 AM IST)."
+      "message": "GitHub Actions run started (trigger: schedule)."
     }
   ]
 }
