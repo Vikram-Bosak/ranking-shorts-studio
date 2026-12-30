@@ -1,22 +1,22 @@
 {
-  "state": "MOVING_FILE",
-  "current_step": "📁 Moving 'Awkward_Love_Moments.mp4' → 'Uploaded/'...",
-  "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Awkward_Love_Moments.mp4",
+  "state": "DOWNLOADING",
+  "current_step": "⬇️ @TheRank_Pulse: Downloading 'Hilarious_Spider_Reactions.mp4' → Title: \"Ranking Hilarious Spider Reactions #usa\"",
+  "active_channel": "@TheRank_Pulse",
+  "active_video": "Hilarious_Spider_Reactions.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52664600315",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-30 08:09:52 AM IST",
-  "updated_at_ist": "2026-12-30 08:09:59 AM IST",
-  "updated_at_iso": "2026-12-30T08:09:59+05:30",
+  "updated_at_ist": "2026-12-30 08:10:02 AM IST",
+  "updated_at_iso": "2026-12-30T08:10:02+05:30",
   "today_ist": "2026-12-31",
   "next_scheduled_ist": "2026-12-31 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 0,
-    "total_uploaded": 6,
+    "uploaded_today": 1,
+    "total_uploaded": 7,
     "total_failed": 2,
-    "total_pending": 4,
+    "total_pending": 3,
     "privacy_mode": "schedule",
     "target_night_ist": "2026-12-31",
     "required_hashtag": "#usa",
@@ -55,12 +55,12 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 0,
-      "total_uploaded": 3,
-      "pending_count": 2,
-      "last_video_title": "Ranking Playground Moments Nobody Expected #usa",
-      "last_youtube_url": "https://www.youtube.com/watch?v=GcSMHEalgdc",
-      "last_uploaded_at_ist": "2026-12-30 05:16:39 AM IST",
+      "uploaded_today": 1,
+      "total_uploaded": 4,
+      "pending_count": 1,
+      "last_video_title": "Ranking Awkward Love Moments #usa",
+      "last_youtube_url": "https://www.youtube.com/watch?v=7CZqlFhWl54",
+      "last_uploaded_at_ist": "2026-12-31 12:48:06 AM IST",
       "last_status": "scheduled",
       "last_error": ""
     },
@@ -188,6 +188,83 @@
       "step": "MOVE_FILE",
       "level": "info",
       "message": "📁 'Awkward_Love_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
+    },
+    {
+      "time_ist": "2026-12-30 08:10:01 AM IST",
+      "timestamp": "2026-12-30T08:10:01+05:30",
+      "step": "MOVE_DONE",
+      "level": "info",
+      "message": "✅ 'Awkward_Love_Moments.mp4' → 'Uploaded/' move हो गई!"
+    },
+    {
+      "time_ist": "2026-12-30 08:10:01 AM IST",
+      "timestamp": "2026-12-30T08:10:01+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @TheRank_Pulse (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
+    },
+    {
+      "time_ist": "2026-12-30 08:10:02 AM IST",
+      "timestamp": "2026-12-30T08:10:02+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@TheRank_Pulse: 2 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2026-12-30 08:10:02 AM IST",
+      "timestamp": "2026-12-30T08:10:02+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@TheRank_Pulse: YouTube API से connect हो रहा है..."
+    },
+    {
+      "time_ist": "2026-12-30 08:10:02 AM IST",
+      "timestamp": "2026-12-30T08:10:02+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@TheRank_Pulse: YouTube connection ready ✅"
+    },
+    {
+      "time_ist": "2026-12-30 08:10:02 AM IST",
+      "timestamp": "2026-12-30T08:10:02+05:30",
+      "step": "PICK_VIDEO",
+      "level": "info",
+      "message": "🎲 @TheRank_Pulse: Random video चुनी गई → 'Hilarious_Spider_Reactions.mp4' (19.18 MB)"
+    },
+    {
+      "time_ist": "2026-12-30 08:10:02 AM IST",
+      "timestamp": "2026-12-30T08:10:02+05:30",
+      "step": "PREPARE_TITLE",
+      "level": "info",
+      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Hilarious Spider Reactions #usa\" (39 chars)"
+    },
+    {
+      "time_ist": "2026-12-30 08:10:02 AM IST",
+      "timestamp": "2026-12-30T08:10:02+05:30",
+      "step": "PREPARE_DESC",
+      "level": "info",
+      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #viral #hilarious #spider #reactions #hilariousspider\""
+    },
+    {
+      "time_ist": "2026-12-30 08:10:02 AM IST",
+      "timestamp": "2026-12-30T08:10:02+05:30",
+      "step": "PICK_SLOT",
+      "level": "info",
+      "message": "⏰ YouTube Schedule Time तय हुआ → 2026-12-31 01:52:25 AM IST (UTC: 2026-12-30T20:22:25Z)"
+    },
+    {
+      "time_ist": "2026-12-30 08:10:02 AM IST",
+      "timestamp": "2026-12-30T08:10:02+05:30",
+      "step": "META_AUDIT",
+      "level": "info",
+      "message": "🏷️ Backend Tags (9) → hilarious spider reactions usa, usa, ranking, shorts, ranking moments, viral shorts, hilarious, spider, reactions | Mode: SCHEDULE"
+    },
+    {
+      "time_ist": "2026-12-30 08:10:02 AM IST",
+      "timestamp": "2026-12-30T08:10:02+05:30",
+      "step": "DOWNLOAD",
+      "level": "info",
+      "message": "⬇️ Google Drive से 'Hilarious_Spider_Reactions.mp4' (19.18 MB) download शुरू..."
     }
   ]
 }
