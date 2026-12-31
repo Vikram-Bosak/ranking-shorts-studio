@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Funny Cat Moments #usa\" → YouTube Schedule (2027-01-01 12:14:35 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Ranking_Funny_Cat_Moments.mp4' → 'Uploaded/'...",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking Funny Cat Moments #usa",
+  "active_video": "Ranking_Funny_Cat_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53011539347",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-31 11:20:00 PM IST",
-  "updated_at_ist": "2026-12-31 11:20:14 PM IST",
-  "updated_at_iso": "2026-12-31T23:20:14+05:30",
+  "updated_at_ist": "2026-12-31 11:20:18 PM IST",
+  "updated_at_iso": "2026-12-31T23:20:18+05:30",
   "today_ist": "2027-01-01",
   "next_scheduled_ist": "2027-01-01 (00:00–06:00 IST)",
   "summary": {
@@ -286,6 +286,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2027-01-01 12:14:35 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2026-12-31 11:20:18 PM IST",
+      "timestamp": "2026-12-31T23:20:18+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=w-df_8L0-G4 → Live होगा: 2027-01-01 12:14:35 AM IST (publishAt: 2026-12-31T18:44:35Z)"
+    },
+    {
+      "time_ist": "2026-12-31 11:20:18 PM IST",
+      "timestamp": "2026-12-31T23:20:18+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Ranking_Funny_Cat_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
