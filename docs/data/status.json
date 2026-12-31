@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Sword Cut Moments #usa\" → YouTube Schedule (2027-01-01 02:38:19 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Ranking_Sword_Cut_Moments.mp4' → 'Uploaded/'...",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking Sword Cut Moments #usa",
+  "active_video": "Ranking_Sword_Cut_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52870390631",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-31 05:57:03 AM IST",
-  "updated_at_ist": "2026-12-31 05:57:09 AM IST",
-  "updated_at_iso": "2026-12-31T05:57:09+05:30",
+  "updated_at_ist": "2026-12-31 05:57:14 AM IST",
+  "updated_at_iso": "2026-12-31T05:57:14+05:30",
   "today_ist": "2027-01-01",
   "next_scheduled_ist": "2027-01-01 (00:00–06:00 IST)",
   "summary": {
@@ -204,6 +204,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2027-01-01 02:38:19 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2026-12-31 05:57:14 AM IST",
+      "timestamp": "2026-12-31T05:57:14+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=kyfshWG1qpk → Live होगा: 2027-01-01 02:38:19 AM IST (publishAt: 2026-12-31T21:08:19Z)"
+    },
+    {
+      "time_ist": "2026-12-31 05:57:14 AM IST",
+      "timestamp": "2026-12-31T05:57:14+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Ranking_Sword_Cut_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
