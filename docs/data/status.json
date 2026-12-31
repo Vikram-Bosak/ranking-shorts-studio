@@ -1,15 +1,15 @@
 {
-  "state": "DOWNLOADING",
-  "current_step": "⬇️ @RankLatch: Downloading 'Ranking_Gamers_Taking_Moments.mp4' → Title: \"Ranking Gamers Taking Moments #usa\"",
+  "state": "UPLOADING",
+  "current_step": "📤 @RankLatch: Uploading \"Ranking Gamers Taking Moments #usa\" → YouTube Schedule (2027-01-01 04:44:06 AM IST)",
   "active_channel": "@RankLatch",
-  "active_video": "Ranking_Gamers_Taking_Moments.mp4",
+  "active_video": "Ranking Gamers Taking Moments #usa",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53011539347",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2026-12-31 11:20:00 PM IST",
-  "updated_at_ist": "2026-12-31 11:20:01 PM IST",
-  "updated_at_iso": "2026-12-31T23:20:01+05:30",
+  "updated_at_ist": "2026-12-31 11:20:04 PM IST",
+  "updated_at_iso": "2026-12-31T23:20:04+05:30",
   "today_ist": "2027-01-01",
   "next_scheduled_ist": "2027-01-01 (00:00–06:00 IST)",
   "summary": {
@@ -167,6 +167,20 @@
       "step": "DOWNLOAD",
       "level": "info",
       "message": "⬇️ Google Drive से 'Ranking_Gamers_Taking_Moments.mp4' (14.78 MB) download शुरू..."
+    },
+    {
+      "time_ist": "2026-12-31 11:20:04 PM IST",
+      "timestamp": "2026-12-31T23:20:04+05:30",
+      "step": "DOWNLOAD_DONE",
+      "level": "info",
+      "message": "✅ Download पूरा हुआ: 'Ranking_Gamers_Taking_Moments.mp4'"
+    },
+    {
+      "time_ist": "2026-12-31 11:20:04 PM IST",
+      "timestamp": "2026-12-31T23:20:04+05:30",
+      "step": "UPLOAD",
+      "level": "info",
+      "message": "📤 @RankLatch: YouTube Schedule (2027-01-01 04:44:06 AM IST) upload शुरू..."
     }
   ]
 }
