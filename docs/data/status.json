@@ -1,15 +1,15 @@
 {
-  "state": "COMPLETED",
-  "current_step": "Run complete — 2 video(s) scheduled on YouTube for night 2027-01-01 (12–6 AM IST).",
+  "state": "RUNNING",
+  "current_step": "Initializing runner & checking schedule window...",
   "active_channel": "",
   "active_video": "",
   "trigger": "schedule",
-  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53027833759",
+  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53036600924",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
-  "started_at_ist": "2027-01-01 01:16:38 AM IST",
-  "updated_at_ist": "2027-01-01 01:16:58 AM IST",
-  "updated_at_iso": "2027-01-01T01:16:58+05:30",
+  "started_at_ist": "2027-01-01 02:23:17 AM IST",
+  "updated_at_ist": "2027-01-01 02:23:17 AM IST",
+  "updated_at_iso": "2027-01-01T02:23:17+05:30",
   "today_ist": "2027-01-01",
   "next_scheduled_ist": "2027-01-01 (00:00–06:00 IST)",
   "summary": {
@@ -21,32 +21,11 @@
     "target_night_ist": "2027-01-01",
     "required_hashtag": "#usa",
     "topic_cooldown_days": 30,
-    "duplicates_skipped": 1,
-    "alert_count": 1
+    "duplicates_skipped": 0,
+    "alert_count": 0
   },
-  "alerts": [
-    {
-      "channel_id": "viralvibeshorts",
-      "channel_name": "@ViralVibeShorts-f4d",
-      "level": "warning",
-      "code": "DUPLICATE_TOPIC_SKIPPED",
-      "message": "@ViralVibeShorts-f4d: 'Ranking_Gamers_Taking_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Gamers Taking Moments #usa' (2027-01-01 04:44:06 AM IST) मौजूद है!",
-      "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
-    }
-  ],
-  "duplicate_skips": [
-    {
-      "channel_id": "viralvibeshorts",
-      "channel_name": "@ViralVibeShorts-f4d",
-      "file_name": "Ranking_Gamers_Taking_Moments.mp4",
-      "candidate_title": "Ranking Gamers Taking Moments #usa",
-      "reason": "EXACT_TITLE",
-      "similarity": 1.0,
-      "matched_title": "Ranking Gamers Taking Moments #usa",
-      "matched_date": "2027-01-01 04:44:06 AM IST",
-      "matched_url": "https://www.youtube.com/watch?v=BfMtpS1M90U"
-    }
-  ],
+  "alerts": [],
+  "duplicate_skips": [],
   "last_error": "",
   "channels": {
     "viralvibeshorts": {
@@ -106,242 +85,11 @@
   },
   "logs": [
     {
-      "time_ist": "2027-01-01 01:16:38 AM IST",
-      "timestamp": "2027-01-01T01:16:38+05:30",
-      "step": "DRIVE_AUTH",
+      "time_ist": "2027-01-01 02:23:17 AM IST",
+      "timestamp": "2027-01-01T02:23:17+05:30",
+      "step": "START",
       "level": "info",
-      "message": "Connecting to Google Drive API..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:38 AM IST",
-      "timestamp": "2027-01-01T01:16:38+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:38 AM IST",
-      "timestamp": "2027-01-01T01:16:38+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: 4 pending video(s) found | Uploaded today: 2/5."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:38 AM IST",
-      "timestamp": "2027-01-01T01:16:38+05:30",
-      "step": "SKIP_DUPLICATE",
-      "level": "warn",
-      "message": "🛡️ @ViralVibeShorts-f4d: 'Ranking_Gamers_Taking_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Gamers Taking Moments #usa' (2027-01-01 04:44:06 AM IST) मौजूद है!"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:38 AM IST",
-      "timestamp": "2027-01-01T01:16:38+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: YouTube API से connect हो रहा है..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:39 AM IST",
-      "timestamp": "2027-01-01T01:16:39+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: YouTube connection ready ✅"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:39 AM IST",
-      "timestamp": "2027-01-01T01:16:39+05:30",
-      "step": "PICK_VIDEO",
-      "level": "info",
-      "message": "🎲 @ViralVibeShorts-f4d: Random video चुनी गई → 'Ranking_Sleeping_Shouldn'T_Moments.mp4' (13.47 MB)"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:39 AM IST",
-      "timestamp": "2027-01-01T01:16:39+05:30",
-      "step": "PREPARE_TITLE",
-      "level": "info",
-      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Sleeping Shouldn't Moments #usa\" (39 chars)"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:39 AM IST",
-      "timestamp": "2027-01-01T01:16:39+05:30",
-      "step": "PREPARE_DESC",
-      "level": "info",
-      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #sleeping #shouldnt #moments\""
-    },
-    {
-      "time_ist": "2027-01-01 01:16:39 AM IST",
-      "timestamp": "2027-01-01T01:16:39+05:30",
-      "step": "PICK_SLOT",
-      "level": "info",
-      "message": "⏰ YouTube Schedule Time तय हुआ → 2027-01-01 03:26:24 AM IST (UTC: 2026-12-31T21:56:24Z)"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:39 AM IST",
-      "timestamp": "2027-01-01T01:16:39+05:30",
-      "step": "META_AUDIT",
-      "level": "info",
-      "message": "🏷️ Backend Tags (8) → sleeping shouldnt moments usa, usa, ranking, shorts, ranking moments, sleeping, shouldnt, moments | Mode: SCHEDULE"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:39 AM IST",
-      "timestamp": "2027-01-01T01:16:39+05:30",
-      "step": "DOWNLOAD",
-      "level": "info",
-      "message": "⬇️ Google Drive से 'Ranking_Sleeping_Shouldn'T_Moments.mp4' (13.47 MB) download शुरू..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:41 AM IST",
-      "timestamp": "2027-01-01T01:16:41+05:30",
-      "step": "DOWNLOAD_DONE",
-      "level": "info",
-      "message": "✅ Download पूरा हुआ: 'Ranking_Sleeping_Shouldn'T_Moments.mp4'"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:41 AM IST",
-      "timestamp": "2027-01-01T01:16:41+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2027-01-01 03:26:24 AM IST) upload शुरू..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:45 AM IST",
-      "timestamp": "2027-01-01T01:16:45+05:30",
-      "step": "UPLOAD_DONE",
-      "level": "info",
-      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=1rUysDNtbWk → Live होगा: 2027-01-01 03:26:24 AM IST (publishAt: 2026-12-31T21:56:24Z)"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:45 AM IST",
-      "timestamp": "2027-01-01T01:16:45+05:30",
-      "step": "MOVE_FILE",
-      "level": "info",
-      "message": "📁 'Ranking_Sleeping_Shouldn'T_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "MOVE_DONE",
-      "level": "info",
-      "message": "✅ 'Ranking_Sleeping_Shouldn'T_Moments.mp4' → 'Uploaded/' move हो गई!"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @RankLatch (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@RankLatch: 3 pending video(s) found | Uploaded today: 1/5."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@RankLatch: YouTube API से connect हो रहा है..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "YT_AUTH",
-      "level": "info",
-      "message": "@RankLatch: YouTube connection ready ✅"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "PICK_VIDEO",
-      "level": "info",
-      "message": "🎲 @RankLatch: Random video चुनी गई → 'Ranking_Annoying_Fail_Moments.mp4' (31.72 MB)"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "PREPARE_TITLE",
-      "level": "info",
-      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Annoying Fail Moments #usa\" (34 chars)"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "PREPARE_DESC",
-      "level": "info",
-      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #annoying #fail #moments\""
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "PICK_SLOT",
-      "level": "info",
-      "message": "⏰ YouTube Schedule Time तय हुआ → 2027-01-01 03:47:46 AM IST (UTC: 2026-12-31T22:17:46Z)"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "META_AUDIT",
-      "level": "info",
-      "message": "🏷️ Backend Tags (8) → annoying fail moments usa, usa, ranking, shorts, ranking moments, annoying, fail, moments | Mode: SCHEDULE"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:47 AM IST",
-      "timestamp": "2027-01-01T01:16:47+05:30",
-      "step": "DOWNLOAD",
-      "level": "info",
-      "message": "⬇️ Google Drive से 'Ranking_Annoying_Fail_Moments.mp4' (31.72 MB) download शुरू..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:52 AM IST",
-      "timestamp": "2027-01-01T01:16:52+05:30",
-      "step": "DOWNLOAD_DONE",
-      "level": "info",
-      "message": "✅ Download पूरा हुआ: 'Ranking_Annoying_Fail_Moments.mp4'"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:52 AM IST",
-      "timestamp": "2027-01-01T01:16:52+05:30",
-      "step": "UPLOAD",
-      "level": "info",
-      "message": "📤 @RankLatch: YouTube Schedule (2027-01-01 03:47:46 AM IST) upload शुरू..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:56 AM IST",
-      "timestamp": "2027-01-01T01:16:56+05:30",
-      "step": "UPLOAD_DONE",
-      "level": "info",
-      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=8RmGI46CGN8 → Live होगा: 2027-01-01 03:47:46 AM IST (publishAt: 2026-12-31T22:17:46Z)"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:56 AM IST",
-      "timestamp": "2027-01-01T01:16:56+05:30",
-      "step": "MOVE_FILE",
-      "level": "info",
-      "message": "📁 'Ranking_Annoying_Fail_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:58 AM IST",
-      "timestamp": "2027-01-01T01:16:58+05:30",
-      "step": "MOVE_DONE",
-      "level": "info",
-      "message": "✅ 'Ranking_Annoying_Fail_Moments.mp4' → 'Uploaded/' move हो गई!"
-    },
-    {
-      "time_ist": "2027-01-01 01:16:58 AM IST",
-      "timestamp": "2027-01-01T01:16:58+05:30",
-      "step": "CHANNEL_SKIP",
-      "level": "info",
-      "message": "@Channel3 is disabled in config/channels.json."
-    },
-    {
-      "time_ist": "2027-01-01 01:16:58 AM IST",
-      "timestamp": "2027-01-01T01:16:58+05:30",
-      "step": "DONE",
-      "level": "info",
-      "message": "Run complete — 2 video(s) scheduled on YouTube for night 2027-01-01 (12–6 AM IST)."
+      "message": "GitHub Actions run started (trigger: schedule)."
     }
   ]
 }
