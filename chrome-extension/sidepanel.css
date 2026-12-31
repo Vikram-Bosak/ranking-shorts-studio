@@ -23,7 +23,58 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 6px;
+  margin-bottom: 7px;
+}
+.sp-quick-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #101622;
+  border: 1px solid #243046;
+  border-radius: 9px;
+  padding: 5px 8px;
   margin-bottom: 10px;
+}
+.sp-ver-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+.sp-qlink-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.sp-qlink {
+  text-decoration: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: #1b2436;
+  border: 1px solid #303d57;
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.sp-qlink:hover {
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+.sp-qlink.accent {
+  background: rgba(255, 159, 10, 0.16);
+  border-color: rgba(255, 159, 10, 0.55);
+  color: #ffcf70;
+}
+.sp-qlink.accent:hover {
+  background: rgba(255, 159, 10, 0.28);
+  color: #fff;
 }
 .header-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
 .clear-top-btn {

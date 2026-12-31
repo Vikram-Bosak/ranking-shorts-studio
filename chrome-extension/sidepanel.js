@@ -1,6 +1,7 @@
 const RENDER_WORKFLOW = "generate-ranking-short.yml";
 
 const els = {
+  spVersionBadge: document.getElementById("spVersionBadge"),
   btnClearAllTop: document.getElementById("btnClearAllTop"),
   btnPowerToggle: document.getElementById("btnPowerToggle"),
   btnToggleSettings: document.getElementById("btnToggleSettings"),
@@ -937,5 +938,12 @@ els.filterTabs.querySelectorAll(".ftab").forEach((btn) => {
     renderGrid();
   });
 });
+
+try {
+  const manifestVer = chrome.runtime?.getManifest?.().version;
+  if (manifestVer && els.spVersionBadge) {
+    els.spVersionBadge.textContent = `v${manifestVer}`;
+  }
+} catch {}
 
 loadSettings();
