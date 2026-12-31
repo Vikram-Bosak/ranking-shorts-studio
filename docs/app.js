@@ -4,6 +4,8 @@ const DEFAULT_DRIVE_FOLDERS = [
   { name: "@ViralVibe", folder_url: "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX" },
 ];
 const REMOVED_CHANNEL_ALIASES = new Map([
+  ["@therank_pulse", "@RankLatch"],
+  ["therank_pulse", "@RankLatch"],
   ["@viralvibeshorts-f4d", "@ViralVibe"],
   ["viralvibeshorts-f4d", "@ViralVibe"],
   ["@channel3", ""],

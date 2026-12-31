@@ -46,7 +46,7 @@ class CreateJobRequest(BaseModel):
     title_white: str = ""
     title_accent: str = ""
     title_cyan: str = ""
-    watermark: str = "@TheRank_Pulse"
+    watermark: str = "@RankLatch"
     labels: dict[str, dict[str, Any]] | None = None
 
 

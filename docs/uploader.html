@@ -611,7 +611,12 @@
         ? `Trigger: ${status.trigger}${status.started_at_ist ? " · Started: " + status.started_at_ist : ""}`
         : "";
 
-      const channels = Object.values(status.channels || {});
+      const HIDDEN_CHANNEL_IDS = new Set(["therank_pulse"]);
+      const channels = Object.values(status.channels || {}).filter((ch) => {
+        const cid = String(ch.id || "").toLowerCase();
+        const cname = String(ch.name || "").toLowerCase();
+        return !HIDDEN_CHANNEL_IDS.has(cid) && cname !== "@therank_pulse";
+      });
       els.channelsGrid.innerHTML = channels.map((ch) => {
         const limit = ch.daily_limit || 5;
         const done = ch.uploaded_today || 0;
@@ -677,6 +682,9 @@
       const q = els.filterSearch.value.trim().toLowerCase();
 
       const rows = fullHistory.filter((item) => {
+        const itemCid = String(item.channel_id || "").toLowerCase();
+        const itemCname = String(item.channel_name || "").toLowerCase();
+        if (itemCid === "therank_pulse" || itemCname === "@therank_pulse") return false;
         if (ch !== "all" && item.channel_id !== ch) return false;
         if (st !== "all" && item.status !== st) return false;
         if (q) {

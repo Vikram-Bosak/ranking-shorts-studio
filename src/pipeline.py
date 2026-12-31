@@ -58,7 +58,7 @@ def main() -> int:
     parser.add_argument("--title-white", default="")
     parser.add_argument("--title-accent", default="")
     parser.add_argument("--title-cyan", default="")
-    parser.add_argument("--watermark", default="@TheRank_Pulse")
+    parser.add_argument("--watermark", default="@RankLatch")
     parser.add_argument("--labels-json", default="{}")
     parser.add_argument("--output-folder-id", default="", help="Target Google Drive folder URL or ID for the rendered MP4")
     parser.add_argument("--output-folder-name", default="", help="Display name of the target Drive folder (usually channel name)")

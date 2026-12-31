@@ -49,7 +49,7 @@ let activeSource = "all";
 let pollTimer = null;
 let isExtEnabled = true;
 let isHoverPreviewEnabled = true;
-let savedChannels = ["@TheRank_Pulse"];
+let savedChannels = ["@RankLatch"];
 let topicManuallyEdited = false;
 let lastAutoTopic = "";
 const igPreviewCache = new Map();
@@ -102,7 +102,7 @@ function renderSpChannelPresets() {
       delBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         savedChannels = savedChannels.filter((x) => x !== ch);
-        if (!savedChannels.length) savedChannels = ["@TheRank_Pulse"];
+        if (!savedChannels.length) savedChannels = ["@RankLatch"];
         chrome.storage.local.set({ rss_ext_channels: savedChannels });
         renderSpChannelPresets();
       });
@@ -169,7 +169,7 @@ function loadSettings() {
         savedChannels = res.rss_ext_channels;
       }
       if (els.spWatermark) {
-        els.spWatermark.value = res.rss_ext_watermark || savedChannels[0] || "@TheRank_Pulse";
+        els.spWatermark.value = res.rss_ext_watermark || savedChannels[0] || "@RankLatch";
       }
       isHoverPreviewEnabled = res.rss_ext_hover_preview !== false;
       if (els.cbHoverPreview) els.cbHoverPreview.checked = isHoverPreviewEnabled;
@@ -792,7 +792,7 @@ async function sendToRankStudio() {
     ...(c.direct_mp4 && String(c.direct_mp4).length < 2500 ? { direct_mp4: c.direct_mp4 } : {}),
   }));
   const topic = els.topicTitle.value.trim() || "Ranking Viral Moments";
-  const watermark = (els.spWatermark?.value || "").trim() || "@TheRank_Pulse";
+  const watermark = (els.spWatermark?.value || "").trim() || "@RankLatch";
   chrome.storage.local.set({
     rss_ext_watermark: watermark,
     rss_ext_topic: topic,
@@ -895,7 +895,7 @@ els.btnCopyTopicTitle?.addEventListener("click", async () => {
   }
 });
 els.spWatermark.addEventListener("input", () => {
-  chrome.storage.local.set({ rss_ext_watermark: els.spWatermark.value.trim() || "@TheRank_Pulse" });
+  chrome.storage.local.set({ rss_ext_watermark: els.spWatermark.value.trim() || "@RankLatch" });
   renderSpChannelPresets();
 });
 els.btnToggleSettings.addEventListener("click", () => els.settingsPanel.classList.toggle("hidden"));
