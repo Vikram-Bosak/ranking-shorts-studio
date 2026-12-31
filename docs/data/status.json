@@ -1,17 +1,17 @@
 {
-  "state": "DRY_RUN_OK",
-  "current_step": "Dry run complete \u2014 Drive scan OK.",
+  "state": "RUNNING",
+  "current_step": "Initializing runner & checking schedule window...",
   "active_channel": "",
   "active_video": "",
-  "trigger": "workflow_dispatch",
-  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52930371202",
+  "trigger": "schedule",
+  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53011539347",
   "timezone": "Asia/Kolkata",
-  "window_label": "00:00\u201306:00 IST (US Target: ~1:30\u20137:30 PM EST)",
-  "started_at_ist": "2026-12-31 01:50:26 PM IST",
-  "updated_at_ist": "2026-12-31 01:50:27 PM IST",
-  "updated_at_iso": "2026-12-31T13:50:27+05:30",
+  "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
+  "started_at_ist": "2026-12-31 11:19:59 PM IST",
+  "updated_at_ist": "2026-12-31 11:19:59 PM IST",
+  "updated_at_iso": "2026-12-31T23:19:59+05:30",
   "today_ist": "2027-01-01",
-  "next_scheduled_ist": "2027-01-01 (00:00\u201306:00 IST)",
+  "next_scheduled_ist": "2027-01-01 (00:00–06:00 IST)",
   "summary": {
     "uploaded_today": 1,
     "total_uploaded": 12,
@@ -30,7 +30,7 @@
       "channel_name": "@RankLatch",
       "level": "warning",
       "code": "NO_VIDEOS_AVAILABLE",
-      "message": "@RankLatch \u0915\u0947 Google Drive folder \u092e\u0947\u0902 \u0915\u094b\u0908 video \u0909\u092a\u0932\u092c\u094d\u0927 \u0928\u0939\u0940\u0902 \u0939\u0948! \u0915\u0943\u092a\u092f\u093e \u0928\u0908 \u0935\u0940\u0921\u093f\u092f\u094b \u0921\u093e\u0932\u0947\u0902\u0964",
+      "message": "@RankLatch के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
     }
   ],
@@ -94,46 +94,11 @@
   },
   "logs": [
     {
-      "time_ist": "2026-12-31 01:50:26 PM IST",
-      "timestamp": "2026-12-31T13:50:26+05:30",
-      "step": "DRIVE_AUTH",
+      "time_ist": "2026-12-31 11:19:59 PM IST",
+      "timestamp": "2026-12-31T23:19:59+05:30",
+      "step": "START",
       "level": "info",
-      "message": "Connecting to Google Drive API..."
-    },
-    {
-      "time_ist": "2026-12-31 01:50:27 PM IST",
-      "timestamp": "2026-12-31T13:50:27+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @RankLatch (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
-    },
-    {
-      "time_ist": "2026-12-31 01:50:27 PM IST",
-      "timestamp": "2026-12-31T13:50:27+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@RankLatch: 0 pending video(s) found | Uploaded today: 0/5."
-    },
-    {
-      "time_ist": "2026-12-31 01:50:27 PM IST",
-      "timestamp": "2026-12-31T13:50:27+05:30",
-      "step": "ALERT_NO_VIDEO",
-      "level": "warn",
-      "message": "\u26a0\ufe0f ALERT: @RankLatch \u0915\u0947 Drive folder \u092e\u0947\u0902 \u0915\u094b\u0908 video \u0909\u092a\u0932\u092c\u094d\u0927 \u0928\u0939\u0940\u0902 \u0939\u0948!"
-    },
-    {
-      "time_ist": "2026-12-31 01:50:27 PM IST",
-      "timestamp": "2026-12-31T13:50:27+05:30",
-      "step": "CHANNEL_SKIP",
-      "level": "info",
-      "message": "@Channel3 is disabled in config/channels.json."
-    },
-    {
-      "time_ist": "2026-12-31 01:50:27 PM IST",
-      "timestamp": "2026-12-31T13:50:27+05:30",
-      "step": "DONE",
-      "level": "info",
-      "message": "Dry run complete \u2014 Drive scan OK."
+      "message": "GitHub Actions run started (trigger: schedule)."
     }
   ]
 }
