@@ -41,13 +41,13 @@
   "max_history_entries": 500,
   "channels": [
     {
-      "id": "therank_pulse",
-      "name": "@TheRank_Pulse",
+      "id": "ranklatch",
+      "name": "@RankLatch",
       "enabled": true,
-      "youtube_url": "https://www.youtube.com/@TheRank_Pulse",
+      "youtube_url": "https://www.youtube.com/@RankLatch",
       "drive_folder_id": "1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9",
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9",
-      "youtube_refresh_token_env": "YT_REFRESH_TOKEN_THERANK_PULSE",
+      "youtube_refresh_token_env": "YT_REFRESH_TOKEN_RANKLATCH",
       "daily_limit": 5,
       "privacy_status": "scheduled"
     },

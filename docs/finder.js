@@ -298,7 +298,7 @@ async function sendPickedToStudio() {
     title: c.title,
   }));
   const topicTitle = els.topicTitle.value.trim() || `Ranking ${els.searchQuery.value.trim() || "Viral"} Moments`;
-  const watermark = els.finderWatermark.value.trim() || "@TheRank_Pulse";
+  const watermark = els.finderWatermark.value.trim() || "@RankLatch";
   localStorage.setItem("rss_active_channel", watermark);
 
   els.btnSendToStudio.disabled = true;
@@ -404,7 +404,7 @@ els.btnSendToStudio.addEventListener("click", sendPickedToStudio);
 function initFinderChannels() {
   try {
     const saved = JSON.parse(localStorage.getItem("rss_channels") || "[]");
-    const list = Array.isArray(saved) && saved.length ? saved : ["@TheRank_Pulse"];
+    const list = Array.isArray(saved) && saved.length ? saved : ["@RankLatch"];
     els.savedChannelsList.innerHTML = list.map((c) => `<option value="${escapeHtml(c)}"></option>`).join("");
   } catch {}
   const active = localStorage.getItem("rss_active_channel");

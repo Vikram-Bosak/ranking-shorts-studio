@@ -24,7 +24,7 @@ on:
         default: all
         options:
           - all
-          - "@TheRank_Pulse"
+          - "@RankLatch"
           - "@ViralVibeShorts-f4d"
           - "@Channel3"
       max_per_channel:
@@ -93,7 +93,7 @@ jobs:
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN_THERANK_PULSE: ${{ secrets.YT_REFRESH_TOKEN_THERANK_PULSE }}
+          YT_REFRESH_TOKEN_RANKLATCH: ${{ secrets.YT_REFRESH_TOKEN_RANKLATCH }}
           YT_REFRESH_TOKEN_VIRALVIBESHORTS: ${{ secrets.YT_REFRESH_TOKEN_VIRALVIBESHORTS }}
           YT_REFRESH_TOKEN_CHANNEL3: ${{ secrets.YT_REFRESH_TOKEN_CHANNEL3 }}
           GITHUB_RUN_ID: ${{ github.run_id }}

@@ -1,6 +1,6 @@
 const WORKFLOW_FILE = "generate-ranking-short.yml";
 const DEFAULT_DRIVE_FOLDERS = [
-  { name: "@TheRank_Pulse", folder_url: "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9" },
+  { name: "@RankLatch", folder_url: "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9" },
   { name: "@ViralVibe", folder_url: "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX" },
 ];
 const REMOVED_CHANNEL_ALIASES = new Map([
@@ -205,7 +205,7 @@ function guessRepoFromPagesUrl() {
   return "";
 }
 
-const DEFAULT_CHANNELS = ["@TheRank_Pulse", "@ViralVibe"];
+const DEFAULT_CHANNELS = ["@RankLatch", "@ViralVibe"];
 
 function loadSavedChannels() {
   let saved = [];

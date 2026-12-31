@@ -125,7 +125,7 @@ def main() -> int:
     print(f"AUTHORIZED CHANNEL : {channel_label}")
     print("=" * 72)
     print("Save this refresh_token in GitHub Repo -> Settings -> Secrets -> Actions:")
-    print("  • For @TheRank_Pulse       -> YT_REFRESH_TOKEN_THERANK_PULSE")
+    print("  • For @RankLatch           -> YT_REFRESH_TOKEN_RANKLATCH")
     print("  • For @ViralVibeShorts-f4d -> YT_REFRESH_TOKEN_VIRALVIBESHORTS")
     print("  • For @Channel3            -> YT_REFRESH_TOKEN_CHANNEL3")
     print("-" * 72)

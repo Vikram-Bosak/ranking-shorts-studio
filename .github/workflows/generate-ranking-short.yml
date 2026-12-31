@@ -36,7 +36,7 @@ on:
       watermark:
         description: "Channel logo watermark"
         required: false
-        default: "@TheRank_Pulse"
+        default: "@RankLatch"
         type: string
       labels_json:
         description: "JSON map of rank 5..1 labels (blank or {} = auto-generate)"
