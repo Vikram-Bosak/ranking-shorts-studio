@@ -1,17 +1,17 @@
 {
   "state": "DRY_RUN_OK",
-  "current_step": "Dry run complete — Drive scan OK.",
+  "current_step": "Dry run complete \u2014 Drive scan OK.",
   "active_channel": "",
   "active_video": "",
   "trigger": "workflow_dispatch",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/52930371202",
   "timezone": "Asia/Kolkata",
-  "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
+  "window_label": "00:00\u201306:00 IST (US Target: ~1:30\u20137:30 PM EST)",
   "started_at_ist": "2026-12-31 01:50:26 PM IST",
   "updated_at_ist": "2026-12-31 01:50:27 PM IST",
   "updated_at_iso": "2026-12-31T13:50:27+05:30",
   "today_ist": "2027-01-01",
-  "next_scheduled_ist": "2027-01-01 (00:00–06:00 IST)",
+  "next_scheduled_ist": "2027-01-01 (00:00\u201306:00 IST)",
   "summary": {
     "uploaded_today": 1,
     "total_uploaded": 12,
@@ -30,31 +30,13 @@
       "channel_name": "@RankLatch",
       "level": "warning",
       "code": "NO_VIDEOS_AVAILABLE",
-      "message": "@RankLatch के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
+      "message": "@RankLatch \u0915\u0947 Google Drive folder \u092e\u0947\u0902 \u0915\u094b\u0908 video \u0909\u092a\u0932\u092c\u094d\u0927 \u0928\u0939\u0940\u0902 \u0939\u0948! \u0915\u0943\u092a\u092f\u093e \u0928\u0908 \u0935\u0940\u0921\u093f\u092f\u094b \u0921\u093e\u0932\u0947\u0902\u0964",
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
     }
   ],
   "duplicate_skips": [],
   "last_error": "",
   "channels": {
-    "therank_pulse": {
-      "id": "therank_pulse",
-      "name": "@TheRank_Pulse",
-      "enabled": true,
-      "youtube_url": "https://www.youtube.com/@TheRank_Pulse",
-      "drive_folder_id": "1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9",
-      "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9",
-      "privacy_status": "scheduled",
-      "daily_limit": 5,
-      "uploaded_today": 0,
-      "total_uploaded": 5,
-      "pending_count": 0,
-      "last_video_title": "Ranking Childhood Playground Moments #usa",
-      "last_youtube_url": "https://www.youtube.com/watch?v=bcp7nQNudIE",
-      "last_uploaded_at_ist": "2026-12-31 03:31:27 AM IST",
-      "last_status": "no_pending_videos",
-      "last_error": ""
-    },
     "viralvibeshorts": {
       "id": "viralvibeshorts",
       "name": "@ViralVibeShorts-f4d",
@@ -137,7 +119,7 @@
       "timestamp": "2026-12-31T13:50:27+05:30",
       "step": "ALERT_NO_VIDEO",
       "level": "warn",
-      "message": "⚠️ ALERT: @RankLatch के Drive folder में कोई video उपलब्ध नहीं है!"
+      "message": "\u26a0\ufe0f ALERT: @RankLatch \u0915\u0947 Drive folder \u092e\u0947\u0902 \u0915\u094b\u0908 video \u0909\u092a\u0932\u092c\u094d\u0927 \u0928\u0939\u0940\u0902 \u0939\u0948!"
     },
     {
       "time_ist": "2026-12-31 01:50:27 PM IST",
@@ -151,7 +133,7 @@
       "timestamp": "2026-12-31T13:50:27+05:30",
       "step": "DONE",
       "level": "info",
-      "message": "Dry run complete — Drive scan OK."
+      "message": "Dry run complete \u2014 Drive scan OK."
     }
   ]
 }
