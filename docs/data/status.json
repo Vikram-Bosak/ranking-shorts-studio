@@ -1,30 +1,39 @@
 {
-  "state": "MOVING_FILE",
-  "current_step": "📁 Moving 'Ranking_Sleeping_Shouldn'T_Moments.mp4' → 'Uploaded/'...",
-  "active_channel": "@RankLatch",
-  "active_video": "Ranking_Sleeping_Shouldn'T_Moments.mp4",
+  "state": "COMPLETED",
+  "current_step": "Run complete — 2 video(s) scheduled on YouTube for night 2027-01-02 (12–6 AM IST).",
+  "active_channel": "",
+  "active_video": "",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53177912737",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-01 11:37:03 PM IST",
-  "updated_at_ist": "2027-01-01 11:37:21 PM IST",
-  "updated_at_iso": "2027-01-01T23:37:21+05:30",
+  "updated_at_ist": "2027-01-01 11:37:22 PM IST",
+  "updated_at_iso": "2027-01-01T23:37:22+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 1,
-    "total_uploaded": 18,
+    "uploaded_today": 2,
+    "total_uploaded": 19,
     "total_failed": 2,
-    "total_pending": 5,
+    "total_pending": 4,
     "privacy_mode": "schedule",
     "target_night_ist": "2027-01-02",
     "required_hashtag": "#usa",
     "topic_cooldown_days": 30,
     "duplicates_skipped": 0,
-    "alert_count": 0
+    "alert_count": 1
   },
-  "alerts": [],
+  "alerts": [
+    {
+      "channel_id": "ranklatch",
+      "channel_name": "@RankLatch",
+      "level": "warning",
+      "code": "NO_VIDEOS_AVAILABLE",
+      "message": "@RankLatch के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
+    }
+  ],
   "duplicate_skips": [],
   "last_error": "",
   "channels": {
@@ -73,13 +82,13 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 0,
-      "total_uploaded": 3,
-      "pending_count": 1,
-      "last_video_title": "Ranking Physics Fail Moments #usa",
-      "last_youtube_url": "https://www.youtube.com/watch?v=65oc23dTxEo",
-      "last_uploaded_at_ist": "2027-01-01 02:59:45 AM IST",
-      "last_status": "dry_run_ok",
+      "uploaded_today": 1,
+      "total_uploaded": 4,
+      "pending_count": 0,
+      "last_video_title": "Ranking Sleeping Shouldn't Moments #usa",
+      "last_youtube_url": "https://www.youtube.com/watch?v=qWrUBuv9L4o",
+      "last_uploaded_at_ist": "2027-01-02 05:05:21 AM IST",
+      "last_status": "scheduled",
       "last_error": ""
     }
   },
@@ -300,6 +309,20 @@
       "step": "MOVE_FILE",
       "level": "info",
       "message": "📁 'Ranking_Sleeping_Shouldn'T_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
+    },
+    {
+      "time_ist": "2027-01-01 11:37:22 PM IST",
+      "timestamp": "2027-01-01T23:37:22+05:30",
+      "step": "MOVE_DONE",
+      "level": "info",
+      "message": "✅ 'Ranking_Sleeping_Shouldn'T_Moments.mp4' → 'Uploaded/' move हो गई!"
+    },
+    {
+      "time_ist": "2027-01-01 11:37:22 PM IST",
+      "timestamp": "2027-01-01T23:37:22+05:30",
+      "step": "DONE",
+      "level": "info",
+      "message": "Run complete — 2 video(s) scheduled on YouTube for night 2027-01-02 (12–6 AM IST)."
     }
   ]
 }
