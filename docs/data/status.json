@@ -1,22 +1,22 @@
 {
-  "state": "MOVING_FILE",
-  "current_step": "📁 Moving 'Ranking_Physics_Fail_Moments.mp4' → 'Uploaded/'...",
-  "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking_Physics_Fail_Moments.mp4",
+  "state": "DOWNLOADING",
+  "current_step": "⬇️ @RankLatch: Downloading 'Ranking_Sleeping_Shouldn'T_Moments.mp4' → Title: \"Ranking Sleeping Shouldn't Moments #usa\"",
+  "active_channel": "@RankLatch",
+  "active_video": "Ranking_Sleeping_Shouldn'T_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53177912737",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-01 11:37:03 PM IST",
-  "updated_at_ist": "2027-01-01 11:37:11 PM IST",
-  "updated_at_iso": "2027-01-01T23:37:11+05:30",
+  "updated_at_ist": "2027-01-01 11:37:13 PM IST",
+  "updated_at_iso": "2027-01-01T23:37:13+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 0,
-    "total_uploaded": 17,
+    "uploaded_today": 1,
+    "total_uploaded": 18,
     "total_failed": 2,
-    "total_pending": 6,
+    "total_pending": 5,
     "privacy_mode": "schedule",
     "target_night_ist": "2027-01-02",
     "required_hashtag": "#usa",
@@ -37,13 +37,13 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 0,
-      "total_uploaded": 9,
-      "pending_count": 5,
-      "last_video_title": "Ranking Sleeping Shouldn't Moments #usa",
-      "last_youtube_url": "https://www.youtube.com/watch?v=1rUysDNtbWk",
-      "last_uploaded_at_ist": "2027-01-01 03:26:24 AM IST",
-      "last_status": "dry_run_ok",
+      "uploaded_today": 1,
+      "total_uploaded": 10,
+      "pending_count": 4,
+      "last_video_title": "Ranking Physics Fail Moments #usa",
+      "last_youtube_url": "https://www.youtube.com/watch?v=4fFcjcxUC9w",
+      "last_uploaded_at_ist": "2027-01-02 03:58:12 AM IST",
+      "last_status": "scheduled",
       "last_error": ""
     },
     "channel3": {
@@ -188,6 +188,90 @@
       "step": "MOVE_FILE",
       "level": "info",
       "message": "📁 'Ranking_Physics_Fail_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "MOVE_DONE",
+      "level": "info",
+      "message": "✅ 'Ranking_Physics_Fail_Moments.mp4' → 'Uploaded/' move हो गई!"
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "CHANNEL_SKIP",
+      "level": "info",
+      "message": "@Channel3 is disabled in config/channels.json."
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @RankLatch (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@RankLatch: 1 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@RankLatch: YouTube API से connect हो रहा है..."
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@RankLatch: YouTube connection ready ✅"
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "PICK_VIDEO",
+      "level": "info",
+      "message": "🎲 @RankLatch: Random video चुनी गई → 'Ranking_Sleeping_Shouldn'T_Moments.mp4' (18.26 MB)"
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "PREPARE_TITLE",
+      "level": "info",
+      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Sleeping Shouldn't Moments #usa\" (39 chars)"
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "PREPARE_DESC",
+      "level": "info",
+      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #sleeping #shouldnt #moments\""
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "PICK_SLOT",
+      "level": "info",
+      "message": "⏰ YouTube Schedule Time तय हुआ → 2027-01-02 05:05:21 AM IST (UTC: 2027-01-01T23:35:21Z)"
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "META_AUDIT",
+      "level": "info",
+      "message": "🏷️ Backend Tags (8) → sleeping shouldnt moments usa, usa, ranking, shorts, ranking moments, sleeping, shouldnt, moments | Mode: SCHEDULE"
+    },
+    {
+      "time_ist": "2027-01-01 11:37:13 PM IST",
+      "timestamp": "2027-01-01T23:37:13+05:30",
+      "step": "DOWNLOAD",
+      "level": "info",
+      "message": "⬇️ Google Drive से 'Ranking_Sleeping_Shouldn'T_Moments.mp4' (18.26 MB) download शुरू..."
     }
   ]
 }
