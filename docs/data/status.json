@@ -1,22 +1,22 @@
 {
-  "state": "MOVING_FILE",
-  "current_step": "📁 Moving 'Pets_Gone_Completely_Crazy.mp4' → 'Uploaded/'...",
-  "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Pets_Gone_Completely_Crazy.mp4",
+  "state": "COMPLETED",
+  "current_step": "Run complete — 1 video(s) scheduled on YouTube for night 2027-01-02 (12–6 AM IST).",
+  "active_channel": "",
+  "active_video": "",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53207679792",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-02 03:44:20 AM IST",
-  "updated_at_ist": "2027-01-02 03:44:29 AM IST",
-  "updated_at_iso": "2027-01-02T03:44:29+05:30",
+  "updated_at_ist": "2027-01-02 03:44:31 AM IST",
+  "updated_at_iso": "2027-01-02T03:44:31+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 4,
-    "total_uploaded": 21,
+    "uploaded_today": 5,
+    "total_uploaded": 22,
     "total_failed": 2,
-    "total_pending": 2,
+    "total_pending": 1,
     "privacy_mode": "schedule",
     "target_night_ist": "2027-01-02",
     "required_hashtag": "#usa",
@@ -46,12 +46,12 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 3,
-      "total_uploaded": 12,
-      "pending_count": 2,
-      "last_video_title": "Ranking Annoying Fail Moments #usa",
-      "last_youtube_url": "https://www.youtube.com/watch?v=Tnoyucu-otM",
-      "last_uploaded_at_ist": "2027-01-02 03:02:25 AM IST",
+      "uploaded_today": 4,
+      "total_uploaded": 13,
+      "pending_count": 1,
+      "last_video_title": "Ranking Pets Gone Completely Crazy #usa",
+      "last_youtube_url": "https://www.youtube.com/watch?v=FO3bTIHYB9E",
+      "last_uploaded_at_ist": "2027-01-02 04:27:31 AM IST",
       "last_status": "scheduled",
       "last_error": ""
     },
@@ -225,6 +225,20 @@
       "step": "MOVE_FILE",
       "level": "info",
       "message": "📁 'Pets_Gone_Completely_Crazy.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
+    },
+    {
+      "time_ist": "2027-01-02 03:44:31 AM IST",
+      "timestamp": "2027-01-02T03:44:31+05:30",
+      "step": "MOVE_DONE",
+      "level": "info",
+      "message": "✅ 'Pets_Gone_Completely_Crazy.mp4' → 'Uploaded/' move हो गई!"
+    },
+    {
+      "time_ist": "2027-01-02 03:44:31 AM IST",
+      "timestamp": "2027-01-02T03:44:31+05:30",
+      "step": "DONE",
+      "level": "info",
+      "message": "Run complete — 1 video(s) scheduled on YouTube for night 2027-01-02 (12–6 AM IST)."
     }
   ]
 }
