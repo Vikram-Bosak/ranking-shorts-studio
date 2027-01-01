@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Pets Have Moments #usa\" → YouTube Schedule (2027-01-02 01:52:55 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Ranking_Pets_Have_Moments.mp4' → 'Uploaded/'...",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking Pets Have Moments #usa",
+  "active_video": "Ranking_Pets_Have_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53189909390",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-02 01:15:06 AM IST",
-  "updated_at_ist": "2027-01-02 01:15:10 AM IST",
-  "updated_at_iso": "2027-01-02T01:15:10+05:30",
+  "updated_at_ist": "2027-01-02 01:15:13 AM IST",
+  "updated_at_iso": "2027-01-02T01:15:13+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
@@ -183,6 +183,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2027-01-02 01:52:55 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2027-01-02 01:15:13 AM IST",
+      "timestamp": "2027-01-02T01:15:13+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=bUH9g73UBxs → Live होगा: 2027-01-02 01:52:55 AM IST (publishAt: 2027-01-01T20:22:55Z)"
+    },
+    {
+      "time_ist": "2027-01-02 01:15:13 AM IST",
+      "timestamp": "2027-01-02T01:15:13+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Ranking_Pets_Have_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
