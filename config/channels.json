@@ -23,7 +23,7 @@
   "max_hashtags": 6,
   "topic_cooldown_days": 30,
   "topic_similarity_threshold": 0.55,
-  "cross_channel_topic_shield": true,
+  "cross_channel_topic_shield": false,
   "blocked_topic_keywords": [
     "playground", "child", "children", "childhood", "kid", "kids", "baby", "babies",
     "toddler", "toddlers", "infant", "school", "classroom", "daycare", "minor", "minors",
