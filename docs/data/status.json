@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Pets Gone Completely Crazy #usa\" → YouTube Schedule (2027-01-02 04:27:31 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Pets_Gone_Completely_Crazy.mp4' → 'Uploaded/'...",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking Pets Gone Completely Crazy #usa",
+  "active_video": "Pets_Gone_Completely_Crazy.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53207679792",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-02 03:44:20 AM IST",
-  "updated_at_ist": "2027-01-02 03:44:25 AM IST",
-  "updated_at_iso": "2027-01-02T03:44:25+05:30",
+  "updated_at_ist": "2027-01-02 03:44:29 AM IST",
+  "updated_at_iso": "2027-01-02T03:44:29+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
@@ -211,6 +211,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2027-01-02 04:27:31 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2027-01-02 03:44:29 AM IST",
+      "timestamp": "2027-01-02T03:44:29+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=FO3bTIHYB9E → Live होगा: 2027-01-02 04:27:31 AM IST (publishAt: 2027-01-01T22:57:31Z)"
+    },
+    {
+      "time_ist": "2027-01-02 03:44:29 AM IST",
+      "timestamp": "2027-01-02T03:44:29+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Pets_Gone_Completely_Crazy.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
