@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Physics Fail Moments #usa\" → YouTube Schedule (2027-01-02 03:58:12 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Ranking_Physics_Fail_Moments.mp4' → 'Uploaded/'...",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking Physics Fail Moments #usa",
+  "active_video": "Ranking_Physics_Fail_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53177912737",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-01 11:37:03 PM IST",
-  "updated_at_ist": "2027-01-01 11:37:07 PM IST",
-  "updated_at_iso": "2027-01-01T23:37:07+05:30",
+  "updated_at_ist": "2027-01-01 11:37:11 PM IST",
+  "updated_at_iso": "2027-01-01T23:37:11+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
@@ -174,6 +174,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2027-01-02 03:58:12 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2027-01-01 11:37:11 PM IST",
+      "timestamp": "2027-01-01T23:37:11+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=4fFcjcxUC9w → Live होगा: 2027-01-02 03:58:12 AM IST (publishAt: 2027-01-01T22:28:12Z)"
+    },
+    {
+      "time_ist": "2027-01-01 11:37:11 PM IST",
+      "timestamp": "2027-01-01T23:37:11+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Ranking_Physics_Fail_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
