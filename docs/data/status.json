@@ -1,15 +1,15 @@
 {
-  "state": "CHECK_NO_VIDEOS",
-  "current_step": "⚠️ @RankLatch: Folder में कोई video उपलब्ध नहीं है",
-  "active_channel": "@RankLatch",
+  "state": "COMPLETED",
+  "current_step": "Run complete — 0 video(s) scheduled on YouTube for night 2027-01-02 (12–6 AM IST).",
+  "active_channel": "",
   "active_video": "",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53216471936",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-02 04:59:51 AM IST",
-  "updated_at_ist": "2027-01-02 04:59:53 AM IST",
-  "updated_at_iso": "2027-01-02T04:59:53+05:30",
+  "updated_at_ist": "2027-01-02 04:59:54 AM IST",
+  "updated_at_iso": "2027-01-02T04:59:54+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
@@ -162,6 +162,13 @@
       "step": "ALERT_NO_VIDEO",
       "level": "warn",
       "message": "⚠️ ALERT: @RankLatch के Drive folder में कोई video उपलब्ध नहीं है!"
+    },
+    {
+      "time_ist": "2027-01-02 04:59:54 AM IST",
+      "timestamp": "2027-01-02T04:59:54+05:30",
+      "step": "DONE",
+      "level": "info",
+      "message": "Run complete — 0 video(s) scheduled on YouTube for night 2027-01-02 (12–6 AM IST)."
     }
   ]
 }
