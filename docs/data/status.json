@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @RankLatch: Uploading \"Ranking Sleeping Shouldn't Moments #usa\" → YouTube Schedule (2027-01-02 05:05:21 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Ranking_Sleeping_Shouldn'T_Moments.mp4' → 'Uploaded/'...",
   "active_channel": "@RankLatch",
-  "active_video": "Ranking Sleeping Shouldn't Moments #usa",
+  "active_video": "Ranking_Sleeping_Shouldn'T_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53177912737",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-01 11:37:03 PM IST",
-  "updated_at_ist": "2027-01-01 11:37:17 PM IST",
-  "updated_at_iso": "2027-01-01T23:37:17+05:30",
+  "updated_at_ist": "2027-01-01 11:37:21 PM IST",
+  "updated_at_iso": "2027-01-01T23:37:21+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
@@ -286,6 +286,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @RankLatch: YouTube Schedule (2027-01-02 05:05:21 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2027-01-01 11:37:21 PM IST",
+      "timestamp": "2027-01-01T23:37:21+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=qWrUBuv9L4o → Live होगा: 2027-01-02 05:05:21 AM IST (publishAt: 2027-01-01T23:35:21Z)"
+    },
+    {
+      "time_ist": "2027-01-01 11:37:21 PM IST",
+      "timestamp": "2027-01-01T23:37:21+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Ranking_Sleeping_Shouldn'T_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
