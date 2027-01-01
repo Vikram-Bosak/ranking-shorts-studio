@@ -1,15 +1,15 @@
 {
-  "state": "RUNNING",
-  "current_step": "Initializing runner & checking schedule window...",
+  "state": "COMPLETED",
+  "current_step": "Run complete — 0 video(s) scheduled on YouTube for night 2027-01-02 (12–6 AM IST).",
   "active_channel": "",
   "active_video": "",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53068558535",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
-  "started_at_ist": "2027-01-01 06:52:25 AM IST",
-  "updated_at_ist": "2027-01-01 06:52:25 AM IST",
-  "updated_at_iso": "2027-01-01T06:52:25+05:30",
+  "started_at_ist": "2027-01-01 06:52:26 AM IST",
+  "updated_at_ist": "2027-01-01 06:52:27 AM IST",
+  "updated_at_iso": "2027-01-01T06:52:27+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
@@ -21,11 +21,89 @@
     "target_night_ist": "2027-01-02",
     "required_hashtag": "#usa",
     "topic_cooldown_days": 30,
-    "duplicates_skipped": 0,
-    "alert_count": 0
+    "duplicates_skipped": 4,
+    "alert_count": 4
   },
-  "alerts": [],
-  "duplicate_skips": [],
+  "alerts": [
+    {
+      "channel_id": "ranklatch",
+      "channel_name": "@RankLatch",
+      "level": "warning",
+      "code": "DUPLICATE_TOPIC_SKIPPED",
+      "message": "@RankLatch: 'Ranking_Sleeping_Shouldn'T_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Sleeping Shouldn't Moments #usa' (2027-01-01 03:26:24 AM IST) मौजूद है!",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
+    },
+    {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "level": "warning",
+      "code": "DUPLICATE_TOPIC_SKIPPED",
+      "message": "@ViralVibeShorts-f4d: 'Ranking_Physics_Fail_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Physics Fail Moments #usa' (2027-01-01 02:59:45 AM IST) मौजूद है!",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
+    },
+    {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "level": "warning",
+      "code": "DUPLICATE_TOPIC_SKIPPED",
+      "message": "@ViralVibeShorts-f4d: 'Ranking_Annoying_Fail_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Annoying Fail Moments #usa' (2027-01-01 03:47:46 AM IST) मौजूद है!",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
+    },
+    {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "level": "warning",
+      "code": "DUPLICATE_TOPIC_SKIPPED",
+      "message": "@ViralVibeShorts-f4d: 'Ranking_Gamers_Taking_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Gamers Taking Moments #usa' (2027-01-01 04:44:06 AM IST) मौजूद है!",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
+    }
+  ],
+  "duplicate_skips": [
+    {
+      "channel_id": "ranklatch",
+      "channel_name": "@RankLatch",
+      "file_name": "Ranking_Sleeping_Shouldn'T_Moments.mp4",
+      "candidate_title": "Ranking Sleeping Shouldn't Moments #usa",
+      "reason": "EXACT_TITLE",
+      "similarity": 1.0,
+      "matched_title": "Ranking Sleeping Shouldn't Moments #usa",
+      "matched_date": "2027-01-01 03:26:24 AM IST",
+      "matched_url": "https://www.youtube.com/watch?v=1rUysDNtbWk"
+    },
+    {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "file_name": "Ranking_Physics_Fail_Moments.mp4",
+      "candidate_title": "Ranking Physics Fail Moments #usa",
+      "reason": "EXACT_TITLE",
+      "similarity": 1.0,
+      "matched_title": "Ranking Physics Fail Moments #usa",
+      "matched_date": "2027-01-01 02:59:45 AM IST",
+      "matched_url": "https://www.youtube.com/watch?v=65oc23dTxEo"
+    },
+    {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "file_name": "Ranking_Annoying_Fail_Moments.mp4",
+      "candidate_title": "Ranking Annoying Fail Moments #usa",
+      "reason": "EXACT_TITLE",
+      "similarity": 1.0,
+      "matched_title": "Ranking Annoying Fail Moments #usa",
+      "matched_date": "2027-01-01 03:47:46 AM IST",
+      "matched_url": "https://www.youtube.com/watch?v=8RmGI46CGN8"
+    },
+    {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "file_name": "Ranking_Gamers_Taking_Moments.mp4",
+      "candidate_title": "Ranking Gamers Taking Moments #usa",
+      "reason": "EXACT_TITLE",
+      "similarity": 1.0,
+      "matched_title": "Ranking Gamers Taking Moments #usa",
+      "matched_date": "2027-01-01 04:44:06 AM IST",
+      "matched_url": "https://www.youtube.com/watch?v=BfMtpS1M90U"
+    }
+  ],
   "last_error": "",
   "channels": {
     "viralvibeshorts": {
@@ -85,11 +163,95 @@
   },
   "logs": [
     {
-      "time_ist": "2027-01-01 06:52:25 AM IST",
-      "timestamp": "2027-01-01T06:52:25+05:30",
-      "step": "START",
+      "time_ist": "2027-01-01 06:52:26 AM IST",
+      "timestamp": "2027-01-01T06:52:26+05:30",
+      "step": "DRIVE_AUTH",
       "level": "info",
-      "message": "GitHub Actions run started (trigger: schedule)."
+      "message": "Connecting to Google Drive API..."
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @RankLatch (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@RankLatch: 1 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "SKIP_DUPLICATE",
+      "level": "warn",
+      "message": "🛡️ @RankLatch: 'Ranking_Sleeping_Shouldn'T_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Sleeping Shouldn't Moments #usa' (2027-01-01 03:26:24 AM IST) मौजूद है!"
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "NO_UNIQUE_VIDEOS",
+      "level": "warn",
+      "message": "@RankLatch: कोई unique (non-duplicate) video उपलब्ध नहीं है — duplicate videos skip की गईं।"
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@ViralVibeShorts-f4d: 3 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "SKIP_DUPLICATE",
+      "level": "warn",
+      "message": "🛡️ @ViralVibeShorts-f4d: 'Ranking_Physics_Fail_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Physics Fail Moments #usa' (2027-01-01 02:59:45 AM IST) मौजूद है!"
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "SKIP_DUPLICATE",
+      "level": "warn",
+      "message": "🛡️ @ViralVibeShorts-f4d: 'Ranking_Annoying_Fail_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Annoying Fail Moments #usa' (2027-01-01 03:47:46 AM IST) मौजूद है!"
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "SKIP_DUPLICATE",
+      "level": "warn",
+      "message": "🛡️ @ViralVibeShorts-f4d: 'Ranking_Gamers_Taking_Moments.mp4' SKIP की गई (Duplicate Topic: EXACT_TITLE) — पहले से 'Ranking Gamers Taking Moments #usa' (2027-01-01 04:44:06 AM IST) मौजूद है!"
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "NO_UNIQUE_VIDEOS",
+      "level": "warn",
+      "message": "@ViralVibeShorts-f4d: कोई unique (non-duplicate) video उपलब्ध नहीं है — duplicate videos skip की गईं।"
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "CHANNEL_SKIP",
+      "level": "info",
+      "message": "@Channel3 is disabled in config/channels.json."
+    },
+    {
+      "time_ist": "2027-01-01 06:52:27 AM IST",
+      "timestamp": "2027-01-01T06:52:27+05:30",
+      "step": "DONE",
+      "level": "info",
+      "message": "Run complete — 0 video(s) scheduled on YouTube for night 2027-01-02 (12–6 AM IST)."
     }
   ]
 }
