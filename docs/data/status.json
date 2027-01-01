@@ -1,15 +1,15 @@
 {
-  "state": "DRY_RUN_OK",
-  "current_step": "Dry run complete — Drive scan OK.",
+  "state": "RUNNING",
+  "current_step": "Initializing runner & checking schedule window...",
   "active_channel": "",
   "active_video": "",
-  "trigger": "workflow_dispatch",
-  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53097570382",
+  "trigger": "schedule",
+  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53177912737",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
-  "started_at_ist": "2027-01-01 11:28:50 AM IST",
-  "updated_at_ist": "2027-01-01 11:28:51 AM IST",
-  "updated_at_iso": "2027-01-01T11:28:51+05:30",
+  "started_at_ist": "2027-01-01 11:37:01 PM IST",
+  "updated_at_ist": "2027-01-01 11:37:01 PM IST",
+  "updated_at_iso": "2027-01-01T23:37:01+05:30",
   "today_ist": "2027-01-02",
   "next_scheduled_ist": "2027-01-02 (00:00–06:00 IST)",
   "summary": {
@@ -85,67 +85,11 @@
   },
   "logs": [
     {
-      "time_ist": "2027-01-01 11:28:50 AM IST",
-      "timestamp": "2027-01-01T11:28:50+05:30",
-      "step": "DRIVE_AUTH",
+      "time_ist": "2027-01-01 11:37:01 PM IST",
+      "timestamp": "2027-01-01T23:37:01+05:30",
+      "step": "START",
       "level": "info",
-      "message": "Connecting to Google Drive API..."
-    },
-    {
-      "time_ist": "2027-01-01 11:28:51 AM IST",
-      "timestamp": "2027-01-01T11:28:51+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @RankLatch (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
-    },
-    {
-      "time_ist": "2027-01-01 11:28:51 AM IST",
-      "timestamp": "2027-01-01T11:28:51+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@RankLatch: 1 pending video(s) found | Uploaded today: 0/5."
-    },
-    {
-      "time_ist": "2027-01-01 11:28:51 AM IST",
-      "timestamp": "2027-01-01T11:28:51+05:30",
-      "step": "DRY_RUN",
-      "level": "info",
-      "message": "@RankLatch: Would schedule for night 2027-01-02 (1 unique video): Ranking_Sleeping_Shouldn'T_Moments.mp4"
-    },
-    {
-      "time_ist": "2027-01-01 11:28:51 AM IST",
-      "timestamp": "2027-01-01T11:28:51+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
-    },
-    {
-      "time_ist": "2027-01-01 11:28:51 AM IST",
-      "timestamp": "2027-01-01T11:28:51+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: 3 pending video(s) found | Uploaded today: 0/5."
-    },
-    {
-      "time_ist": "2027-01-01 11:28:51 AM IST",
-      "timestamp": "2027-01-01T11:28:51+05:30",
-      "step": "DRY_RUN",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: Would schedule for night 2027-01-02 (1 unique video): Ranking_Gamers_Taking_Moments.mp4"
-    },
-    {
-      "time_ist": "2027-01-01 11:28:51 AM IST",
-      "timestamp": "2027-01-01T11:28:51+05:30",
-      "step": "CHANNEL_SKIP",
-      "level": "info",
-      "message": "@Channel3 is disabled in config/channels.json."
-    },
-    {
-      "time_ist": "2027-01-01 11:28:51 AM IST",
-      "timestamp": "2027-01-01T11:28:51+05:30",
-      "step": "DONE",
-      "level": "info",
-      "message": "Dry run complete — Drive scan OK."
+      "message": "GitHub Actions run started (trigger: schedule)."
     }
   ]
 }
