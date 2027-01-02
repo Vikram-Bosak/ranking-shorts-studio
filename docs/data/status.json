@@ -1,15 +1,15 @@
 {
-  "state": "RUNNING",
-  "current_step": "Initializing runner & checking schedule window...",
-  "active_channel": "",
+  "state": "CHECK_NO_VIDEOS",
+  "current_step": "⚠️ @RankLatch: Folder में कोई video उपलब्ध नहीं है",
+  "active_channel": "@RankLatch",
   "active_video": "",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53237071695",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
-  "started_at_ist": "2027-01-02 08:09:56 AM IST",
-  "updated_at_ist": "2027-01-02 08:09:56 AM IST",
-  "updated_at_iso": "2027-01-02T08:09:56+05:30",
+  "started_at_ist": "2027-01-02 08:09:58 AM IST",
+  "updated_at_ist": "2027-01-02 08:09:59 AM IST",
+  "updated_at_iso": "2027-01-02T08:09:59+05:30",
   "today_ist": "2027-01-03",
   "next_scheduled_ist": "2027-01-03 (00:00–06:00 IST)",
   "summary": {
@@ -102,11 +102,32 @@
   },
   "logs": [
     {
-      "time_ist": "2027-01-02 08:09:56 AM IST",
-      "timestamp": "2027-01-02T08:09:56+05:30",
-      "step": "START",
+      "time_ist": "2027-01-02 08:09:58 AM IST",
+      "timestamp": "2027-01-02T08:09:58+05:30",
+      "step": "DRIVE_AUTH",
       "level": "info",
-      "message": "GitHub Actions run started (trigger: schedule)."
+      "message": "Connecting to Google Drive API..."
+    },
+    {
+      "time_ist": "2027-01-02 08:09:58 AM IST",
+      "timestamp": "2027-01-02T08:09:58+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @RankLatch (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
+    },
+    {
+      "time_ist": "2027-01-02 08:09:59 AM IST",
+      "timestamp": "2027-01-02T08:09:59+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@RankLatch: 0 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2027-01-02 08:09:59 AM IST",
+      "timestamp": "2027-01-02T08:09:59+05:30",
+      "step": "ALERT_NO_VIDEO",
+      "level": "warn",
+      "message": "⚠️ ALERT: @RankLatch के Drive folder में कोई video उपलब्ध नहीं है!"
     }
   ]
 }
