@@ -252,7 +252,7 @@ input[type="text"], input[type="password"] {
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  background: #000;
+  background: transparent;
   overflow: hidden;
 }
 .hover-preview-layer video,

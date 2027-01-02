@@ -15,7 +15,8 @@
   const HOVER_PREVIEW_ATTR = "data-rank-pulse-hover-preview";
   const HOVER_BOUND_ATTR = "data-rank-pulse-hover-bound";
   const HOVER_DURATION_MS = 6000;
-  const HOVER_DEBOUNCE_MS = 320;
+  const HOVER_DEBOUNCE_MS = 180;
+  const HOVER_MAX_LOAD_MS = 12000;
   const EMBED_BRIDGE = "https://vikram-bosak.github.io/ranking-shorts-studio/embed.html";
   let isExtEnabled = true;
   let isHoverPreviewEnabled = true;
@@ -23,6 +24,7 @@
   let pickedCount = 0;
   const tiktokMetaById = new Map();
   const igMp4Cache = new Map();
+  const igMp4InFlight = new Map();
   let activeHoverState = null;
   let pendingHoverTimer = null;
 
@@ -84,16 +86,20 @@
     if (!st) return;
     if (st.timerId) clearTimeout(st.timerId);
     if (st.tickId) clearInterval(st.tickId);
+    if (st.loadTimeoutId) clearTimeout(st.loadTimeoutId);
     if (st.nativeWaitId) clearTimeout(st.nativeWaitId);
+    if (st.nativePollId) clearInterval(st.nativePollId);
+    if (st.nativeCleanup) {
+      try { st.nativeCleanup(); } catch {}
+    }
     if (st.ownedVideo) {
       try {
         st.ownedVideo.pause();
-        st.ownedVideo.src = "";
+        st.ownedVideo.removeAttribute("src");
         st.ownedVideo.load();
       } catch {}
     }
     if (st.nativeVideo && st.pausedByUs) {
-      // leave paused so it doesn't keep playing off-hover
       try {
         st.nativeVideo.pause();
       } catch {}
@@ -473,57 +479,69 @@
       const shortcode = m[1];
       const cacheKey = `ig:${shortcode}`;
       if (igMp4Cache.has(cacheKey)) return igMp4Cache.get(cacheKey);
-      const mediaId = igShortcodeToMediaId(shortcode);
+      if (igMp4InFlight.has(cacheKey)) return await igMp4InFlight.get(cacheKey);
 
-      if (mediaId) {
+      const job = (async () => {
+        const mediaId = igShortcodeToMediaId(shortcode);
+
+        if (mediaId) {
+          try {
+            const ctrl = new AbortController();
+            const tid = setTimeout(() => ctrl.abort(), 5000);
+            const resp = await fetch(`/api/v1/media/${mediaId}/info/`, {
+              credentials: "include",
+              signal: ctrl.signal,
+              headers: {
+                "X-IG-App-ID": "936619743392459",
+                "X-Requested-With": "XMLHttpRequest",
+              },
+            });
+            clearTimeout(tid);
+            if (resp.ok) {
+              const json = await resp.json();
+              const mp4 = pickBestVideoVersion(json?.items?.[0]);
+              if (mp4) {
+                igMp4Cache.set(cacheKey, mp4);
+                return mp4;
+              }
+            }
+          } catch {
+            // Fall through to webpage HTML fetch
+          }
+        }
+
         try {
           const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 2400);
-          const resp = await fetch(`/api/v1/media/${mediaId}/info/`, {
+          const tid = setTimeout(() => ctrl.abort(), 5000);
+          const pageResp = await fetch(`https://www.instagram.com/p/${shortcode}/`, {
             credentials: "include",
             signal: ctrl.signal,
-            headers: {
-              "X-IG-App-ID": "936619743392459",
-              "X-Requested-With": "XMLHttpRequest",
-            },
           });
           clearTimeout(tid);
-          if (resp.ok) {
-            const json = await resp.json();
-            const mp4 = pickBestVideoVersion(json?.items?.[0]);
-            if (mp4) {
-              igMp4Cache.set(cacheKey, mp4);
-              return mp4;
+          if (pageResp.ok) {
+            const html = await pageResp.text();
+            const vMatch =
+              html.match(/"video_versions":\[\{"[^]]*?"url":"(https:[^"]+)"/) ||
+              html.match(/"video_url":"(https:[^"]+)"/);
+            if (vMatch?.[1]) {
+              const decoded = JSON.parse(`"${vMatch[1]}"`);
+              if (decoded.startsWith("http") && decoded.length < 2500) {
+                igMp4Cache.set(cacheKey, decoded);
+                return decoded;
+              }
             }
           }
         } catch {
-          // Fall through to webpage HTML fetch
+          // Ignore fallback failure
         }
-      }
+        return "";
+      })();
 
+      igMp4InFlight.set(cacheKey, job);
       try {
-        const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 2400);
-        const pageResp = await fetch(`https://www.instagram.com/p/${shortcode}/`, {
-          credentials: "include",
-          signal: ctrl.signal,
-        });
-        clearTimeout(tid);
-        if (pageResp.ok) {
-          const html = await pageResp.text();
-          const vMatch =
-            html.match(/"video_versions":\[\{"[^]]*?"url":"(https:[^"]+)"/) ||
-            html.match(/"video_url":"(https:[^"]+)"/);
-          if (vMatch?.[1]) {
-            const decoded = JSON.parse(`"${vMatch[1]}"`);
-            if (decoded.startsWith("http") && decoded.length < 2500) {
-              igMp4Cache.set(cacheKey, decoded);
-              return decoded;
-            }
-          }
-        }
-      } catch {
-        // Ignore fallback failure
+        return await job;
+      } finally {
+        igMp4InFlight.delete(cacheKey);
       }
     } catch {
       // Ignore outer resolution error
@@ -588,26 +606,134 @@
     return { overlay, pill, fill };
   }
 
-  function startHoverCountdown(st, pill, fill, onDone) {
-    st.startedAt = Date.now();
-    pill.textContent = "▶ 6s preview";
-    if (st.tickId) clearInterval(st.tickId);
-    if (st.timerId) clearTimeout(st.timerId);
-    st.tickId = setInterval(() => {
-      if (activeHoverState !== st) return;
-      const elapsed = Date.now() - st.startedAt;
+  function createPlaybackTimer(st, pill, fill, onDone) {
+    let started = false;
+    let finished = false;
+    let buffering = false;
+    let playedMs = 0;
+    let lastResumeAt = 0;
+
+    const updateUi = () => {
+      if (activeHoverState !== st || finished) return;
+      const elapsed = playedMs + (!buffering && lastResumeAt ? Date.now() - lastResumeAt : 0);
       const pct = Math.min(100, (elapsed / HOVER_DURATION_MS) * 100);
-      const rem = Math.max(0, Math.ceil((HOVER_DURATION_MS - elapsed) / 1000));
       fill.style.width = `${pct}%`;
-      pill.textContent = rem > 0 ? `▶ ${rem}s` : "✓ 6s done";
-    }, 150);
-    st.timerId = setTimeout(() => {
+      if (elapsed >= HOVER_DURATION_MS) {
+        finished = true;
+        if (st.tickId) {
+          clearInterval(st.tickId);
+          st.tickId = null;
+        }
+        fill.style.width = "100%";
+        pill.textContent = "✓ 6s done";
+        onDone?.();
+        return;
+      }
+      if (buffering) {
+        pill.textContent = "⏳ Buffering...";
+      } else {
+        const rem = Math.max(1, Math.ceil((HOVER_DURATION_MS - elapsed) / 1000));
+        pill.textContent = `▶ ${rem}s`;
+      }
+    };
+
+    return {
+      begin() {
+        if (activeHoverState !== st || finished) return;
+        if (st.loadTimeoutId) {
+          clearTimeout(st.loadTimeoutId);
+          st.loadTimeoutId = null;
+        }
+        if (!started) {
+          started = true;
+          buffering = false;
+          lastResumeAt = Date.now();
+          if (st.tickId) clearInterval(st.tickId);
+          st.tickId = setInterval(updateUi, 120);
+          updateUi();
+        } else if (buffering) {
+          buffering = false;
+          lastResumeAt = Date.now();
+          updateUi();
+        }
+      },
+      pauseForBuffer() {
+        if (activeHoverState !== st || finished || !started || buffering) return;
+        playedMs += Math.max(0, Date.now() - lastResumeAt);
+        lastResumeAt = 0;
+        buffering = true;
+        updateUi();
+      },
+      isStarted() {
+        return started;
+      },
+      stop() {
+        finished = true;
+        if (st.tickId) {
+          clearInterval(st.tickId);
+          st.tickId = null;
+        }
+        if (st.loadTimeoutId) {
+          clearTimeout(st.loadTimeoutId);
+          st.loadTimeoutId = null;
+        }
+      },
+    };
+  }
+
+  function startHoverCountdown(st, pill, fill, onDone) {
+    const t = createPlaybackTimer(st, pill, fill, onDone);
+    t.begin();
+    return t;
+  }
+
+  function armHoverLoadTimeout(st, pill, timer, msg = "Slow load — ▶ Watch") {
+    if (st.loadTimeoutId) clearTimeout(st.loadTimeoutId);
+    st.loadTimeoutId = setTimeout(() => {
+      if (activeHoverState !== st || timer.isStarted()) return;
+      timer.stop();
+      pill.textContent = msg;
+    }, HOVER_MAX_LOAD_MS);
+  }
+
+  function attachNativeVideoPreviewListeners(st, nativeV, pill, fill) {
+    const timer = createPlaybackTimer(st, pill, fill, () => {
+      try {
+        nativeV.pause();
+        st.pausedByUs = true;
+      } catch {}
+    });
+    const onPlaying = () => {
       if (activeHoverState !== st) return;
-      if (st.tickId) clearInterval(st.tickId);
-      fill.style.width = "100%";
-      pill.textContent = "✓ 6s preview";
-      onDone?.();
-    }, HOVER_DURATION_MS);
+      timer.begin();
+    };
+    const onTimeUpdate = () => {
+      if (activeHoverState !== st) return;
+      if (!timer.isStarted() && nativeV.currentTime > 0.02 && !nativeV.paused) {
+        timer.begin();
+      }
+    };
+    const onWaiting = () => {
+      if (activeHoverState !== st) return;
+      timer.pauseForBuffer();
+    };
+    nativeV.addEventListener("playing", onPlaying);
+    nativeV.addEventListener("timeupdate", onTimeUpdate);
+    nativeV.addEventListener("waiting", onWaiting);
+    nativeV.addEventListener("stalled", onWaiting);
+    st.nativeCleanup = () => {
+      nativeV.removeEventListener("playing", onPlaying);
+      nativeV.removeEventListener("timeupdate", onTimeUpdate);
+      nativeV.removeEventListener("waiting", onWaiting);
+      nativeV.removeEventListener("stalled", onWaiting);
+    };
+
+    if (!nativeV.paused && nativeV.readyState >= 2) {
+      timer.begin();
+    } else {
+      pill.textContent = "⏳ Loading...";
+      armHoverLoadTimeout(st, pill, timer);
+    }
   }
 
   function mountHoverVideo(st, overlay, srcUrl, pill, fill) {
@@ -617,6 +743,7 @@
     v.playsInline = true;
     v.autoplay = true;
     v.loop = false;
+    v.preload = "auto";
     Object.assign(v.style, {
       position: "absolute",
       inset: "0",
@@ -624,36 +751,59 @@
       height: "100%",
       objectFit: "cover",
       zIndex: "1",
-      background: "#000",
+      background: "transparent",
+      opacity: "0",
+      transition: "opacity 0.18s ease",
       pointerEvents: "none",
     });
-    v.addEventListener("canplay", () => {
-      if (activeHoverState !== st) return;
-      try {
-        v.currentTime = 0;
-        v.play().catch(() => {});
-      } catch {}
-    }, { once: true });
-    v.addEventListener("error", () => {
-      if (activeHoverState !== st) return;
-      pill.textContent = "No preview — ▶ Watch";
-      if (st.tickId) clearInterval(st.tickId);
-      if (st.timerId) clearTimeout(st.timerId);
-    });
-    overlay.insertBefore(v, overlay.firstChild);
-    st.ownedVideo = v;
-    v.play().catch(() => {});
-    startHoverCountdown(st, pill, fill, () => {
+
+    const timer = createPlaybackTimer(st, pill, fill, () => {
       try {
         v.pause();
       } catch {}
     });
+
+    const reveal = () => {
+      if (activeHoverState !== st) return;
+      v.style.opacity = "1";
+    };
+
+    v.addEventListener("loadeddata", reveal, { once: true });
+    v.addEventListener("playing", () => {
+      if (activeHoverState !== st) return;
+      reveal();
+      timer.begin();
+    });
+    v.addEventListener("timeupdate", () => {
+      if (activeHoverState !== st) return;
+      if (v.currentTime > 0.02 && !v.paused) {
+        reveal();
+        timer.begin();
+      }
+    });
+    v.addEventListener("waiting", () => timer.pauseForBuffer());
+    v.addEventListener("stalled", () => timer.pauseForBuffer());
+    v.addEventListener("error", () => {
+      if (activeHoverState !== st) return;
+      timer.stop();
+      pill.textContent = "No preview — ▶ Watch";
+    });
+
+    pill.textContent = "⏳ Loading...";
+    armHoverLoadTimeout(st, pill, timer);
+    overlay.insertBefore(v, overlay.firstChild);
+    st.ownedVideo = v;
+    try {
+      v.load();
+    } catch {}
+    v.play().catch(() => {});
   }
 
   function mountHoverIframe(st, overlay, srcUrl, pill, fill) {
     const f = document.createElement("iframe");
     f.src = srcUrl;
     f.allow = "autoplay; encrypted-media; picture-in-picture";
+    f.referrerPolicy = "strict-origin-when-cross-origin";
     f.setAttribute("tabindex", "-1");
     Object.assign(f.style, {
       position: "absolute",
@@ -662,17 +812,45 @@
       height: "100%",
       border: "0",
       zIndex: "1",
-      background: "#000",
+      background: "transparent",
+      opacity: "0",
+      transition: "opacity 0.2s ease",
       pointerEvents: "none",
     });
-    overlay.insertBefore(f, overlay.firstChild);
-    st.iframeEl = f;
-    startHoverCountdown(st, pill, fill, () => {
+
+    const timer = createPlaybackTimer(st, pill, fill, () => {
       try {
         f.remove();
         st.iframeEl = null;
       } catch {}
     });
+
+    pill.textContent = "⏳ Loading video...";
+    f.addEventListener(
+      "load",
+      () => {
+        if (activeHoverState !== st) return;
+        f.style.opacity = "1";
+        // Give embedded player a brief boot moment so user actually gets the full 6s of video
+        st.nativeWaitId = setTimeout(() => {
+          if (activeHoverState !== st) return;
+          timer.begin();
+        }, 700);
+      },
+      { once: true }
+    );
+    f.addEventListener(
+      "error",
+      () => {
+        if (activeHoverState !== st) return;
+        timer.stop();
+        pill.textContent = "No preview — ▶ Watch";
+      },
+      { once: true }
+    );
+    armHoverLoadTimeout(st, pill, timer);
+    overlay.insertBefore(f, overlay.firstChild);
+    st.iframeEl = f;
   }
 
   function startCardHoverPreview(badgeHost, infoHost, clip) {
@@ -690,11 +868,14 @@
       overlayEl: overlay,
       ownedVideo: null,
       nativeVideo: null,
+      nativeCleanup: null,
       pausedByUs: false,
       iframeEl: null,
       timerId: null,
       tickId: null,
+      loadTimeoutId: null,
       nativeWaitId: null,
+      nativePollId: null,
       startedAt: 0,
     };
     activeHoverState = st;
@@ -721,29 +902,46 @@
     const platform = clip.source;
     if (platform === "youtube") {
       const vid = clip.id.replace(/^yt:/, "");
-      pill.textContent = "⏳ Preview...";
-      st.nativeWaitId = setTimeout(() => {
-        if (activeHoverState !== st) return;
+      pill.textContent = "⏳ Loading...";
+      let waitedMs = 0;
+      const pollIntervalMs = 120;
+      const maxNativeWaitMs = 1250;
+      const checkNative = () => {
+        if (activeHoverState !== st) return false;
         const nativeV = findNativePlayingVideo(true);
         if (nativeV) {
+          if (st.nativePollId) {
+            clearInterval(st.nativePollId);
+            st.nativePollId = null;
+          }
           st.nativeVideo = nativeV;
-          startHoverCountdown(st, pill, fill, () => {
-            try {
-              nativeV.pause();
-              st.pausedByUs = true;
-            } catch {}
-          });
-          return;
+          try {
+            nativeV.muted = true;
+            if (nativeV.currentTime > 1.2) nativeV.currentTime = 0;
+          } catch {}
+          attachNativeVideoPreviewListeners(st, nativeV, pill, fill);
+          return true;
         }
-        const embedUrl = `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&playsinline=1&rel=0&start=0&end=6&controls=0&modestbranding=1`;
-        mountHoverIframe(st, overlay, embedUrl, pill, fill);
-      }, 420);
+        return false;
+      };
+      if (checkNative()) return;
+      st.nativePollId = setInterval(() => {
+        if (activeHoverState !== st) return;
+        if (checkNative()) return;
+        waitedMs += pollIntervalMs;
+        if (waitedMs >= maxNativeWaitMs) {
+          clearInterval(st.nativePollId);
+          st.nativePollId = null;
+          const embedUrl = `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&playsinline=1&rel=0&start=0&end=6&controls=0&modestbranding=1`;
+          mountHoverIframe(st, overlay, embedUrl, pill, fill);
+        }
+      }, pollIntervalMs);
       return;
     }
 
     if (platform === "tiktok") {
       const ttId = clip.id.replace(/^tt:/, "");
-      pill.textContent = "⏳ Preview...";
+      pill.textContent = "⏳ Loading...";
       st.nativeWaitId = setTimeout(() => {
         if (activeHoverState !== st) return;
         const nativeV = findNativePlayingVideo(false);
@@ -751,15 +949,10 @@
           st.nativeVideo = nativeV;
           try {
             nativeV.muted = true;
-            nativeV.currentTime = 0;
+            if (nativeV.currentTime > 1.2) nativeV.currentTime = 0;
             nativeV.play().catch(() => {});
           } catch {}
-          startHoverCountdown(st, pill, fill, () => {
-            try {
-              nativeV.pause();
-              st.pausedByUs = true;
-            } catch {}
-          });
+          attachNativeVideoPreviewListeners(st, nativeV, pill, fill);
           return;
         }
         if (!tiktokMetaById.size) extractTikTokJsonItems();
@@ -769,12 +962,12 @@
           return;
         }
         mountHoverIframe(st, overlay, `https://www.tiktok.com/embed/v2/${ttId}?autoplay=1&muted=1`, pill, fill);
-      }, 260);
+      }, 160);
       return;
     }
 
     if (platform === "instagram") {
-      pill.textContent = "⏳ 6s preview...";
+      pill.textContent = "⏳ Loading...";
       st.nativeWaitId = setTimeout(async () => {
         if (activeHoverState !== st) return;
         const nativeV = findNativePlayingVideo(false);
@@ -782,15 +975,10 @@
           st.nativeVideo = nativeV;
           try {
             nativeV.muted = true;
-            nativeV.currentTime = 0;
+            if (nativeV.currentTime > 1.2) nativeV.currentTime = 0;
             nativeV.play().catch(() => {});
           } catch {}
-          startHoverCountdown(st, pill, fill, () => {
-            try {
-              nativeV.pause();
-              st.pausedByUs = true;
-            } catch {}
-          });
+          attachNativeVideoPreviewListeners(st, nativeV, pill, fill);
           return;
         }
         let mp4 = clip.direct_mp4 || igMp4Cache.get(clip.id) || "";
@@ -799,11 +987,12 @@
         }
         if (activeHoverState !== st) return;
         if (mp4) {
+          clip.direct_mp4 = mp4;
           mountHoverVideo(st, overlay, mp4, pill, fill);
         } else {
           pill.textContent = "No preview — ▶ Watch";
         }
-      }, 150);
+      }, 80);
     }
   }
 
@@ -821,6 +1010,12 @@
 
     badgeHost.addEventListener("mouseenter", () => {
       if (!isExtEnabled || !isHoverPreviewEnabled) return;
+      // Prefetch Instagram MP4 URL immediately so it's ready right when debounce completes
+      if (ref.clip?.source === "instagram" && !ref.clip.direct_mp4 && !igMp4Cache.has(ref.clip.id) && ref.clip.url) {
+        resolveInstagramDirectMp4(ref.clip.url).then((mp4) => {
+          if (mp4) ref.clip.direct_mp4 = mp4;
+        }).catch(() => {});
+      }
       if (pendingHoverTimer) clearTimeout(pendingHoverTimer);
       pendingHoverTimer = setTimeout(() => {
         pendingHoverTimer = null;

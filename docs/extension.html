@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Rank Pulse Extension (v1.0.10) — Features, Download &amp; Version History</title>
+  <title>The Rank Pulse Extension (v1.0.11) — Features, Download &amp; Version History</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -13,7 +13,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-badge">v1.0.10</span>
+        <span class="brand-badge">v1.0.11</span>
         <div>
           <h1>The Rank Pulse — Chrome Extension Hub</h1>
           <p class="subtitle">YouTube Shorts · TikTok · Instagram Reels Picker → Auto 5-Clip Rank Studio</p>
@@ -23,7 +23,7 @@
         <button id="btnThemeToggle" class="btn btn-secondary" type="button" title="Switch Light / Dark Mode">🌙 Dark</button>
         <a class="btn btn-secondary" style="text-decoration:none;" href="index.html">🎬 Back to Rank Studio</a>
         <a class="btn btn-secondary" style="text-decoration:none;" href="https://vikram-bosak.github.io/yt-ranking-tracker/" target="_blank" rel="noopener">📊 YT Tracker ↗</a>
-        <a class="btn btn-accent" style="text-decoration:none;" href="downloads/the-rank-pulse-extension.zip" download>⬇️ Download v1.0.10 (.zip)</a>
+        <a class="btn btn-accent" style="text-decoration:none;" href="downloads/the-rank-pulse-extension.zip" download>⬇️ Download v1.0.11 (.zip)</a>
       </div>
     </header>
 
@@ -31,7 +31,7 @@
     <section class="card ext-hero">
       <div class="ext-hero-main">
         <div class="ext-pill-row">
-          <span class="ext-tag latest">Latest: v1.0.10</span>
+          <span class="ext-tag latest">Latest: v1.0.11</span>
           <span class="ext-tag">Manifest V3</span>
           <span class="ext-tag">YouTube · TikTok · Instagram</span>
         </div>
@@ -41,7 +41,7 @@
         </p>
         <div class="ext-cta-row">
           <a class="btn btn-accent" style="text-decoration:none;" href="downloads/the-rank-pulse-extension.zip" download>
-            ⬇️ Download Extension v1.0.10 (.zip)
+            ⬇️ Download Extension v1.0.11 (.zip)
           </a>
           <a class="btn btn-primary" style="text-decoration:none;" href="index.html">
             🚀 Open Ranking Shorts Studio
@@ -52,7 +52,7 @@
       <div class="ext-install-box">
         <h3>📥 Install / Update कैसे करें?</h3>
         <ol class="ext-steps">
-          <li>ऊपर <strong>Download Extension v1.0.10 (.zip)</strong> बटन से ZIP फ़ाइल डाउनलोड करें।</li>
+          <li>ऊपर <strong>Download Extension v1.0.11 (.zip)</strong> बटन से ZIP फ़ाइल डाउनलोड करें।</li>
           <li><strong>पहली बार इंस्टॉल:</strong> किसी फ़ोल्डर में Extract करें → Chrome में <code>chrome://extensions</code> खोलें → ऊपर <strong>Developer mode</strong> ON करें → <strong>Load unpacked</strong> से वह फ़ोल्डर चुनें।</li>
           <li><strong>अपडेट (बिना Token खोए):</strong> नई ZIP की फ़ाइलों को अपने पुराने एक्सटेंशन फ़ोल्डर में Replace करें और <code>chrome://extensions</code> पर एक्सटेंशन कार्ड के <strong>🔄 Reload</strong> आइकन पर क्लिक करें।</li>
           <li><strong>कनेक्शन:</strong> Side Panel में ⚙️ GitHub खोलकर अपनी Repo (<code>Vikram-Bosak/ranking-shorts-studio</code>) व PAT सेव करें।</li>
@@ -103,20 +103,36 @@
     <!-- Version History & Changelog -->
     <section class="card" style="margin-top:16px;">
       <div class="card-header">
-        <h2>📜 Version History &amp; Fixes Changelog (v1.0.0 → v1.0.10)</h2>
+        <h2>📜 Version History &amp; Fixes Changelog (v1.0.0 → v1.0.11)</h2>
         <div class="ext-filter-pills" id="changelogFilters">
-          <button type="button" class="btn btn-sm btn-primary active" data-filter="all">All Updates (12)</button>
+          <button type="button" class="btn btn-sm btn-primary active" data-filter="all">All Updates (13)</button>
           <button type="button" class="btn btn-sm btn-secondary" data-filter="fix">Bug Fixes</button>
           <button type="button" class="btn btn-sm btn-secondary" data-filter="feature">New Features</button>
         </div>
       </div>
 
       <div id="changelogList" class="ext-timeline">
+        <article class="ext-ver-card" data-kind="fix">
+          <div class="ext-ver-head">
+            <div class="ext-ver-title">
+              <span class="ext-ver-num">v1.0.11</span>
+              <span class="ext-tag latest">Latest</span>
+              <span class="ext-tag fix">Fix</span>
+              <strong>Smooth Full 6-Second Hover Preview (Playback-Gated Timer &amp; Fast Loading)</strong>
+            </div>
+            <span class="hint">2 Jan 2027</span>
+          </div>
+          <ul>
+            <li><strong>Playback-Gated 6s Timer:</strong> अब 6 सेकंड का काउंटडाउन वीडियो लोड होने से पहले शुरू नहीं होता — सिर्फ़ असली वीडियो प्ले (<code>playing</code> / <code>timeupdate</code>) शुरू होने पर चलता है और बफ़रिंग (<code>waiting</code>/<code>stalled</code>) के दौरान रुक (<code>⏳ Buffering...</code>) जाता है, ताकि आपको पूरे 6 सेकंड का साफ़ प्रीव्यू मिले।</li>
+            <li><strong>No Black Screen Flash:</strong> लोड होते समय कार्ड का थंबनेल साफ़ दिखता है और वीडियो का पहला फ़्रेम तैयार होते ही स्मूथली fade-in होता है (<code>preload="auto"</code> + <code>currentTime=0</code> re-buffer हटाया गया)।</li>
+            <li><strong>Faster Prefetch &amp; Native YouTube Polling:</strong> माउस रखते ही Instagram MP4 बैकग्राउंड में prefetch होता है (deduplicated, 5s timeout), YouTube का तेज़ native inline preview 1.25s तक poll होता है, और YouTube/TikTok iframe पर <code>load</code> होने के बाद ही 6s काउंटडाउन शुरू होता है।</li>
+          </ul>
+        </article>
+
         <article class="ext-ver-card" data-kind="feature">
           <div class="ext-ver-head">
             <div class="ext-ver-title">
               <span class="ext-ver-num">v1.0.10</span>
-              <span class="ext-tag latest">Latest</span>
               <span class="ext-tag feat">Feature</span>
               <strong>Built-in GitHub Pages Landing Link, Direct ZIP &amp; Version Badge</strong>
             </div>
