@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Gamers Taking Moments #usa\" → YouTube Schedule (2027-01-03 02:58:27 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Ranking_Gamers_Taking_Moments.mp4' → 'Uploaded/'...",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking Gamers Taking Moments #usa",
+  "active_video": "Ranking_Gamers_Taking_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53227773729",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-02 06:42:10 AM IST",
-  "updated_at_ist": "2027-01-02 06:42:14 AM IST",
-  "updated_at_iso": "2027-01-02T06:42:14+05:30",
+  "updated_at_ist": "2027-01-02 06:42:18 AM IST",
+  "updated_at_iso": "2027-01-02T06:42:18+05:30",
   "today_ist": "2027-01-03",
   "next_scheduled_ist": "2027-01-03 (00:00–06:00 IST)",
   "summary": {
@@ -183,6 +183,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2027-01-03 02:58:27 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2027-01-02 06:42:18 AM IST",
+      "timestamp": "2027-01-02T06:42:18+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=nsuIhHzrqQs → Live होगा: 2027-01-03 02:58:27 AM IST (publishAt: 2027-01-02T21:28:27Z)"
+    },
+    {
+      "time_ist": "2027-01-02 06:42:18 AM IST",
+      "timestamp": "2027-01-02T06:42:18+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Ranking_Gamers_Taking_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
