@@ -1,15 +1,15 @@
 {
-  "state": "UPLOADING",
-  "current_step": "📤 @RankLatch: Uploading \"Ranking Smoothest Fail Moments #usa\" → YouTube Schedule (2027-01-03 03:48:43 AM IST)",
+  "state": "MOVING_FILE",
+  "current_step": "📁 Moving 'Ranking_Smoothest_Fail_Moments.mp4' → 'Uploaded/'...",
   "active_channel": "@RankLatch",
-  "active_video": "Ranking Smoothest Fail Moments #usa",
+  "active_video": "Ranking_Smoothest_Fail_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53327666253",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-02 10:22:41 PM IST",
-  "updated_at_ist": "2027-01-02 10:22:59 PM IST",
-  "updated_at_iso": "2027-01-02T22:22:59+05:30",
+  "updated_at_ist": "2027-01-02 10:23:03 PM IST",
+  "updated_at_iso": "2027-01-02T22:23:03+05:30",
   "today_ist": "2027-01-03",
   "next_scheduled_ist": "2027-01-03 (00:00–06:00 IST)",
   "summary": {
@@ -295,6 +295,20 @@
       "step": "UPLOAD",
       "level": "info",
       "message": "📤 @RankLatch: YouTube Schedule (2027-01-03 03:48:43 AM IST) upload शुरू..."
+    },
+    {
+      "time_ist": "2027-01-02 10:23:03 PM IST",
+      "timestamp": "2027-01-02T22:23:03+05:30",
+      "step": "UPLOAD_DONE",
+      "level": "info",
+      "message": "✅ YouTube पर SCHEDULE हो गया! https://www.youtube.com/watch?v=ZfXInfwT0-o → Live होगा: 2027-01-03 03:48:43 AM IST (publishAt: 2027-01-02T22:18:43Z)"
+    },
+    {
+      "time_ist": "2027-01-02 10:23:03 PM IST",
+      "timestamp": "2027-01-02T22:23:03+05:30",
+      "step": "MOVE_FILE",
+      "level": "info",
+      "message": "📁 'Ranking_Smoothest_Fail_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
     }
   ]
 }
