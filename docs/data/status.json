@@ -1,15 +1,15 @@
 {
-  "state": "DOWNLOADING",
-  "current_step": "⬇️ @ViralVibeShorts-f4d: Downloading 'Smoothest_Fails_Caught_on_Camera.mp4' → Title: \"Ranking Smoothest Fails Caught on Camera #usa\"",
+  "state": "UPLOADING",
+  "current_step": "📤 @ViralVibeShorts-f4d: Uploading \"Ranking Smoothest Fails Caught on Camera #usa\" → YouTube Schedule (2027-01-03 05:35:47 AM IST)",
   "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Smoothest_Fails_Caught_on_Camera.mp4",
+  "active_video": "Ranking Smoothest Fails Caught on Camera #usa",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53327666253",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-02 10:22:41 PM IST",
-  "updated_at_ist": "2027-01-02 10:22:42 PM IST",
-  "updated_at_iso": "2027-01-02T22:22:42+05:30",
+  "updated_at_ist": "2027-01-02 10:22:47 PM IST",
+  "updated_at_iso": "2027-01-02T22:22:47+05:30",
   "today_ist": "2027-01-03",
   "next_scheduled_ist": "2027-01-03 (00:00–06:00 IST)",
   "summary": {
@@ -176,6 +176,20 @@
       "step": "DOWNLOAD",
       "level": "info",
       "message": "⬇️ Google Drive से 'Smoothest_Fails_Caught_on_Camera.mp4' (24.45 MB) download शुरू..."
+    },
+    {
+      "time_ist": "2027-01-02 10:22:47 PM IST",
+      "timestamp": "2027-01-02T22:22:47+05:30",
+      "step": "DOWNLOAD_DONE",
+      "level": "info",
+      "message": "✅ Download पूरा हुआ: 'Smoothest_Fails_Caught_on_Camera.mp4'"
+    },
+    {
+      "time_ist": "2027-01-02 10:22:47 PM IST",
+      "timestamp": "2027-01-02T22:22:47+05:30",
+      "step": "UPLOAD",
+      "level": "info",
+      "message": "📤 @ViralVibeShorts-f4d: YouTube Schedule (2027-01-03 05:35:47 AM IST) upload शुरू..."
     }
   ]
 }
