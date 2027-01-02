@@ -1,15 +1,15 @@
 {
-  "state": "COMPLETED",
-  "current_step": "Run complete — 0 video(s) scheduled on YouTube for night 2027-01-03 (12–6 AM IST).",
+  "state": "RUNNING",
+  "current_step": "Initializing runner & checking schedule window...",
   "active_channel": "",
   "active_video": "",
   "trigger": "schedule",
-  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53237071695",
+  "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53327666253",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
-  "started_at_ist": "2027-01-02 08:09:58 AM IST",
-  "updated_at_ist": "2027-01-02 08:10:01 AM IST",
-  "updated_at_iso": "2027-01-02T08:10:01+05:30",
+  "started_at_ist": "2027-01-02 10:22:39 PM IST",
+  "updated_at_ist": "2027-01-02 10:22:39 PM IST",
+  "updated_at_iso": "2027-01-02T22:22:39+05:30",
   "today_ist": "2027-01-03",
   "next_scheduled_ist": "2027-01-03 (00:00–06:00 IST)",
   "summary": {
@@ -102,67 +102,11 @@
   },
   "logs": [
     {
-      "time_ist": "2027-01-02 08:09:58 AM IST",
-      "timestamp": "2027-01-02T08:09:58+05:30",
-      "step": "DRIVE_AUTH",
+      "time_ist": "2027-01-02 10:22:39 PM IST",
+      "timestamp": "2027-01-02T22:22:39+05:30",
+      "step": "START",
       "level": "info",
-      "message": "Connecting to Google Drive API..."
-    },
-    {
-      "time_ist": "2027-01-02 08:09:58 AM IST",
-      "timestamp": "2027-01-02T08:09:58+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @RankLatch (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
-    },
-    {
-      "time_ist": "2027-01-02 08:09:59 AM IST",
-      "timestamp": "2027-01-02T08:09:59+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@RankLatch: 0 pending video(s) found | Uploaded today: 0/5."
-    },
-    {
-      "time_ist": "2027-01-02 08:09:59 AM IST",
-      "timestamp": "2027-01-02T08:09:59+05:30",
-      "step": "ALERT_NO_VIDEO",
-      "level": "warn",
-      "message": "⚠️ ALERT: @RankLatch के Drive folder में कोई video उपलब्ध नहीं है!"
-    },
-    {
-      "time_ist": "2027-01-02 08:10:00 AM IST",
-      "timestamp": "2027-01-02T08:10:00+05:30",
-      "step": "CHANNEL_SKIP",
-      "level": "info",
-      "message": "@Channel3 is disabled in config/channels.json."
-    },
-    {
-      "time_ist": "2027-01-02 08:10:00 AM IST",
-      "timestamp": "2027-01-02T08:10:00+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
-    },
-    {
-      "time_ist": "2027-01-02 08:10:00 AM IST",
-      "timestamp": "2027-01-02T08:10:00+05:30",
-      "step": "SCAN_DRIVE",
-      "level": "info",
-      "message": "@ViralVibeShorts-f4d: 0 pending video(s) found | Uploaded today: 1/5."
-    },
-    {
-      "time_ist": "2027-01-02 08:10:00 AM IST",
-      "timestamp": "2027-01-02T08:10:00+05:30",
-      "step": "ALERT_NO_VIDEO",
-      "level": "warn",
-      "message": "⚠️ ALERT: @ViralVibeShorts-f4d के Drive folder में कोई video उपलब्ध नहीं है!"
-    },
-    {
-      "time_ist": "2027-01-02 08:10:01 AM IST",
-      "timestamp": "2027-01-02T08:10:01+05:30",
-      "step": "DONE",
-      "level": "info",
-      "message": "Run complete — 0 video(s) scheduled on YouTube for night 2027-01-03 (12–6 AM IST)."
+      "message": "GitHub Actions run started (trigger: schedule)."
     }
   ]
 }
