@@ -1,20 +1,20 @@
 {
-  "state": "MOVING_FILE",
-  "current_step": "📁 Moving 'Smoothest_Fails_Caught_on_Camera.mp4' → 'Uploaded/'...",
-  "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Smoothest_Fails_Caught_on_Camera.mp4",
+  "state": "DOWNLOADING",
+  "current_step": "⬇️ @RankLatch: Downloading 'Ranking_Smoothest_Fail_Moments.mp4' → Title: \"Ranking Smoothest Fail Moments #usa\"",
+  "active_channel": "@RankLatch",
+  "active_video": "Ranking_Smoothest_Fail_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53327666253",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-02 10:22:41 PM IST",
-  "updated_at_ist": "2027-01-02 10:22:52 PM IST",
-  "updated_at_iso": "2027-01-02T22:22:52+05:30",
+  "updated_at_ist": "2027-01-02 10:22:55 PM IST",
+  "updated_at_iso": "2027-01-02T22:22:55+05:30",
   "today_ist": "2027-01-03",
   "next_scheduled_ist": "2027-01-03 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 1,
-    "total_uploaded": 23,
+    "uploaded_today": 2,
+    "total_uploaded": 24,
     "total_failed": 2,
     "total_pending": 1,
     "privacy_mode": "schedule",
@@ -26,12 +26,12 @@
   },
   "alerts": [
     {
-      "channel_id": "ranklatch",
-      "channel_name": "@RankLatch",
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
       "level": "warning",
       "code": "NO_VIDEOS_AVAILABLE",
-      "message": "@RankLatch के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
-      "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
+      "message": "@ViralVibeShorts-f4d के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
     }
   ],
   "duplicate_skips": [],
@@ -46,13 +46,13 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 1,
-      "total_uploaded": 14,
-      "pending_count": 1,
-      "last_video_title": "Ranking Gamers Taking Moments #usa",
-      "last_youtube_url": "https://www.youtube.com/watch?v=nsuIhHzrqQs",
-      "last_uploaded_at_ist": "2027-01-03 02:58:27 AM IST",
-      "last_status": "no_pending_videos",
+      "uploaded_today": 2,
+      "total_uploaded": 15,
+      "pending_count": 0,
+      "last_video_title": "Ranking Smoothest Fails Caught on Camera #usa",
+      "last_youtube_url": "https://www.youtube.com/watch?v=pXpC2-eMV40",
+      "last_uploaded_at_ist": "2027-01-03 05:35:47 AM IST",
+      "last_status": "scheduled",
       "last_error": ""
     },
     "channel3": {
@@ -84,7 +84,7 @@
       "daily_limit": 5,
       "uploaded_today": 0,
       "total_uploaded": 4,
-      "pending_count": 0,
+      "pending_count": 1,
       "last_video_title": "Ranking Sleeping Shouldn't Moments #usa",
       "last_youtube_url": "https://www.youtube.com/watch?v=qWrUBuv9L4o",
       "last_uploaded_at_ist": "2027-01-02 05:05:21 AM IST",
@@ -204,6 +204,83 @@
       "step": "MOVE_FILE",
       "level": "info",
       "message": "📁 'Smoothest_Fails_Caught_on_Camera.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "MOVE_DONE",
+      "level": "info",
+      "message": "✅ 'Smoothest_Fails_Caught_on_Camera.mp4' → 'Uploaded/' move हो गई!"
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @RankLatch (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@RankLatch: 1 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@RankLatch: YouTube API से connect हो रहा है..."
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@RankLatch: YouTube connection ready ✅"
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "PICK_VIDEO",
+      "level": "info",
+      "message": "🎲 @RankLatch: Random video चुनी गई → 'Ranking_Smoothest_Fail_Moments.mp4' (22.38 MB)"
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "PREPARE_TITLE",
+      "level": "info",
+      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Smoothest Fail Moments #usa\" (35 chars)"
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "PREPARE_DESC",
+      "level": "info",
+      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #smoothest #fail #moments\""
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "PICK_SLOT",
+      "level": "info",
+      "message": "⏰ YouTube Schedule Time तय हुआ → 2027-01-03 03:48:43 AM IST (UTC: 2027-01-02T22:18:43Z)"
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "META_AUDIT",
+      "level": "info",
+      "message": "🏷️ Backend Tags (8) → smoothest fail moments usa, usa, ranking, shorts, ranking moments, smoothest, fail, moments | Mode: SCHEDULE"
+    },
+    {
+      "time_ist": "2027-01-02 10:22:55 PM IST",
+      "timestamp": "2027-01-02T22:22:55+05:30",
+      "step": "DOWNLOAD",
+      "level": "info",
+      "message": "⬇️ Google Drive से 'Ranking_Smoothest_Fail_Moments.mp4' (22.38 MB) download शुरू..."
     }
   ]
 }
