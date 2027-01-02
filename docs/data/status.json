@@ -1,15 +1,15 @@
 {
-  "state": "RUNNING",
-  "current_step": "Initializing runner & checking schedule window...",
-  "active_channel": "",
-  "active_video": "",
+  "state": "DOWNLOADING",
+  "current_step": "⬇️ @ViralVibeShorts-f4d: Downloading 'Ranking_Gamers_Taking_Moments.mp4' → Title: \"Ranking Gamers Taking Moments #usa\"",
+  "active_channel": "@ViralVibeShorts-f4d",
+  "active_video": "Ranking_Gamers_Taking_Moments.mp4",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53227773729",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
-  "started_at_ist": "2027-01-02 06:42:08 AM IST",
-  "updated_at_ist": "2027-01-02 06:42:08 AM IST",
-  "updated_at_iso": "2027-01-02T06:42:08+05:30",
+  "started_at_ist": "2027-01-02 06:42:10 AM IST",
+  "updated_at_ist": "2027-01-02 06:42:10 AM IST",
+  "updated_at_iso": "2027-01-02T06:42:10+05:30",
   "today_ist": "2027-01-03",
   "next_scheduled_ist": "2027-01-03 (00:00–06:00 IST)",
   "summary": {
@@ -94,11 +94,81 @@
   },
   "logs": [
     {
-      "time_ist": "2027-01-02 06:42:08 AM IST",
-      "timestamp": "2027-01-02T06:42:08+05:30",
-      "step": "START",
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "DRIVE_AUTH",
       "level": "info",
-      "message": "GitHub Actions run started (trigger: schedule)."
+      "message": "Connecting to Google Drive API..."
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @ViralVibeShorts-f4d (1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX)..."
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@ViralVibeShorts-f4d: 1 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@ViralVibeShorts-f4d: YouTube API से connect हो रहा है..."
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "YT_AUTH",
+      "level": "info",
+      "message": "@ViralVibeShorts-f4d: YouTube connection ready ✅"
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "PICK_VIDEO",
+      "level": "info",
+      "message": "🎲 @ViralVibeShorts-f4d: Random video चुनी गई → 'Ranking_Gamers_Taking_Moments.mp4' (18.61 MB)"
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "PREPARE_TITLE",
+      "level": "info",
+      "message": "✍️ Clean Title (@AuraShorts67 style, no #/emoji) → \"Ranking Gamers Taking Moments #usa\" (34 chars)"
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "PREPARE_DESC",
+      "level": "info",
+      "message": "📝 Clean Description (सिर्फ hashtags) → \"#usa #ranking #shorts #gamers #taking #moments\""
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "PICK_SLOT",
+      "level": "info",
+      "message": "⏰ YouTube Schedule Time तय हुआ → 2027-01-03 02:58:27 AM IST (UTC: 2027-01-02T21:28:27Z)"
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "META_AUDIT",
+      "level": "info",
+      "message": "🏷️ Backend Tags (8) → gamers taking moments usa, usa, ranking, shorts, ranking moments, gamers, taking, moments | Mode: SCHEDULE"
+    },
+    {
+      "time_ist": "2027-01-02 06:42:10 AM IST",
+      "timestamp": "2027-01-02T06:42:10+05:30",
+      "step": "DOWNLOAD",
+      "level": "info",
+      "message": "⬇️ Google Drive से 'Ranking_Gamers_Taking_Moments.mp4' (18.61 MB) download शुरू..."
     }
   ]
 }
