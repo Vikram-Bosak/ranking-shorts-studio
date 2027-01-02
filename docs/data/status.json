@@ -1,28 +1,28 @@
 {
-  "state": "MOVING_FILE",
-  "current_step": "📁 Moving 'Ranking_Gamers_Taking_Moments.mp4' → 'Uploaded/'...",
-  "active_channel": "@ViralVibeShorts-f4d",
-  "active_video": "Ranking_Gamers_Taking_Moments.mp4",
+  "state": "CHECK_NO_VIDEOS",
+  "current_step": "⚠️ @RankLatch: Folder में कोई video उपलब्ध नहीं है",
+  "active_channel": "@RankLatch",
+  "active_video": "",
   "trigger": "schedule",
   "run_url": "https://github.com/Vikram-Bosak/ranking-shorts-studio/actions/runs/53227773729",
   "timezone": "Asia/Kolkata",
   "window_label": "00:00–06:00 IST (US Target: ~1:30–7:30 PM EST)",
   "started_at_ist": "2027-01-02 06:42:10 AM IST",
-  "updated_at_ist": "2027-01-02 06:42:18 AM IST",
-  "updated_at_iso": "2027-01-02T06:42:18+05:30",
+  "updated_at_ist": "2027-01-02 06:42:20 AM IST",
+  "updated_at_iso": "2027-01-02T06:42:20+05:30",
   "today_ist": "2027-01-03",
   "next_scheduled_ist": "2027-01-03 (00:00–06:00 IST)",
   "summary": {
-    "uploaded_today": 0,
-    "total_uploaded": 22,
+    "uploaded_today": 1,
+    "total_uploaded": 23,
     "total_failed": 2,
-    "total_pending": 1,
+    "total_pending": 0,
     "privacy_mode": "schedule",
     "target_night_ist": "2027-01-03",
     "required_hashtag": "#usa",
     "topic_cooldown_days": 30,
     "duplicates_skipped": 0,
-    "alert_count": 1
+    "alert_count": 2
   },
   "alerts": [
     {
@@ -32,6 +32,14 @@
       "code": "NO_VIDEOS_AVAILABLE",
       "message": "@RankLatch के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
       "drive_folder_url": "https://drive.google.com/drive/folders/1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9"
+    },
+    {
+      "channel_id": "viralvibeshorts",
+      "channel_name": "@ViralVibeShorts-f4d",
+      "level": "warning",
+      "code": "NO_VIDEOS_AVAILABLE",
+      "message": "@ViralVibeShorts-f4d के Google Drive folder में कोई video उपलब्ध नहीं है! कृपया नई वीडियो डालें।",
+      "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX"
     }
   ],
   "duplicate_skips": [],
@@ -46,12 +54,12 @@
       "drive_folder_url": "https://drive.google.com/drive/folders/1aVKAx1JdVMDbBc4mwBujZr8boIb15ZAX",
       "privacy_status": "scheduled",
       "daily_limit": 5,
-      "uploaded_today": 0,
-      "total_uploaded": 13,
-      "pending_count": 1,
-      "last_video_title": "Ranking Pets Gone Completely Crazy #usa",
-      "last_youtube_url": "https://www.youtube.com/watch?v=FO3bTIHYB9E",
-      "last_uploaded_at_ist": "2027-01-02 04:27:31 AM IST",
+      "uploaded_today": 1,
+      "total_uploaded": 14,
+      "pending_count": 0,
+      "last_video_title": "Ranking Gamers Taking Moments #usa",
+      "last_youtube_url": "https://www.youtube.com/watch?v=nsuIhHzrqQs",
+      "last_uploaded_at_ist": "2027-01-03 02:58:27 AM IST",
       "last_status": "scheduled",
       "last_error": ""
     },
@@ -197,6 +205,41 @@
       "step": "MOVE_FILE",
       "level": "info",
       "message": "📁 'Ranking_Gamers_Taking_Moments.mp4' को Drive के 'Uploaded/' folder में move कर रहा है..."
+    },
+    {
+      "time_ist": "2027-01-02 06:42:20 AM IST",
+      "timestamp": "2027-01-02T06:42:20+05:30",
+      "step": "MOVE_DONE",
+      "level": "info",
+      "message": "✅ 'Ranking_Gamers_Taking_Moments.mp4' → 'Uploaded/' move हो गई!"
+    },
+    {
+      "time_ist": "2027-01-02 06:42:20 AM IST",
+      "timestamp": "2027-01-02T06:42:20+05:30",
+      "step": "CHANNEL_SKIP",
+      "level": "info",
+      "message": "@Channel3 is disabled in config/channels.json."
+    },
+    {
+      "time_ist": "2027-01-02 06:42:20 AM IST",
+      "timestamp": "2027-01-02T06:42:20+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "Scanning Drive folder for @RankLatch (1azgIiUZA7CEJK05i5EOdpDAGzsqVKsw9)..."
+    },
+    {
+      "time_ist": "2027-01-02 06:42:20 AM IST",
+      "timestamp": "2027-01-02T06:42:20+05:30",
+      "step": "SCAN_DRIVE",
+      "level": "info",
+      "message": "@RankLatch: 0 pending video(s) found | Uploaded today: 0/5."
+    },
+    {
+      "time_ist": "2027-01-02 06:42:20 AM IST",
+      "timestamp": "2027-01-02T06:42:20+05:30",
+      "step": "ALERT_NO_VIDEO",
+      "level": "warn",
+      "message": "⚠️ ALERT: @RankLatch के Drive folder में कोई video उपलब्ध नहीं है!"
     }
   ]
 }
